@@ -59,7 +59,7 @@ class EventsService extends EventEmitter {
         const invokeHandlers = {
             "get-all-settings": getAllSettings,
             "get-setting": getSetting,
-            error: this.logError,
+            "error": this.logError,
             "get-key": getKey,
             "get-asset": (type, ...args) => getAsset(args[0], type),
             "screen-capturer:get-sources": getScreenSources,

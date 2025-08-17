@@ -194,6 +194,7 @@ class StreamingServerService {
      */
     async waitForServerReady() {
         return new Promise((resolve) => {
+
             const checkServer = async () => {
                 try {
                     // Try to make a health check request

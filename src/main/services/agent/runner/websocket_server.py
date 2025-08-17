@@ -57,7 +57,7 @@ class WebSocketServer:
                 
                 # Wait until the websocket is disconnected or an error occurs
                 try:
-                    await asyncio.wait([agent_to_client_task, client_to_agent_task])
+                    await asyncio.wait([agent_to_client_task, client_to_agent_task], return_when=asyncio.FIRST_COMPLETED)
                 finally:
                     # Cancel any remaining tasks when connection closes
                     if not agent_to_client_task.done():
