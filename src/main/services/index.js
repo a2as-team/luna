@@ -1,6 +1,6 @@
 const { getSettingsService } = require("./user/settings-service.js");
 const { getCredentialsService } = require("./user/credentials-service.js");
-const { getDataService } = require("./user/data-service.js");
+const { getReminderService } = require("./user/reminder-service.js");
 const { getEventsService } = require("./events-service.js");
 const {
     getStreamingServerService,
@@ -21,9 +21,10 @@ async function initializeServices() {
     await initializeCredentialsFromEnv();
 
     const settingsService = getSettingsService();
-    const dataService = getDataService();
     const streamingServerService = getStreamingServerService();
     const desktopCapturerService = getDesktopCapturerService();
+
+    const reminderService = await getReminderService();
 
     // Start the streaming server
     const serverStarted = await streamingServerService.startServer();
@@ -34,7 +35,7 @@ async function initializeServices() {
     return {
         credentialsService,
         settingsService,
-        dataService,
+        reminderService,
         eventsService,
         streamingServerService,
         desktopCapturerService,
@@ -70,7 +71,7 @@ module.exports = {
     initializeServices,
     getCredentialsService,
     getSettingsService,
-    getDataService,
+    getReminderService,
     getEventsService,
     getStreamingServerService,
 };

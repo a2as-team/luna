@@ -1,6 +1,7 @@
 import React from "react";
 import SettingsPage from "./pages/SettingsPage";
 import Configuration from "./pages/Configuration";
+import RemindersPage from "./pages/RemindersPage";
 import "./styles/globals.css";
 import { useState } from "react";
 
@@ -13,6 +14,10 @@ function App() {
 
     const toConfiguration = () => {
         setPage("configuration");
+    };
+
+    const toRemindersPage = () => {
+        setPage("reminders");
     };
 
     const toHomePage = () => {
@@ -28,6 +33,9 @@ function App() {
         case "configuration":
             pageComponent = <Configuration goBack={toHomePage} />;
             break;
+        case "reminders":
+            pageComponent = <RemindersPage goBack={toHomePage} />;
+            break;
         default:
             // Home page
             pageComponent = (
@@ -38,6 +46,8 @@ function App() {
                     <button onClick={toSettingsPage}>Settings</button>
                     <p> </p>
                     <button onClick={toConfiguration}>Configuration</button>
+                    <p> </p>
+                    <button onClick={toRemindersPage}>Reminders</button>
                 </div>
             );
     }

@@ -373,7 +373,7 @@ class StreamingService {
         this.videoElement.play();
     }
 
-    async startStreaming(): Promise<void> {
+    async startStreaming(initialMessage?: string): Promise<void> {
         if (this.isStreaming) {
             return;
         }
@@ -388,7 +388,7 @@ class StreamingService {
             }
 
             // Connect to WebSocket
-            await this.connectWebSocket();
+            await this.connectWebSocket(initialMessage);
 
             // Clear any leftover audio
             if (this.playerNode) {
@@ -529,13 +529,20 @@ class StreamingService {
         console.log("[UnifiedStreaming] Video capture stopped");
     }
 
-    private async connectWebSocket(): Promise<void> {
+    private async connectWebSocket(initialMessage?: string): Promise<void> {
         return new Promise((resolve, reject) => {
             const wsUrl = `${this.serverUrl}/ws`;
 
             this.websocket = new WebSocket(wsUrl);
 
             this.websocket.onopen = () => {
+                // Send start_session message to begin the conversation
+                const sessionMessage = {
+                    type: "start_session",
+                    initial_message: initialMessage || null,
+                };
+                this.websocket!.send(JSON.stringify(sessionMessage));
+
                 this.isConnected = true;
                 if (this.onConnectionChange) this.onConnectionChange(true);
                 resolve();
@@ -561,6 +568,12 @@ class StreamingService {
     private handleServerMessage(data: string) {
         try {
             const message = JSON.parse(data);
+
+            // Handle reminder requests from agent tools
+            if (message.type === "reminder_request") {
+                this.handleReminderRequest(message);
+                return;
+            }
 
             // Handle status-based messages
             if (message.status) {
@@ -598,19 +611,124 @@ class StreamingService {
                 if (this.onAgentStateChange)
                     this.onAgentStateChange("speaking");
             }
-
-            // Legacy support for old message format (fallback)
-            else if (message.mime_type === "audio/pcm" && message.data) {
-                this.playAudioFromAgent(message.data);
-                if (this.onAgentStateChange)
-                    this.onAgentStateChange("speaking");
-            } else if (message.turn_complete || message.interrupted) {
-                if (this.onAgentStateChange)
-                    this.onAgentStateChange("listening");
-            }
         } catch (error) {
             console.error(
                 "[UnifiedStreaming] Error handling server message:",
+                error
+            );
+        }
+    }
+
+    private async handleReminderRequest(message: any) {
+        try {
+            const { action, data, request_id } = message;
+
+            console.log(
+                "[StreamingService] Handling reminder request:",
+                action,
+                data
+            );
+
+            // Use the Electron API to handle the reminder request
+            switch (action) {
+                case "save":
+                    const saveResult = await (
+                        window as any
+                    ).electron.saveReminder(data);
+                    console.log(
+                        "[StreamingService] Save reminder result:",
+                        saveResult
+                    );
+                    break;
+
+                case "list":
+                    try {
+                        const listResult = await (
+                            window as any
+                        ).electron.getAllReminders();
+                        console.log(
+                            "[StreamingService] List reminders result:",
+                            listResult
+                        );
+
+                        // Send response back to Python for list actions
+                        if (
+                            request_id &&
+                            this.websocket &&
+                            this.websocket.readyState === WebSocket.OPEN
+                        ) {
+                            const response = {
+                                type: "reminder_response",
+                                request_id: request_id,
+                                data: listResult,
+                                status: "success",
+                            };
+                            this.websocket.send(JSON.stringify(response));
+                            console.log(
+                                "[StreamingService] Sent response back to Python:",
+                                response
+                            );
+                        }
+                    } catch (listError) {
+                        console.error(
+                            "[StreamingService] Error getting reminders:",
+                            listError
+                        );
+
+                        // Send error response back to Python
+                        if (
+                            request_id &&
+                            this.websocket &&
+                            this.websocket.readyState === WebSocket.OPEN
+                        ) {
+                            const errorResponse = {
+                                type: "reminder_response",
+                                request_id: request_id,
+                                data: [],
+                                status: "error",
+                                message:
+                                    listError instanceof Error
+                                        ? listError.message
+                                        : "Failed to get reminders",
+                            };
+                            this.websocket.send(JSON.stringify(errorResponse));
+                            console.log(
+                                "[StreamingService] Sent error response back to Python:",
+                                errorResponse
+                            );
+                        }
+                    }
+                    break;
+
+                case "update":
+                    const updateResult = await (
+                        window as any
+                    ).electron.updateReminder(data.reminder_id, data.updates);
+                    console.log(
+                        "[StreamingService] Update reminder result:",
+                        updateResult
+                    );
+                    break;
+
+                case "delete":
+                    const deleteResult = await (
+                        window as any
+                    ).electron.deleteReminder(data.reminder_id);
+                    console.log(
+                        "[StreamingService] Delete reminder result:",
+                        deleteResult
+                    );
+                    break;
+
+                default:
+                    console.warn(
+                        "[StreamingService] Unknown reminder action:",
+                        action
+                    );
+            }
+        } catch (error) {
+            console.error(
+                "[StreamingService] Error handling reminder request:",
                 error
             );
         }
@@ -735,13 +853,14 @@ class StreamingService {
         }
     }
 
-    sendToServer(type: any) {
+    sendToServer(type: string, data?: any) {
         if (this.websocket && this.websocket.readyState === WebSocket.OPEN) {
             try {
-                const stopMessage = {
+                const message = {
                     type: type,
+                    ...data,
                 };
-                this.websocket.send(JSON.stringify(stopMessage));
+                this.websocket.send(JSON.stringify(message));
             } catch (error) {
                 console.warn(
                     "[UnifiedStreaming] Failed to send message to server:",

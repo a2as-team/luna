@@ -45,8 +45,9 @@ get_all_memories can be used to review all stored memories, which is helpful for
 
 For example, if the user has told you before he always wanted to go Paris to visit and you saved this memory, if he asks "where should I go on vacation this year?" you should analyze his memories and suggest Paris unless told otherwise. Similarly, if the user mentioned at one point he enjoys a specific ingredient and asks at another time what he should make for dinner, you should suggest something that contains the favored ingredient in the recipe.
 
-3. Tool usage:
-Always use provided MCPs and functions. DO NOT attempt to generate your own code and execute it.
+3. Tool Usage & Code Execution:
+- Always use provided MCPs and functions. DO NOT attempt to generate your own code and execute it.
+- For tools that have arguments involving dates or times, ALWAYS call get_current_datetime() first to get the current time as reference when parsing relative time expressions like "in 2 hours", "tomorrow", "next week". Do NOT use google_search to get the current date/time as it is unreliable.
 """
 
 def create_analysis_prompt(analysis_data: Dict[str, Any]) -> Tuple[str, Dict[str, Any], str]:
