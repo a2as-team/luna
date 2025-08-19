@@ -85,6 +85,7 @@ class Logger {
         if (typeof message === "object") {
             try {
                 formattedMessage = JSON.stringify(message, null, 2);
+            // eslint-disable-next-line no-unused-vars
             } catch (e) {
                 formattedMessage = String(message);
             }
@@ -94,6 +95,7 @@ class Logger {
             if (typeof arg === "object") {
                 try {
                     return JSON.stringify(arg, null, 2);
+                // eslint-disable-next-line no-unused-vars
                 } catch (e) {
                     return String(arg);
                 }

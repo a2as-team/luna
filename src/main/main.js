@@ -2,7 +2,7 @@ const { app, session, BrowserWindow } = require("electron");
 const { createTray } = require("./tray");
 const { createWindows } = require("./windows");
 const { initializeServices } = require("./services");
-const logger = require("./utils/logger");
+const { logger } = require("./utils");
 
 require("dotenv").config();
 

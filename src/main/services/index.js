@@ -5,10 +5,7 @@ const { getEventsService } = require("./events-service.js");
 const {
     getStreamingServerService,
 } = require("./agent/runner/streaming-server-service.js");
-const {
-    getDesktopCapturerService,
-} = require("./agent/runner/desktop-capturer-service.js");
-const logger = require("../utils/logger");
+const { logger } = require("../utils");
 
 /**
  * @description Initializes all application services.
@@ -22,7 +19,6 @@ async function initializeServices() {
 
     const settingsService = getSettingsService();
     const streamingServerService = getStreamingServerService();
-    const desktopCapturerService = getDesktopCapturerService();
 
     const reminderService = await getReminderService();
 
@@ -38,7 +34,6 @@ async function initializeServices() {
         reminderService,
         eventsService,
         streamingServerService,
-        desktopCapturerService,
     };
 }
 

@@ -1,18 +1,15 @@
 const { EventEmitter } = require("events");
 const { ipcMain, app } = require("electron");
 const { getMainWindow, getOrbWindow } = require("../windows");
-const logger = require("../utils/logger");
-
-const { getScreenSources, getPrimaryScreenSource } = require("../commands");
-
-const { getKey } = require("../utils/get-key");
-const { getAsset } = require("../utils/get-asset");
-
 const {
-    updateSetting,
-    getAllSettings,
-    getSetting,
-} = require("../utils/manage-settings");
+    logger,
+    getScreenSources,
+    getPrimaryScreenSource,
+    getKey,
+    getAsset,
+} = require("../utils");
+const { getSettingsService } = require("./user/settings-service");
+const { getReminderService } = require("./user/reminder-service");
 
 let eventsService = null;
 
@@ -36,8 +33,8 @@ class EventsService extends EventEmitter {
     /**
      * @description Initialize the events service.
      */
-    initialize() {
-        this._setupIpcHandlers();
+    async initialize() {
+        await this._setupIpcHandlers();
     }
 
     /**
@@ -55,19 +52,34 @@ class EventsService extends EventEmitter {
      * @description Set up IPC handlers for renderer communication
      * @private
      */
-    _setupIpcHandlers() {
+    async _setupIpcHandlers() {
+        const settingsService = getSettingsService();
+        const reminderService = await getReminderService();
+
         const invokeHandlers = {
-            "get-all-settings": getAllSettings,
-            "get-setting": getSetting,
             error: this.logError,
             "get-key": getKey,
             "get-asset": (type, ...args) => getAsset(args[0], type),
             "screen-capturer:get-sources": getScreenSources,
             "screen-capturer:get-primary-source": getPrimaryScreenSource,
-            "reminder:save": this.handleSaveReminder.bind(this),
-            "reminder:list": this.handleListReminders.bind(this),
-            "reminder:update": this.handleUpdateReminder.bind(this),
-            "reminder:delete": this.handleDeleteReminder.bind(this),
+            "get-all-settings": () => {
+                return settingsService.getConfig();
+            },
+            "get-setting": (keyName) => {
+                return settingsService.getConfig(keyName);
+            },
+            "reminder:save": async (reminderData) => {
+                return await reminderService.saveReminder(reminderData);
+            },
+            "reminder:list": async () => {
+                return reminderService.getAllReminders();
+            },
+            "reminder:update": async (id, updates) => {
+                return await reminderService.updateReminder(id, updates);
+            },
+            "reminder:delete": async (id) => {
+                return await reminderService.deleteReminder(id);
+            },
         };
 
         for (const [name, handler] of Object.entries(invokeHandlers)) {
@@ -84,75 +96,14 @@ class EventsService extends EventEmitter {
         const commandHandlers = {
             "show-orb": this.showOrbWindow,
             "hide-orb": this.hideOrbWindow,
-            "update-setting": updateSetting,
+            "update-setting": (key, value) => {
+                const settingsService = getSettingsService();
+                settingsService.setConfig(key, value);
+            },
         };
 
         for (const [name, handler] of Object.entries(commandHandlers)) {
             ipcMain.on(name, (event, ...args) => handler(...args));
-        }
-    }
-
-    /**
-     * @description Handle saving a new reminder
-     * @param {Object} reminderData - The reminder data to save
-     * @returns {Promise<Object>} Result with status and reminder
-     */
-    async handleSaveReminder(reminderData) {
-        try {
-            const { getReminderService } = require("./user/reminder-service");
-            const reminderService = await getReminderService();
-            return await reminderService.saveReminder(reminderData);
-        } catch (error) {
-            this.logError(error, "EventsService:handleSaveReminder");
-            return { status: "error", message: error.message };
-        }
-    }
-
-    /**
-     * @description Handle listing all reminders
-     * @returns {Promise<Array>} Array of all reminders
-     */
-    async handleListReminders() {
-        try {
-            const { getReminderService } = require("./user/reminder-service");
-            const reminderService = await getReminderService();
-            return reminderService.getAllReminders();
-        } catch (error) {
-            this.logError(error, "EventsService:handleListReminders");
-            return [];
-        }
-    }
-
-    /**
-     * @description Handle updating an existing reminder
-     * @param {string} id - Reminder ID
-     * @param {Object} updates - Updates to apply
-     * @returns {Promise<Object>} Result with status and updated reminder
-     */
-    async handleUpdateReminder(id, updates) {
-        try {
-            const { getReminderService } = require("./user/reminder-service");
-            const reminderService = await getReminderService();
-            return await reminderService.updateReminder(id, updates);
-        } catch (error) {
-            this.logError(error, "EventsService:handleUpdateReminder");
-            return { status: "error", message: error.message };
-        }
-    }
-
-    /**
-     * @description Handle deleting a reminder
-     * @param {string} id - Reminder ID
-     * @returns {Promise<Object>} Result with status
-     */
-    async handleDeleteReminder(id) {
-        try {
-            const { getReminderService } = require("./user/reminder-service");
-            const reminderService = await getReminderService();
-            return reminderService.deleteReminder(id);
-        } catch (error) {
-            this.logError(error, "EventsService:handleDeleteReminder");
-            return { status: "error", message: error.message };
         }
     }
 

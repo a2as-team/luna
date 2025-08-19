@@ -2,7 +2,7 @@ const { spawn } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 const { app } = require("electron");
-const logger = require("../../../utils/logger");
+const { logger } = require("../../../utils");
 
 const isPackaged = app.isPackaged;
 
@@ -49,17 +49,10 @@ class StreamingServerService {
     getPythonExecutablePath() {
         if (!isPackaged) {
             // In development: use virtual environment Python
-            const venvPythonPath = process.platform != 'darwin' ? path.join(
-                process.cwd(),
-                ".venv",
-                "Scripts",
-                "python.exe"
-            ) : path.join(
-                process.cwd(),
-                ".venv",
-                "bin",
-                "python"
-            );
+            const venvPythonPath =
+                process.platform != "darwin"
+                    ? path.join(process.cwd(), ".venv", "Scripts", "python.exe")
+                    : path.join(process.cwd(), ".venv", "bin", "python");
 
             // Check if venv Python exists, fall back to system Python if not
             if (fs.existsSync(venvPythonPath)) {
@@ -117,7 +110,7 @@ class StreamingServerService {
             "StreamingServer",
             `Server started successfully on ${this.serverHost}:${this.serverPort}`
         );
-        
+
         return true;
     }
 
@@ -194,7 +187,6 @@ class StreamingServerService {
      */
     async waitForServerReady() {
         return new Promise((resolve) => {
-
             const checkServer = async () => {
                 try {
                     // Try to make a health check request
