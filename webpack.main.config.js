@@ -14,16 +14,8 @@ module.exports = {
         new CopyWebpackPlugin({
             patterns: [
                 {
-                    from: "src/main/services/*.py",
-                    to: "[name][ext]",
-                },
-                {
-                    from: "src/main/services/agent/*.py",
-                    to: "agent/[name][ext]",
-                },
-                {
-                    from: "src/main/services/agent/tools/**/*.py",
-                    to: "agent/tools/[name][ext]",
+                    from: "src/main/services/agent/**/*.py",
+                    to: "agent/[path][name][ext]",
                 },
                 {
                     from: "requirements.txt",
@@ -32,6 +24,16 @@ module.exports = {
                 {
                     from: ".env",
                     to: ".env",
+                    noErrorOnMissing: true,
+                },
+                {
+                    from: ".env.luna",
+                    to: ".env.luna",
+                    noErrorOnMissing: true,
+                },
+                {
+                    from: ".env.analyzer",
+                    to: ".env.analyzer",
                     noErrorOnMissing: true,
                 },
             ],

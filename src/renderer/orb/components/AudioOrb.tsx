@@ -1,159 +1,452 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
+import { useState, useRef, useEffect } from "react";
+import { gsap } from "gsap";
+import { MotionPathPlugin } from "gsap/MotionPathPlugin";
+import Lottie, { LottieRefCurrentProps } from "lottie-react";
+import micAnimation from "../public/animations/mic.json";
+import xAnimation from "../public/animations/x.json";
+import ssAnimation from "../public/animations/ss.json";
+import eyesAnimation from "../public/animations/eyes.json";
+
 
 interface AudioOrbProps {
     color: string;
     isSpeaking?: boolean;
+    isMuted?: boolean;
+    isSharingScreen?: boolean;
     audioData?: Float32Array | null;
     onDeactivate?: () => void;
+    onMute?: () => void;
+    onScreenShare?: () => void;
 }
 
-const AudioOrb: React.FC<AudioOrbProps> = ({
-    color,
-    isSpeaking = false,
-    audioData = null,
-    onDeactivate,
-}) => {
-    const canvasRef = useRef<HTMLCanvasElement | null>(null);
-    const animationFrameRef = useRef<number | null>(null);
+const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted = false, isSharingScreen = false, audioData = null, onDeactivate, onMute, onScreenShare }) => {
 
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        const ctx = canvas?.getContext("2d");
+    // Color variables
+    const primaryMagenta = '#ff00ff';
+    const primaryCyan = '#00ffff';
+    const darkMagenta = '#d000d0';
+    const darkCyan = '#00d0d0';
+    const clickMagenta = '#a000a0';
+    const clickCyan = '#00a0a0';
 
-        if (!canvas || !ctx) return;
+    const [open, setOpen] = useState(false);
+    const orbRef = useRef<HTMLDivElement | null>(null);
+    const buttonsRef = useRef<HTMLButtonElement[]>([]);
+    const animating = useRef(false); //this is the animation lock
+    const orbAnimationRef = useRef<gsap.core.Timeline | null>(null);
+    const lottieRefmic = useRef<LottieRefCurrentProps>(null);
+    const lottieRefx = useRef<LottieRefCurrentProps>(null);
+    const lottieRefss = useRef<LottieRefCurrentProps>(null);
+    const lottieRefEyes = useRef<LottieRefCurrentProps>(null);
+    const [muted, setMuted] = useState(false);
 
-        canvas.width = 300;
-        canvas.height = 300;
+    const icons: Record<string, React.ReactNode> = {
+        SS: <Lottie
+            lottieRef={lottieRefss}
+            animationData={ssAnimation}
+            loop={false}
+            autoplay={false}
+        />,
+        mute: <Lottie
+            lottieRef={lottieRefmic}
+            animationData={micAnimation}
+            loop={false}
+            autoplay={false}
+        />,
+        stop: <Lottie
+            lottieRef={lottieRefx}
+            animationData={xAnimation}
+            loop={false}
+            autoplay={false}
+        />
+    };
+    
+    // HANDLERS
 
-        const centerX = canvas.width / 2;
-        const centerY = canvas.height / 2;
-        const baseRadius = 50;
-
-        let time = 0;
-
-        const drawOrb = () => {
-            // Clear canvas
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            // Parse color
-            const colorMatch = color.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
-            const [r, g, b] = colorMatch
-                ? [
-                      parseInt(colorMatch[1]),
-                      parseInt(colorMatch[2]),
-                      parseInt(colorMatch[3]),
-                  ]
-                : [150, 50, 255]; // fallback
-
-            if (isSpeaking) {
-                // Enhanced visualization when agent is speaking
-                let pulseRadius = baseRadius;
-
-                // Use audio data for visualization if available
-                if (audioData && audioData.length > 0) {
-                    // Calculate RMS from audio data for intensity
-                    let sum = 0;
-                    for (let i = 0; i < audioData.length; i++) {
-                        sum += audioData[i] * audioData[i];
-                    }
-                    const rms = Math.sqrt(sum / audioData.length);
-                    pulseRadius = baseRadius + rms * 100; // Scale the pulse based on audio
-                } else {
-                    // Fallback animated pulse when no audio data
-                    pulseRadius = baseRadius + Math.sin(time * 0.2) * 15;
-                }
-
-                // Create gradient
-                const gradient = ctx.createRadialGradient(
-                    centerX,
-                    centerY,
-                    0,
-                    centerX,
-                    centerY,
-                    pulseRadius + 20
-                );
-                gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.9)`);
-                gradient.addColorStop(0.7, `rgba(${r}, ${g}, ${b}, 0.6)`);
-                gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.1)`);
-
-                // Draw main orb
-                ctx.fillStyle = gradient;
-                ctx.beginPath();
-                ctx.arc(centerX, centerY, pulseRadius, 0, 2 * Math.PI);
-                ctx.fill();
-
-                // Draw outer glow
-                const glowGradient = ctx.createRadialGradient(
-                    centerX,
-                    centerY,
-                    pulseRadius,
-                    centerX,
-                    centerY,
-                    pulseRadius + 40
-                );
-                glowGradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.4)`);
-                glowGradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-
-                ctx.fillStyle = glowGradient;
-                ctx.beginPath();
-                ctx.arc(centerX, centerY, pulseRadius + 40, 0, 2 * Math.PI);
-                ctx.fill();
-            } else {
-                // Gentle pulsing when listening (not speaking)
-                const gentlePulse = baseRadius + Math.sin(time * 0.05) * 5;
-
-                const gradient = ctx.createRadialGradient(
-                    centerX,
-                    centerY,
-                    0,
-                    centerX,
-                    centerY,
-                    gentlePulse + 10
-                );
-                gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.6)`);
-                gradient.addColorStop(0.8, `rgba(${r}, ${g}, ${b}, 0.3)`);
-                gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.05)`);
-
-                ctx.fillStyle = gradient;
-                ctx.beginPath();
-                ctx.arc(centerX, centerY, gentlePulse, 0, 2 * Math.PI);
-                ctx.fill();
-            }
-
-            time++;
-            animationFrameRef.current = requestAnimationFrame(drawOrb);
-        };
-
-        drawOrb();
-
-        return () => {
-            if (animationFrameRef.current) {
-                cancelAnimationFrame(animationFrameRef.current);
-            }
-        };
-    }, [color, isSpeaking, audioData]);
-
-    const handleClick = () => {
-        if (onDeactivate) {
-            onDeactivate();
+    const handleMouseEnter = () => {
+        lottieRefEyes.current?.playSegments([30, 60], true);
+        if (!open) {
+            setOpen(true);
         }
     };
 
+    const handleMouseLeave = () => {
+        lottieRefEyes.current?.playSegments([75, 105], true);
+        if (open) {
+            setOpen(false);
+        }
+    };
+
+    // BASIC ANIMATION FUNCTIONS.
+
+    const animateButtonClick = (target: HTMLButtonElement) => {
+        gsap.fromTo(
+            target,
+            {   scale: 1 ,
+                boxShadow: `
+                    inset 0 0 15px white, 
+                    inset 20px 0 30px ${primaryMagenta},
+                    inset -10px 0 40px ${primaryCyan}
+                `
+            },
+            {
+                boxShadow: `
+                    inset 0 0 15px white, 
+                    inset 20px 0 30px ${clickMagenta},
+                    inset -10px 0 40px ${clickCyan},
+                    0 0 0 white
+                `,
+            scale: 0.9,
+            duration: 0.15,
+            yoyo: true,
+            repeat: 1,
+            ease: "power2.inOut",
+            onComplete: () => {
+                if (target.matches(":hover")) {
+                animateButtonHoverEnter(target); 
+                }
+            }
+            }
+        );
+        if (target === buttonsRef.current[2]) { //stop
+            lottieRefx.current?.playSegments([0, 18], true);
+        }
+        if (target === buttonsRef.current[1]) { //mute
+            if (!isMuted) {
+                lottieRefmic.current?.playSegments([0, 18], true);
+            } else {
+                lottieRefmic.current?.playSegments([30, 60], true);
+            }
+        }
+    };
+
+    const animateButtonHoverEnter = (target: HTMLButtonElement) => {
+        gsap.fromTo(
+            target,
+            { },
+            {
+            duration: 0.2,
+            boxShadow: `
+                inset 0 0 15px white, 
+                inset -10px 10px 30px ${primaryMagenta},
+                inset 20px -10px 40px ${primaryCyan},
+                -7px 0px 7px #00ffff33
+            `
+            }
+        );
+        if (target === buttonsRef.current[2]) { lottieRefx.current?.playSegments([0, 18], true);}
+
+    };
+
+    const animateButtonHoverLeave = (target: HTMLButtonElement) => {
+        gsap.fromTo(
+            target,
+            { },
+            {
+            duration: 0.2,
+            boxShadow: `
+                inset 0 0 15px white, 
+                inset 20px 0px 30px ${primaryMagenta},
+                inset -10px 0px 40px ${primaryCyan},
+                0px 0px 0px #00ffff33
+            `
+            }
+        );
+    };
+
+    const animateOrbClick = () => {
+        if (!orbRef.current) return;
+
+        gsap.fromTo(
+            orbRef.current,
+            {
+            boxShadow: `
+                inset 0 0 15px white, 
+                inset 20px 0 30px ${primaryMagenta},
+                inset -10px 0 40px ${primaryCyan},
+                -10px 0 25px ${darkMagenta},
+                10px 0 25px ${darkCyan}
+            `
+            },
+            {
+            boxShadow: `
+                inset 0 0 25px white, 
+                inset 40px 0 60px ${primaryMagenta},
+                inset -20px 0 80px ${primaryCyan},
+                -20px 0 50px ${darkMagenta},
+                20px 0 50px ${darkCyan}
+            `,
+            duration: 0.5,
+            ease: "power2.inOut",
+            yoyo: true,
+            repeat: 1
+            }
+        );
+        };
+
+    // REACT LISTENERS
+
+    useEffect(() => {
+        gsap.killTweensOf(buttonsRef.current);
+        gsap.registerPlugin(MotionPathPlugin);
+        if (open) {
+            animating.current = true
+            gsap.to(buttonsRef.current, {
+                opacity: 1,
+                scale: 1,
+                x: (i) => -100 + 50*(Math.abs(i - 1)/2),
+                y: (i) => 60 - i * 60,
+                stagger: 0.1,
+                duration: 0.6,
+                ease: "power3.inOut(1.7)",
+                //motionPath: "M0,100 A100,100 0 0 1 -100,0",
+            onComplete: () => {
+                animating.current = false; // allow closing
+            },
+        });
+        } else {
+            animating.current = true;
+            gsap.to(buttonsRef.current, {
+                opacity: 0,
+                scale: 0,
+                x: 0,
+                y: 0,
+                stagger: 0.05,
+                duration: 0.5,
+                ease: "power3.inOut(1.7)",
+            onComplete: () => {
+                animating.current = false; // allow opening
+            },
+        });
+        }
+        
+        // Cleanup function for button animations
+        return () => {
+            gsap.killTweensOf(buttonsRef.current);
+        };
+    }, [open]);
+    
+    useEffect(() => {
+        if (!orbRef.current) return;
+
+        if (orbAnimationRef.current) {
+            orbAnimationRef.current.kill();
+        }
+
+        if (isSpeaking) {
+            orbAnimationRef.current = gsap.timeline({ repeat: -1, yoyo: false })
+                .fromTo(
+                    orbRef.current,
+                    {
+                        scale: 1,
+                        boxShadow: `
+                            inset 0px 0px 15px white, 
+
+                            inset 20px 0px 30px ${primaryMagenta},
+                            inset -10px 0px 40px ${primaryCyan},
+
+                            -10px 0px 25px ${darkMagenta},
+                            10px 0px 25px ${darkCyan}
+                        `
+                    },
+                    {
+                        scale: 1.05,
+                        boxShadow: `
+                            inset 0px 0px 15px white, 
+
+                            inset 0px -20px 30px ${primaryMagenta},
+                            inset 0px 10px 40px ${primaryCyan},
+
+                            5px -4px 25px ${darkMagenta},
+                            -5px 4px 25px ${darkCyan}
+                        `,
+                        duration: 0.2,
+                    }
+                )
+                .to(
+                    orbRef.current,
+                    {
+                        scale: 1.1,
+                        boxShadow: `
+                            inset 0px 0px 15px white, 
+
+                            inset -20px 0px 30px ${primaryMagenta},
+                            inset 10px 0px 40px ${primaryCyan},
+
+                            5px -4px 25px ${darkMagenta},
+                            -5px 4px 25px ${darkCyan}
+                        `,
+                        duration: 0.2,
+                    }
+                )
+                .to(
+                    orbRef.current,
+                    {
+                        scale: 1.05,
+                        boxShadow: `
+                            inset 0px 0px 15px white, 
+
+                            inset 0px 20px 30px ${primaryMagenta},
+                            inset 0px -10px 40px ${primaryCyan},
+                            
+                            5px -4px 25px ${darkMagenta},
+                            -5px 4px 25px ${darkCyan}
+                        `,
+                        duration: 0.2,
+                    }
+                )
+                .to(
+                    orbRef.current,
+                    {
+                        scale: 1,
+                        boxShadow: `
+                            inset 0px 0px 15px white, 
+
+                            inset 20px 0px 30px ${primaryMagenta},
+                            inset -10px 0px 40px ${primaryCyan},
+
+                            -10px 0px 25px ${darkMagenta},
+                            10px 0px 25px ${darkCyan}
+                        `,
+                        duration: 0.2,
+                    }
+                );
+        } else {
+            orbAnimationRef.current = gsap.timeline({ repeat: -1, yoyo: true })
+                .fromTo(orbRef.current, 
+                    { scale: 1,
+                        boxShadow: `
+                            inset 0px 0px 15px white, 
+
+                            inset 20px 0px 30px ${primaryMagenta},
+                            inset -10px 0px 40px ${primaryCyan},
+
+                            -10px 0px 25px ${darkMagenta},
+                            10px 0px 25px ${darkCyan}
+                        `
+                     },
+                    {
+                        scale: 1.1,
+                        duration: 1.5,
+                        ease: "power2.inOut",
+                        boxShadow: `
+                            inset 0px 0px 15px white, 
+
+                            inset -20px 0px 30px ${primaryMagenta},
+                            inset 10px 0px 40px ${primaryCyan},
+
+                            5px -4px 25px ${darkMagenta},
+                            -5px 4px 25px ${darkCyan}
+                        `
+                    });
+        }
+
+        return () => {
+            if (orbAnimationRef.current) {
+                orbAnimationRef.current.kill();
+            }
+        };
+    }, [isSpeaking]);
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            if (!open) {
+                lottieRefEyes.current?.playSegments([0, 30], true);
+            }
+        }, 3000);
+
+        return () => {
+            clearInterval(interval);
+        };
+    }, [open]);
+
     return (
+    <div className="flex items-center justify-center h-screen bg-transparent"
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}>
+        
         <div
+            ref={orbRef}
+            className="relative w-28 h-28 rounded-full cursor-pointer flex items-center justify-center shadow-xl"
             style={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                height: "100vh",
-                width: "100vw",
-                cursor: "pointer",
+            background: `radial-gradient(circle, ${color}, rgba(255,255,255,0.4))`,
+            boxShadow: isSpeaking? 
+                //SPEAKING PART
+                `
+                inset 0px 0px 15px white, 
+                inset 20px 0px 30px ${primaryMagenta},
+                inset -10px 0px 40px ${primaryCyan},
+                -10px 0px 25px ${darkMagenta},
+                10px 0px 25px ${darkCyan}
+
+                `
+                : // NOT SPEAKING PART syntax: coord x / coord y / radius
+
+                `inset 0px 0px 15px white, 
+                inset 20px 0px 30px ${primaryMagenta},
+                inset -10px 0px 40px ${primaryCyan},
+                -10px 0px 25px ${darkMagenta},
+                10px 0px 25px ${darkCyan}
+                `, 
+
             }}
-            onClick={handleClick}
         >
-            <canvas ref={canvasRef} />
+            
+        {/* Orb Center */}
+        <span className="text-white font-bold select-none"></span>
+
+        {/* Hidden Buttons */}
+        {["SS", "mute", "stop"].map((label, i) => (
+            <button
+                key={i}
+                ref={(el) => {
+                if (el) buttonsRef.current[i] = el;
+                }}
+                onClick={(e) => {
+                    animateButtonClick(e.currentTarget); //THIS IS THE ANIMATION 
+                    if (label === "stop" && onDeactivate) 
+                        onDeactivate();
+                    if (label === "mute" && onMute) 
+                        onMute();
+                    if (label === "SS" && onScreenShare) 
+                        onScreenShare();
+                }}
+
+                onMouseEnter={(e) => {
+                    if (animating.current) return;
+                    animateButtonHoverEnter(e.currentTarget);
+                }}
+
+                onMouseLeave={(e) => {
+                    if (animating.current) return;
+                    animateButtonHoverLeave(e.currentTarget);
+                }}
+
+                className="absolute w-12 h-12 rounded-full text-white opacity-0 shadow-md hover:scale-110"
+                style={{
+                    background: "rgba(255, 255, 255, 0.1)",
+                    boxShadow: 
+                        `inset 0 0 15px white, 
+                        inset 20px 0 30px ${primaryMagenta},
+                        inset -10px 0 40px ${primaryCyan}
+                        `,
+                }}
+            >
+                {icons[label]}
+            </button>
+        ))}
+        <div>
+            <Lottie
+                lottieRef={lottieRefEyes}
+                animationData={eyesAnimation}
+                loop={false}
+                autoplay={false}
+            />
         </div>
-    );
+      </div>
+    </div>
+  );
 };
 
 export default AudioOrb;
