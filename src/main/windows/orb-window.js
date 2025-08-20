@@ -16,13 +16,13 @@ async function createOrbWindow() {
         const { width } = screen.getPrimaryDisplay().workAreaSize;
 
         orbWindow = new BrowserWindow({
-            width: 200, // Larger size to accommodate orb and arc menu
-            height: 200,
+            width: 300, // Larger size to accommodate orb and arc menu
+            height: 300,
             x: width - 420,
             y: 100,
-            frame: false,
-            backgroundColor: "#000000",
-            transparent: false,
+            frame: true,
+            backgroundColor: "#00000000",
+            transparent: true,
             alwaysOnTop: true,
             skipTaskbar: true,
             resizable: false,

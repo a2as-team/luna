@@ -3,6 +3,8 @@ import SettingsPage from "./pages/SettingsPage";
 import Configuration from "./pages/Configuration";
 import "./styles/globals.css";
 import { useState } from "react";
+import Lottie from "lottie-react";
+import animationData from "../orb/public/animations/redsquare.json";
 
 function App() {
     const [page, setPage] = useState("");
@@ -38,6 +40,9 @@ function App() {
                     <button onClick={toSettingsPage}>Settings</button>
                     <p> </p>
                     <button onClick={toConfiguration}>Configuration</button>
+                    <Lottie 
+                        animationData={animationData} 
+                        loop={true} />;
                 </div>
             );
     }

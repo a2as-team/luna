@@ -1,5 +1,6 @@
-import React, { useEffect } from "react";
-import useKeywordDetection from "../hooks/useKeywordDetection";
+import React from "react";
+import { useState, useRef, useEffect } from "react";
+import { gsap } from "gsap";import useKeywordDetection from "../hooks/useKeywordDetection";
 import { useConnection } from "../hooks/useConnection";
 import { useKey } from "../hooks/useAssets";
 import AudioOrb from "./AudioOrb";
@@ -56,8 +57,12 @@ const OrbContainer: React.FC = () => {
             <AudioOrb
                 color="rgb(150, 50, 255)"
                 isSpeaking={isSpeaking}
+                isMuted={isMuted}
+                isSharingScreen={isSharingScreen}
                 audioData={audioData}
                 onDeactivate={stopSession}
+                onMute={toggleMute}
+                onScreenShare={toggleScreenShare}
             />
 
             {/* Manual controls for testing */}
