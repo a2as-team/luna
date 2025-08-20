@@ -7,7 +7,10 @@ declare global {
                 channel: "show-orb" | "hide-orb" | "update-setting",
                 ...args: any[]
             ) => void;
-            receive: (channel: "error", func: (...args: any[]) => void) => void;
+            receive: (
+                channel: "error" | "start-proactive-session",
+                func: (...args: any[]) => void
+            ) => void;
             removeListener: (channel: string) => void;
             getAsset: (
                 assetName: string,

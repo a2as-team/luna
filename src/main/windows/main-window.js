@@ -1,5 +1,5 @@
 const { BrowserWindow, app } = require("electron");
-const { getAsset } = require("../utils/get-asset");
+const { getAsset } = require("../utils");
 
 let mainWindow = null;
 

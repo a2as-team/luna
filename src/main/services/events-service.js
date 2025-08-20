@@ -1,18 +1,15 @@
 const { EventEmitter } = require("events");
 const { ipcMain, app } = require("electron");
 const { getMainWindow, getOrbWindow } = require("../windows");
-const logger = require("../utils/logger");
-
-const { getScreenSources, getPrimaryScreenSource } = require("../commands");
-
-const { getKey } = require("../utils/get-key");
-const { getAsset } = require("../utils/get-asset");
-
 const {
-    updateSetting,
-    getAllSettings,
-    getSetting,
-} = require("../utils/manage-settings");
+    logger,
+    getScreenSources,
+    getPrimaryScreenSource,
+    getKey,
+    getAsset,
+} = require("../utils");
+const { getSettingsService } = require("./user/settings-service");
+const { getReminderService } = require("./user/reminder-service");
 
 let eventsService = null;
 
@@ -36,8 +33,8 @@ class EventsService extends EventEmitter {
     /**
      * @description Initialize the events service.
      */
-    initialize() {
-        this._setupIpcHandlers();
+    async initialize() {
+        await this._setupIpcHandlers();
     }
 
     /**
@@ -55,15 +52,34 @@ class EventsService extends EventEmitter {
      * @description Set up IPC handlers for renderer communication
      * @private
      */
-    _setupIpcHandlers() {
+    async _setupIpcHandlers() {
+        const settingsService = getSettingsService();
+        const reminderService = await getReminderService();
+
         const invokeHandlers = {
-            "get-all-settings": getAllSettings,
-            "get-setting": getSetting,
             error: this.logError,
             "get-key": getKey,
             "get-asset": (type, ...args) => getAsset(args[0], type),
             "screen-capturer:get-sources": getScreenSources,
             "screen-capturer:get-primary-source": getPrimaryScreenSource,
+            "get-all-settings": () => {
+                return settingsService.getConfig();
+            },
+            "get-setting": (keyName) => {
+                return settingsService.getConfig(keyName);
+            },
+            "reminder:save": async (reminderData) => {
+                return await reminderService.saveReminder(reminderData);
+            },
+            "reminder:list": async () => {
+                return reminderService.getAllReminders();
+            },
+            "reminder:update": async (id, updates) => {
+                return await reminderService.updateReminder(id, updates);
+            },
+            "reminder:delete": async (id) => {
+                return await reminderService.deleteReminder(id);
+            },
         };
 
         for (const [name, handler] of Object.entries(invokeHandlers)) {
@@ -80,7 +96,10 @@ class EventsService extends EventEmitter {
         const commandHandlers = {
             "show-orb": this.showOrbWindow,
             "hide-orb": this.hideOrbWindow,
-            "update-setting": updateSetting,
+            "update-setting": (key, value) => {
+                const settingsService = getSettingsService();
+                settingsService.setConfig(key, value);
+            },
         };
 
         for (const [name, handler] of Object.entries(commandHandlers)) {
@@ -135,23 +154,60 @@ class EventsService extends EventEmitter {
     }
 
     /**
-     * @description Signal end of current conversation
-     * @returns {Promise<{success: boolean, message: string}>} Result of the conversation end
+     * @description Trigger a proactive reminder by sending reminder data to renderer
+     * Session management and orb visibility are handled by the renderer where the WebSocket connection exists
+     * @param {Object} reminder - The reminder object to trigger
+     * @returns {Promise<void>}
      */
-    async handleConversationEnd() {
-        this.sendToRenderer("orb", "end-conversation");
+    async triggerProactiveReminder(reminder) {
+        try {
+            console.log(
+                `[EVENTS] Triggering proactive reminder: ${reminder.title}`
+            );
 
-        return {
-            success: true,
-            message: "Conversation ended successfully.",
-        };
-    }
+            // Create initial message for the reminder
+            const initialMessage = `It's time to deliver a reminder the user asked you to give them. Here's what they wanted to be reminded about:
 
-    /**
-     * @description Stop the listening process
-     */
-    stopListening() {
-        this.listeningStatus = false;
+"${reminder.title}" - ${reminder.description}
+(They set this reminder for ${reminder.trigger_time})
+
+Your task: Act like a helpful friend or family member giving them a gentle, natural reminder. Focus on understanding what they need to do and remind them in a warm, conversational way.
+
+DO:
+- Speak naturally as if you're checking in with a friend
+- Use casual, friendly language
+- Focus on the action they need to take
+- Be encouraging and supportive
+- Make it feel like you care about helping them
+
+DON'T:
+- Read off the title and description literally
+- Sound robotic or systematic
+- Say "your reminder is..." or "you have a reminder about..."
+- Use formal language
+- Call any reminder functions
+
+EXAMPLES of natural reminders:
+- If reminder is "call mom": "Hey! Just wanted to check in - have you had a chance to call your mom yet?"
+- If reminder is "take medication": "Hi there! Time for your medication - don't forget to take it with some water."
+- If reminder is "grocery shopping": "Hey! Just a friendly nudge - did you want to head out and grab those groceries today?"
+- If reminder is "meeting prep": "Hope your day's going well! Just wanted to remind you about prepping for that meeting."
+
+Remember: You're being a thoughtful friend who cares about helping them stay on top of things. Be warm, natural, and genuinely helpful.`;
+
+            // Send reminder data to renderer - let renderer handle session management and orb visibility
+            this.sendToRenderer("orb", "start-proactive-session", {
+                type: "reminder",
+                reminder: reminder,
+                initialMessage: initialMessage,
+            });
+
+            console.log(
+                `[EVENTS] Sent proactive reminder data to orb renderer`
+            );
+        } catch (error) {
+            this.logError(error, "EventsService:triggerProactiveReminder");
+        }
     }
 }
 

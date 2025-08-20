@@ -1,6 +1,5 @@
 const { BrowserWindow, screen, app, ipcMain } = require("electron");
-const { getAsset } = require("../utils/get-asset");
-const logger = require("../utils/logger");
+const { getAsset, logger } = require("../utils");
 
 let orbWindow = null;
 let recentlyDragged = false;
@@ -56,7 +55,7 @@ async function createOrbWindow() {
                 const error = new Error(
                     `Failed to load orb window: ${errorDescription} (${errorCode})`
                 );
-                
+
                 reject(error);
             }
         );

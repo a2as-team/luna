@@ -12,7 +12,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 const validChannels = {
     send: ["show-orb", "hide-orb", "update-setting"],
 
-    receive: ["error"],
+    receive: ["error", "start-proactive-session"],
 
     invoke: [
         "get-all-settings",
@@ -26,6 +26,10 @@ const validChannels = {
         "screen-capturer:stop-capture",
         "screen-capturer:get-status",
         "screen-capturer:get-media-constraints",
+        "reminder:save",
+        "reminder:list",
+        "reminder:update",
+        "reminder:delete",
     ],
 };
 
@@ -145,6 +149,43 @@ contextBridge.exposeInMainWorld("electron", {
      */
     getPrimaryScreenSource: () => {
         return ipcRenderer.invoke("screen-capturer:get-primary-source");
+    },
+
+    // Reminder methods
+    /**
+     * @description Save a new reminder
+     * @param {Object} reminderData - The reminder data to save
+     * @returns {Promise<Object>} Result with status and reminder
+     */
+    saveReminder: (reminderData) => {
+        return ipcRenderer.invoke("reminder:save", reminderData);
+    },
+
+    /**
+     * @description Get all reminders
+     * @returns {Promise<Array>} Array of all reminders
+     */
+    getAllReminders: () => {
+        return ipcRenderer.invoke("reminder:list");
+    },
+
+    /**
+     * @description Update an existing reminder
+     * @param {string} id - Reminder ID
+     * @param {Object} updates - Updates to apply
+     * @returns {Promise<Object>} Result with status and updated reminder
+     */
+    updateReminder: (id, updates) => {
+        return ipcRenderer.invoke("reminder:update", id, updates);
+    },
+
+    /**
+     * @description Delete a reminder
+     * @param {string} id - Reminder ID
+     * @returns {Promise<Object>} Result with status
+     */
+    deleteReminder: (id) => {
+        return ipcRenderer.invoke("reminder:delete", id);
     },
 });
 

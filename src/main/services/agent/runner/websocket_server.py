@@ -10,6 +10,7 @@ import uvicorn
 
 from google.genai.types import Blob
 from google.adk.agents import LiveRequestQueue
+from ..tools.util import set_websocket_connection, handle_websocket_response
 
 class WebSocketServer:
     """Handles WebSocket connections and message routing"""
@@ -37,8 +38,30 @@ class WebSocketServer:
             self.current_websocket = websocket
             self.current_client_id = "luna"  # Fixed client ID since Luna is single-user
             
+            # Provide websocket reference to util.py tools
+            set_websocket_connection(websocket)
+            
             try:
-                live_events, live_request_queue = await self.agent_runner.start_conversation()
+                # Wait for start_session message before initializing agent
+                self.log_info("[WEBSOCKET] Waiting for start_session message...")
+                
+                start_message_json = await websocket.receive_text()
+                start_message = json.loads(start_message_json)
+                
+                if start_message.get("type") != "start_session":
+                    self.log_error(f"[WEBSOCKET] Expected start_session, got: {start_message.get('type')}")
+                    await websocket.close()
+                    return
+                
+                # Get initial message if provided
+                initial_message = start_message.get("initial_message")
+                if initial_message:
+                    self.log_info(f"[WEBSOCKET] Starting session with initial message: {initial_message[:50]}...")
+                else:
+                    self.log_info("[WEBSOCKET] Starting session without initial message")
+                
+                # Start the conversation session with optional initial message
+                live_events, live_request_queue = await self.agent_runner.start_conversation(initial_message)
                 
                 # Create message sender callback for the agent
                 async def message_sender(message: dict):
@@ -57,7 +80,7 @@ class WebSocketServer:
                 
                 # Wait until the websocket is disconnected or an error occurs
                 try:
-                    await asyncio.wait([agent_to_client_task, client_to_agent_task])
+                    await asyncio.wait([agent_to_client_task, client_to_agent_task], return_when=asyncio.FIRST_COMPLETED)
                 finally:
                     # Cancel any remaining tasks when connection closes
                     if not agent_to_client_task.done():
@@ -86,6 +109,10 @@ class WebSocketServer:
                 await self.agent_runner.end_conversation()
                 self.current_websocket = None
                 self.current_client_id = None
+                
+                # Clear websocket reference from util.py tools
+                set_websocket_connection(None)
+                
                 self.log_info(f"[WEBSOCKET] Client luna cleanup completed")
 
         @self.app.get("/health")
@@ -108,6 +135,17 @@ class WebSocketServer:
                 if message_type == "stop_session":
                     self.log_info("[WEBSOCKET] Frontend requested session stop")
                     break  # Exit the message loop to trigger cleanup
+                
+                # Handle reminder responses from frontend
+                elif message_type == "reminder_response":
+                    self.log_info(f"[WEBSOCKET] Received reminder response: {message.get('request_id')}")
+                    handle_websocket_response(message)
+                
+                # Handle text content messages
+                elif message_type == "text_content":
+                    content = message.get("content", "")
+                    self.log_info(f"[WEBSOCKET] Sending text content: {content[:50]}...")
+                    await self.agent_runner.send_content(content)
                 
                 # Handle both audio and video data
                 elif (message_type == "audio" and mime_type == "audio/pcm") or \

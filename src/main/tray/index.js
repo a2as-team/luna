@@ -1,5 +1,5 @@
 const { app, Menu, Tray } = require("electron");
-const { getAsset } = require("../utils/get-asset");
+const { getAsset } = require("../utils");
 const { getMainWindow, createMainWindow } = require("../windows/main-window");
 
 /**

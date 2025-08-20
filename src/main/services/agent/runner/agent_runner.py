@@ -1,7 +1,7 @@
 """
 AgentRunner - Handles all agent-related operations and ADK session management
 """
-from typing import Tuple, Callable
+from typing import Tuple, Callable, Optional
 from pathlib import Path
 
 from google.adk.runners import Runner
@@ -9,8 +9,7 @@ from google.adk.agents import LiveRequestQueue
 from google.adk.agents.run_config import RunConfig, StreamingMode
 from google.adk.sessions import InMemorySessionService
 from google.adk.artifacts import InMemoryArtifactService
-from google.genai import types
-
+from google.genai.types import Content, Modality, SpeechConfig, VoiceConfig, PrebuiltVoiceConfig, Part
 # Import async agent creation function from parent agent module
 from ..agent import get_agent_async
 
@@ -37,13 +36,13 @@ class AgentRunner:
         
         self.live_request_queue = LiveRequestQueue()
         # Set response modality (AUDIO for Luna) - matching old commit pattern
-        modality = [types.Modality.AUDIO]
+        modality = [Modality.AUDIO]
         self.runConfig = RunConfig(
             response_modalities=modality,
-            speech_config=types.SpeechConfig(
+            speech_config=SpeechConfig(
                 language_code="en-US", #TODO: Update to dynamic.
-                voice_config=types.VoiceConfig(
-                    prebuilt_voice_config=types.PrebuiltVoiceConfig(
+                voice_config=VoiceConfig(
+                    prebuilt_voice_config=PrebuiltVoiceConfig(
                         voice_name="Aoede" #TODO: Update to dynamic.
                     )
                 ),
@@ -63,8 +62,11 @@ class AgentRunner:
     
     async def _initialize(self):
         """Async initialization - call this after creating AgentRunner instance"""
+        # Only initialize if not already done
+        if self.current_session is not None:
+            return
+            
         # Initialize workspace system for program searching
-        
         self.current_session = await self.session_service.create_session(
             app_name=APP_NAME,
             user_id="default",
@@ -80,9 +82,10 @@ class AgentRunner:
             artifact_service=self.artifact_service
         )
 
-    async def start_conversation(self) -> Tuple:
+    async def start_conversation(self, initial_message: Optional[str] = None) -> Tuple:
         """
         Begins a conversation and returns (live_events, live_request_queue)
+        If initial_message is provided, it will be sent automatically after session setup
         """
         self.log_info("[AGENT] Starting conversation session")
 
@@ -97,6 +100,16 @@ class AgentRunner:
             run_config=self.runConfig,
         )
 
+        # If initial_message provided, send it immediately after session setup
+        if initial_message:
+            self.log_info(f"[AGENT] Sending initial message: {initial_message[:50]}...")
+            self.live_request_queue.send_content(
+                Content(
+                    role="user",
+                    parts=[Part.from_text(text=initial_message)]
+                )
+            )
+
         return live_events, self.live_request_queue
     
     async def end_conversation(self):
@@ -107,6 +120,20 @@ class AgentRunner:
             app_name=APP_NAME,
             user_id="default",
             session_id=self.current_session.id
+        )
+
+        self.current_session = None
+    
+    async def send_content(self, message: str):
+        """Send content to agent using existing session and live_request_queue"""
+        if not self.current_session or not hasattr(self, 'live_request_queue'):
+            raise RuntimeError("No active conversation session. Call start_conversation() first.")
+            
+        self.live_request_queue.send_content(
+            Content(
+                role="user",
+                parts=[Part.from_text(text=message)]
+            )
         )
     
     async def process_events(self, live_events, message_sender: Callable) -> None:

@@ -11,11 +11,11 @@ export interface ConnectionState {
 
 interface UseConnectionReturn {
     connectionState: ConnectionState;
-    startListening: () => Promise<void>;
+    startListening: (initialMessage?: string) => Promise<void>;
     stopListening: () => Promise<void>;
     toggleMute: () => void;
     toggleScreenShare: () => Promise<void>;
-    sendMessage: (type: string) => void;
+    sendMessage: (type: string, data?: any) => void;
 }
 
 export const useConnection = (): UseConnectionReturn => {
@@ -76,12 +76,12 @@ export const useConnection = (): UseConnectionReturn => {
         };
     }, []);
 
-    const startListening = async (): Promise<void> => {
+    const startListening = async (initialMessage?: string): Promise<void> => {
         if (!streamingRef.current) {
             throw new Error("Streaming service not initialized");
         }
 
-        await streamingRef.current.startStreaming();
+        await streamingRef.current.startStreaming(initialMessage);
 
         // Reset states when starting a new session
         setConnectionState((prev) => ({
@@ -133,12 +133,12 @@ export const useConnection = (): UseConnectionReturn => {
         }));
     };
 
-    const sendMessage = (type: string) => {
+    const sendMessage = (type: string, data?: any) => {
         if (!streamingRef.current) {
             throw new Error("Streaming service not initialized");
         }
 
-        streamingRef.current.sendToServer(type);
+        streamingRef.current.sendToServer(type, data);
     };
 
     return {
