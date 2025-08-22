@@ -51,6 +51,14 @@ module.exports = {
                                 js: "./src/preload/preload.js",
                             },
                         },
+                        {
+                            html: "./src/renderer/overlay/index.html",
+                            js: "./src/renderer/overlay/index.tsx",
+                            name: "overlay_window",
+                            preload: {
+                                js: "./src/preload/preload.js",
+                            },
+                        },
                     ],
                 },
             },

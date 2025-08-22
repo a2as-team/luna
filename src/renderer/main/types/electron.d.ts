@@ -72,6 +72,15 @@ declare global {
                 coordinates?: { x: number; y: number };
                 button?: string;
             }>;
+            // Automation methods for text overlay
+            automationReplaceText: (newText: string) => Promise<{
+                success: boolean;
+                error?: string;
+            }>;
+            automationGenerateText: (generatedText: string) => Promise<{
+                success: boolean;
+                error?: string;
+            }>;
         };
     }
 }

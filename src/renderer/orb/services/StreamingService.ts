@@ -538,7 +538,7 @@ class StreamingService {
             this.websocket.onopen = () => {
                 // Send start_session message to begin the conversation
                 const sessionMessage = {
-                    type: "start_session",
+                    type: "start_voice_session",
                     initial_message: initialMessage || null,
                 };
                 this.websocket!.send(JSON.stringify(sessionMessage));

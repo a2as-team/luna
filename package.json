@@ -30,6 +30,8 @@
         "@langchain/google-genai": "^0.2.12",
         "@material/web": "^2.3.0",
         "@modelcontextprotocol/sdk": "^1.16.0",
+        "@nut-tree-fork/libnut-win32": "^2.7.5",
+        "@nut-tree-fork/nut-js": "^4.2.6",
         "@picovoice/porcupine-react": "^3.0.3",
         "@picovoice/porcupine-web": "^3.0.3",
         "@picovoice/web-voice-processor": "^4.0.9",
@@ -61,6 +63,7 @@
         "robotjs": "^0.6.0",
         "spotify-web-api-node": "^5.0.2",
         "styled-components": "^6.1.17",
+        "tailwindcss-animate": "^1.0.7",
         "uuid": "^11.1.0",
         "wav": "^1.0.2",
         "whisper.cpp": "^1.0.3"

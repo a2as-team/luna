@@ -5,6 +5,8 @@ const { getEventsService } = require("./events-service.js");
 const {
     getStreamingServerService,
 } = require("./agent/runner/streaming-server-service.js");
+const { getAutomationService } = require("./overlay/automation-service.js");
+const { getOverlayService } = require("./overlay");
 const { logger } = require("../utils");
 
 /**
@@ -22,6 +24,9 @@ async function initializeServices() {
 
     const reminderService = await getReminderService();
 
+    // Initialize overlay service
+    const overlayService = getOverlayService();
+
     // Start the streaming server
     const serverStarted = await streamingServerService.startServer();
     if (!serverStarted) {
@@ -34,6 +39,7 @@ async function initializeServices() {
         reminderService,
         eventsService,
         streamingServerService,
+        overlayService,
     };
 }
 
@@ -69,4 +75,6 @@ module.exports = {
     getReminderService,
     getEventsService,
     getStreamingServerService,
+    getAutomationService,
+    getOverlayService,
 };

@@ -11,7 +11,7 @@ from google.adk.sessions import InMemorySessionService
 from google.adk.artifacts import InMemoryArtifactService
 from google.genai.types import Content, Modality, SpeechConfig, VoiceConfig, PrebuiltVoiceConfig, Part
 # Import async agent creation function from parent agent module
-from ..agent import get_agent_async
+from ..agent import get_agent_async, get_text_agent_async
 
 # Import workspace system initialization
 from ..tools.workspaces import initialize_workspace_system
@@ -21,18 +21,25 @@ APP_NAME = "LUNA"
 
 class AgentRunner:
     """
-    Handles agent creation, session management, and ADK event processing.
+    Handles agent creation, session management, and ADK event processing for dual voice/text sessions.
     """
     
     def __init__(self, log_info: Callable[[str], None] = None, log_error: Callable[[str], None] = None):
         """Initialize AgentRunner with basic setup. Call initialize() after construction for async setup."""
+        # Shared services
         self.session_service = InMemorySessionService()
         self.artifact_service = InMemoryArtifactService()
         
-        # These will be set during initialize()
-        self.current_session = None
-        self.root_agent = None
-        self.runner = None
+        # Voice agent components (existing)
+        self.voice_session = None
+        self.voice_agent = None
+        self.voice_runner = None
+        self.voice_live_request_queue = None
+        
+        # Text agent components (new)
+        self.text_session = None
+        self.text_agent = None
+        self.text_runner = None
         
         self.live_request_queue = LiveRequestQueue()
         # Set response modality (AUDIO for Luna) - matching old commit pattern
@@ -60,85 +67,208 @@ class AgentRunner:
         self.log_info("[AGENT] Initializing workspace system...")
         initialize_workspace_system()
     
-    async def _initialize(self):
-        """Async initialization - call this after creating AgentRunner instance"""
-        # Only initialize if not already done
-        if self.current_session is not None:
-            return
-            
-        # Initialize workspace system for program searching
-        self.current_session = await self.session_service.create_session(
-            app_name=APP_NAME,
-            user_id="default",
-            state={}
-        )
-
-        self.root_agent = await get_agent_async()
-
-        self.runner = Runner(
-            app_name=APP_NAME,
-            agent=self.root_agent,
-            session_service=self.session_service,
-            artifact_service=self.artifact_service
-        )
-
-    async def start_conversation(self, initial_message: Optional[str] = None) -> Tuple:
+    async def start_voice_conversation(self, initial_message: Optional[str] = None) -> Tuple:
         """
-        Begins a conversation and returns (live_events, live_request_queue)
+        Begins a voice conversation and returns (live_events, live_request_queue)
         If initial_message is provided, it will be sent automatically after session setup
         """
-        self.log_info("[AGENT] Starting conversation session")
+        if self.voice_session is not None:
+            raise RuntimeError("Voice session already active")
+            
+        self.log_info("[AGENT] Starting voice conversation session")
 
-        await self._initialize()
+        await self._initialize_voice()
 
-        self.log_info(f"[AGENT] Created session {self.current_session.id} for user default")
+        self.log_info(f"[AGENT] Created voice session {self.voice_session.id} for user default")
         
-        live_events = self.runner.run_live(
+        live_events = self.voice_runner.run_live(
             user_id="default",
-            session_id=self.current_session.id,
-            live_request_queue=self.live_request_queue,
+            session_id=self.voice_session.id,
+            live_request_queue=self.voice_live_request_queue,
             run_config=self.runConfig,
         )
 
         # If initial_message provided, send it immediately after session setup
         if initial_message:
             self.log_info(f"[AGENT] Sending initial message: {initial_message[:50]}...")
-            self.live_request_queue.send_content(
+            self.voice_live_request_queue.send_content(
                 Content(
                     role="user",
                     parts=[Part.from_text(text=initial_message)]
                 )
             )
 
-        return live_events, self.live_request_queue
-    
-    async def end_conversation(self):
-        """
-        Ends the current conversation and cleans up resources.
-        """
-        await self.session_service.delete_session(
+        return live_events, self.voice_live_request_queue
+
+    async def start_text_conversation(self):
+        """Start text session for simple request/response processing"""
+        if self.text_session is not None:
+            raise RuntimeError("Text session already active")
+            
+        self.log_info("[AGENT] Starting text conversation session")
+
+        await self._initialize_text()
+
+        self.log_info(f"[AGENT] Created text session {self.text_session.id} for user default")
+
+    async def _initialize_voice(self):
+        """Initialize voice agent and session"""
+        # Only initialize if not already done
+        if self.voice_session is not None:
+            return
+            
+        # Initialize voice session
+        self.voice_session = await self.session_service.create_session(
             app_name=APP_NAME,
             user_id="default",
-            session_id=self.current_session.id
+            state={}
         )
 
-        self.current_session = None
-    
-    async def send_content(self, message: str):
-        """Send content to agent using existing session and live_request_queue"""
-        if not self.current_session or not hasattr(self, 'live_request_queue'):
-            raise RuntimeError("No active conversation session. Call start_conversation() first.")
+        self.voice_agent = await get_agent_async()
+
+        self.voice_runner = Runner(
+            app_name=APP_NAME,
+            agent=self.voice_agent,
+            session_service=self.session_service,
+            artifact_service=self.artifact_service
+        )
+        
+        self.voice_live_request_queue = LiveRequestQueue()
+
+    async def _initialize_text(self):
+        """Initialize text agent and session"""
+        # Only initialize if not already done
+        if self.text_session is not None:
+            return
             
-        self.live_request_queue.send_content(
+        # Initialize text session
+        self.text_session = await self.session_service.create_session(
+            app_name=APP_NAME,
+            user_id="default",
+            state={}
+        )
+
+        self.text_agent = await get_text_agent_async()
+
+        self.text_runner = Runner(
+            app_name=APP_NAME,
+            agent=self.text_agent,
+            session_service=self.session_service,
+            artifact_service=self.artifact_service
+        )
+
+    async def process_text_action(self, action: str, selected_text: str, additional_prompt: Optional[str] = None) -> str:
+        """Process single text action and return result"""
+        if not self.text_session:
+            raise RuntimeError("No active text session")
+            
+        # Build prompt based on action
+        prompts = {
+            "explain": f"Please explain this text clearly and concisely:\n\n{selected_text}",
+            "generate": f"Continue or extend this text naturally:\n\n{selected_text}",
+            "rewrite": f"Rewrite this text to be clearer and more polished:\n\n{selected_text}",
+            "chat": f"{additional_prompt or 'What can you tell me about this?'}\n\nContext (highlighted text):\n{selected_text}"
+        }
+        
+        if action not in prompts:
+            raise ValueError(f"Unsupported action: {action}")
+        
+        self.log_info(f"[AGENT] Processing text action '{action}' for text: {selected_text[:50]}...")
+        
+        # run_async returns an async generator, we need to iterate through it
+        async_gen = self.text_runner.run_async(
+            user_id="default",
+            session_id=self.text_session.id,
+            new_message=Content(
+                role="user",
+                parts=[Part.from_text(text=prompts[action])]
+            )
+        )
+        
+        # Collect all text parts from the async generator
+        result_text = ""
+        async for event in async_gen:
+            if hasattr(event, 'content') and event.content and hasattr(event.content, 'parts'):
+                for part in event.content.parts:
+                    if hasattr(part, 'text') and part.text:
+                        result_text += part.text
+        
+        return result_text
+
+    async def stream_text_action(self, action: str, selected_text: str, additional_prompt: Optional[str] = None):
+        """Stream text action results for real-time UI updates"""
+        if not self.text_session:
+            raise RuntimeError("No active text session")
+            
+        # Build prompt based on action
+        prompts = {
+            "explain": f"Please explain this text clearly and concisely:\n\n{selected_text}",
+            "generate": f"Continue or extend this text naturally:\n\n{selected_text}",
+            "rewrite": f"Rewrite this text to be clearer and more polished:\n\n{selected_text}",
+            "chat": f"{additional_prompt or 'What can you tell me about this?'}\n\nContext (highlighted text):\n{selected_text}"
+        }
+        
+        if action not in prompts:
+            raise ValueError(f"Unsupported action: {action}")
+        
+        self.log_info(f"[AGENT] Streaming text action '{action}' for text: {selected_text[:50]}...")
+        
+        # Return the async generator directly for streaming
+        return self.text_runner.run_async(
+            user_id="default",
+            session_id=self.text_session.id,
+            new_message=Content(
+                role="user",
+                parts=[Part.from_text(text=prompts[action])]
+            )
+        )
+
+    async def end_voice_conversation(self):
+        """
+        Ends the voice conversation and cleans up resources.
+        """
+        if self.voice_session:
+            await self.session_service.delete_session(
+                app_name=APP_NAME,
+                user_id="default",
+                session_id=self.voice_session.id
+            )
+            self.voice_session = None
+            self.voice_agent = None
+            self.voice_runner = None
+            self.voice_live_request_queue = None
+            self.log_info("[AGENT] Voice session ended")
+
+    async def end_text_conversation(self):
+        """
+        Ends the text conversation and cleans up resources.
+        """
+        if self.text_session:
+            await self.session_service.delete_session(
+                app_name=APP_NAME,
+                user_id="default",
+                session_id=self.text_session.id
+            )
+            self.text_session = None
+            self.text_agent = None
+            self.text_runner = None
+            self.log_info("[AGENT] Text session ended")
+
+    async def send_voice_content(self, message: str):
+        """Send content to voice agent using existing session and live_request_queue"""
+        if not self.voice_session or not self.voice_live_request_queue:
+            raise RuntimeError("No active voice conversation session.")
+            
+        self.voice_live_request_queue.send_content(
             Content(
                 role="user",
                 parts=[Part.from_text(text=message)]
             )
         )
-    
-    async def process_events(self, live_events, message_sender: Callable) -> None:
+
+    async def process_voice_events(self, live_events, message_sender: Callable) -> None:
         """
-        Process ADK events using classify_event for all logic and send messages via callback
+        Process voice ADK events using classify_event for all logic and send messages via callback
         """
         async for event in live_events:
             event_result = self.classify_event(event)
@@ -167,6 +297,23 @@ class AgentRunner:
         # End the conversation after processing all events.
         # Note: Only clean up if we didn't break due to close_connection
         # If pendingClose is True, cleanup should happen via WebSocket server
+
+    # Legacy methods for backward compatibility
+    async def start_conversation(self, initial_message: Optional[str] = None) -> Tuple:
+        """Legacy method - redirects to voice conversation for backward compatibility"""
+        return await self.start_voice_conversation(initial_message)
+
+    async def end_conversation(self):
+        """Legacy method - ends voice conversation for backward compatibility"""
+        await self.end_voice_conversation()
+
+    async def send_content(self, message: str):
+        """Legacy method - redirects to voice content for backward compatibility"""
+        await self.send_voice_content(message)
+
+    async def process_events(self, live_events, message_sender: Callable) -> None:
+        """Legacy method - redirects to voice events for backward compatibility"""
+        await self.process_voice_events(live_events, message_sender)
 
     def classify_event(self, event) -> dict:
         """

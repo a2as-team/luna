@@ -10,6 +10,7 @@ const {
 } = require("../utils");
 const { getSettingsService } = require("./user/settings-service");
 const { getReminderService } = require("./user/reminder-service");
+const { getAutomationService } = require("./overlay/automation-service");
 
 let eventsService = null;
 
@@ -55,6 +56,7 @@ class EventsService extends EventEmitter {
     async _setupIpcHandlers() {
         const settingsService = getSettingsService();
         const reminderService = await getReminderService();
+        const automationService = getAutomationService();
 
         const invokeHandlers = {
             error: this.logError,
@@ -79,6 +81,12 @@ class EventsService extends EventEmitter {
             },
             "reminder:delete": async (id) => {
                 return await reminderService.deleteReminder(id);
+            },
+            "automation-replace-text": async (newText) => {
+                return await automationService.replaceSelectedText(newText);
+            },
+            "automation-generate-text": async (generatedText) => {
+                return await automationService.generateAfterText(generatedText);
             },
         };
 

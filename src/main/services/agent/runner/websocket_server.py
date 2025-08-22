@@ -13,7 +13,7 @@ from google.adk.agents import LiveRequestQueue
 from ..tools.util import set_websocket_connection, handle_websocket_response
 
 class WebSocketServer:
-    """Handles WebSocket connections and message routing"""
+    """Handles WebSocket connections and message routing for dual voice/text sessions"""
     
     def __init__(self, agent_runner, log_info: Callable[[str], None] = None, log_error: Callable[[str], None] = None):
         self.agent_runner = agent_runner
@@ -25,6 +25,12 @@ class WebSocketServer:
         self.current_websocket: WebSocket = None
         self.current_client_id: str = None
         
+        # Session state tracking
+        self.voice_session_active = False
+        self.text_session_active = False
+        self.voice_events_task = None
+        self.text_events_task = None
+        
         # Setup routes directly in constructor
         self._setup_routes()
     
@@ -33,7 +39,7 @@ class WebSocketServer:
         
         @self.app.websocket("/ws")
         async def websocket_endpoint(websocket: WebSocket):
-            """Main WebSocket endpoint for audio and video streaming"""
+            """Main WebSocket endpoint for both voice and text sessions"""
             await websocket.accept()
             self.current_websocket = websocket
             self.current_client_id = "luna"  # Fixed client ID since Luna is single-user
@@ -42,126 +48,297 @@ class WebSocketServer:
             set_websocket_connection(websocket)
             
             try:
-                # Wait for start_session message before initializing agent
-                self.log_info("[WEBSOCKET] Waiting for start_session message...")
+                self.log_info("[WEBSOCKET] Connection established, waiting for session initialization...")
                 
-                start_message_json = await websocket.receive_text()
-                start_message = json.loads(start_message_json)
-                
-                if start_message.get("type") != "start_session":
-                    self.log_error(f"[WEBSOCKET] Expected start_session, got: {start_message.get('type')}")
-                    await websocket.close()
-                    return
-                
-                # Get initial message if provided
-                initial_message = start_message.get("initial_message")
-                if initial_message:
-                    self.log_info(f"[WEBSOCKET] Starting session with initial message: {initial_message[:50]}...")
-                else:
-                    self.log_info("[WEBSOCKET] Starting session without initial message")
-                
-                # Start the conversation session with optional initial message
-                live_events, live_request_queue = await self.agent_runner.start_conversation(initial_message)
-                
-                # Create message sender callback for the agent
-                async def message_sender(message: dict):
+                # Handle multiple session types in a loop
+                while True:
                     try:
-                        await websocket.send_text(json.dumps(message))
+                        message_json = await websocket.receive_text()
+                        message = json.loads(message_json)
+                        message_type = message.get("type", "")
+                        
+                        # Route messages based on type
+                        if message_type == "start_voice_session":
+                            await self._handle_voice_session_start(websocket, message)
+                        elif message_type == "start_text_session":
+                            await self._handle_text_session_start(websocket, message)
+                        elif message_type == "text_action":
+                            await self._handle_text_action(websocket, message)
+                        elif message_type == "stop_voice_session":
+                            await self._handle_voice_session_stop()
+                        elif message_type == "stop_text_session":
+                            await self._handle_text_session_stop()
+                        elif message_type in ["voice_content", "text_content", "audio", "video"]:
+                            await self._route_session_message(message)
+                        elif message_type == "reminder_response":
+                            # Handle reminder responses (existing functionality)
+                            self.log_info(f"[WEBSOCKET] Received reminder response: {message.get('request_id')}")
+                            handle_websocket_response(message)
+                        else:
+                            self.log_error(f"[WEBSOCKET] Unsupported message type: {message_type}")
+                            
+                    except WebSocketDisconnect:
+                        self.log_info("[WEBSOCKET] Client disconnected")
+                        break
+                    except json.JSONDecodeError as e:
+                        self.log_error(f"[WEBSOCKET] Invalid JSON received: {e}")
                     except Exception as e:
-                        self.log_error(f"[WEBSOCKET] Send error: {e}")
-                
-                # Start bidirectional communication tasks
-                agent_to_client_task = asyncio.create_task(
-                    self.agent_runner.process_events(live_events, message_sender)
-                )
-                client_to_agent_task = asyncio.create_task(
-                    self._handle_client_messages(websocket, live_request_queue)
-                )
-                
-                # Wait until the websocket is disconnected or an error occurs
-                try:
-                    await asyncio.wait([agent_to_client_task, client_to_agent_task], return_when=asyncio.FIRST_COMPLETED)
-                finally:
-                    # Cancel any remaining tasks when connection closes
-                    if not agent_to_client_task.done():
-                        agent_to_client_task.cancel()
-                    if not client_to_agent_task.done():
-                        client_to_agent_task.cancel()
-                    
-                    # Wait for tasks to complete cancellation
-                    try:
-                        await asyncio.gather(agent_to_client_task, client_to_agent_task, return_exceptions=True)
-                    except Exception:
-                        pass  # Ignore cancellation exceptions
-                
-            except WebSocketDisconnect:
-                self.log_info(f"[WEBSOCKET] Client luna disconnected")
+                        self.log_error(f"[WEBSOCKET] Error processing message: {e}")
+                        break
+                        
             except Exception as e:
-                self.log_error(f"[WEBSOCKET] Error with client luna: {e}")
+                self.log_error(f"[WEBSOCKET] Fatal error: {e}")
             finally:
-                # Await any pending pattern analysis before cleanup
-                try:
-                    from ..tools.callbacks import await_pending_analysis
-                    await await_pending_analysis()
-                except Exception as e:
-                    self.log_error(f"[WEBSOCKET] Error awaiting analysis: {e}")
+                await self._cleanup_all_sessions()
                 
-                await self.agent_runner.end_conversation()
-                self.current_websocket = None
-                self.current_client_id = None
-                
-                # Clear websocket reference from util.py tools
-                set_websocket_connection(None)
-                
-                self.log_info(f"[WEBSOCKET] Client luna cleanup completed")
-
         @self.app.get("/health")
         async def health_check():
             """Health check endpoint"""
-            return {"status": "healthy", "active_connections": 1 if self.current_websocket else 0}
+            return {
+                "status": "healthy", 
+                "active_connections": 1 if self.current_websocket else 0,
+                "voice_session_active": self.voice_session_active,
+                "text_session_active": self.text_session_active
+            }
 
-    async def _handle_client_messages(self, websocket: WebSocket, live_request_queue: LiveRequestQueue) -> None:
-        """Receive client messages and forward to agent"""
+    async def _handle_voice_session_start(self, websocket: WebSocket, message: dict):
+        """Start voice session with live streaming"""
+        if self.voice_session_active:
+            self.log_error("[WEBSOCKET] Voice session already active")
+            await websocket.send_text(json.dumps({"error": "Voice session already active"}))
+            return
+            
         try:
-            while True:
-                message_json = await websocket.receive_text()
-                message = json.loads(message_json)
-                
-                message_type = message.get("type", "")
-                mime_type = message.get("mime_type", "")
-                data = message.get("data", "")
-                
-                # Handle session control messages
-                if message_type == "stop_session":
-                    self.log_info("[WEBSOCKET] Frontend requested session stop")
-                    break  # Exit the message loop to trigger cleanup
-                
-                # Handle reminder responses from frontend
-                elif message_type == "reminder_response":
-                    self.log_info(f"[WEBSOCKET] Received reminder response: {message.get('request_id')}")
-                    handle_websocket_response(message)
-                
-                # Handle text content messages
-                elif message_type == "text_content":
-                    content = message.get("content", "")
-                    self.log_info(f"[WEBSOCKET] Sending text content: {content[:50]}...")
-                    await self.agent_runner.send_content(content)
-                
-                # Handle both audio and video data
-                elif (message_type == "audio" and mime_type == "audio/pcm") or \
-                     (message_type == "video" and mime_type == "image/jpeg"):
-                    decoded_data = base64.b64decode(data)
-                    # Note: send_realtime is the correct method for streaming real-time audio/video data
-                    # The deprecation warning "session.send method is deprecated" comes from Google ADK 
-                    # internal code (gemini_llm_connection.py), not from our usage here
-                    live_request_queue.send_realtime(Blob(data=decoded_data, mime_type=mime_type))
-                else:
-                    self.log_error(f"[WEBSOCKET] Unsupported message: {message_type}/{mime_type}")
-                    
-        except WebSocketDisconnect:
-            self.log_info("[WEBSOCKET] Client disconnected during messaging")
+            initial_message = message.get("initial_message")
+            if initial_message:
+                self.log_info(f"[WEBSOCKET] Starting voice session with initial message: {initial_message[:50]}...")
+            else:
+                self.log_info("[WEBSOCKET] Starting voice session without initial message")
+            
+            # Start voice conversation
+            live_events, live_request_queue = await self.agent_runner.start_voice_conversation(initial_message)
+            self.voice_session_active = True
+            
+            # Create message sender callback for voice agent
+            async def voice_message_sender(message: dict):
+                try:
+                    # Tag messages with session type
+                    message["session"] = "voice"
+                    await websocket.send_text(json.dumps(message))
+                except Exception as e:
+                    self.log_error(f"[WEBSOCKET] Voice send error: {e}")
+            
+            # Start voice event processing task
+            self.voice_events_task = asyncio.create_task(
+                self.agent_runner.process_voice_events(live_events, voice_message_sender)
+            )
+            
+            # Store live_request_queue for voice session
+            self.voice_live_request_queue = live_request_queue
+            
+            await websocket.send_text(json.dumps({
+                "type": "voice_session_started",
+                "status": "success"
+            }))
+            
         except Exception as e:
-            self.log_error(f"[WEBSOCKET] Error in message handling: {e}")
+            self.log_error(f"[WEBSOCKET] Error starting voice session: {e}")
+            await websocket.send_text(json.dumps({
+                "type": "voice_session_error",
+                "error": str(e)
+            }))
+
+    async def _handle_text_session_start(self, websocket: WebSocket, message: dict):
+        """Start text session for single request/response"""
+        try:
+            action = message.get("action")
+            selected_text = message.get("selected_text")
+            additional_prompt = message.get("additional_prompt")
+            
+            if not action or not selected_text:
+                await websocket.send_text(json.dumps({
+                    "type": "text_session_error",
+                    "error": "Missing action or selected_text"
+                }))
+                return
+            
+            self.log_info(f"[WEBSOCKET] Processing text action: {action} for text: {selected_text[:50]}...")
+            
+            # Initialize text session if not already active
+            if not self.text_session_active:
+                await self.agent_runner.start_text_conversation()
+                self.text_session_active = True
+            
+            # Process the text action
+            result = await self.agent_runner.process_text_action(action, selected_text, additional_prompt)
+            
+            # Send result back
+            await websocket.send_text(json.dumps({
+                "type": "text_session_result",
+                "action": action,
+                "result": result,
+                "status": "success"
+            }))
+            
+        except Exception as e:
+            self.log_error(f"[WEBSOCKET] Error processing text action: {e}")
+            await websocket.send_text(json.dumps({
+                "type": "text_session_error",
+                "error": str(e)
+            }))
+
+    async def _handle_text_action(self, websocket: WebSocket, message: dict):
+        """Handle text overlay actions with different behaviors"""
+        try:
+            action = message.get("action")
+            text = message.get("text")
+            additional_prompt = message.get("additional_prompt")
+            
+            if not action or not text:
+                await websocket.send_text(json.dumps({
+                    "type": "error",
+                    "error": "Missing action or text"
+                }))
+                return
+            
+            self.log_info(f"[WEBSOCKET] Processing text overlay action: {action}")
+            
+            # Initialize text session if not already active (persistent for all actions)
+            if not self.text_session_active:
+                await self.agent_runner.start_text_conversation()
+                self.text_session_active = True
+            
+            # All actions use streaming - the difference is how the frontend handles the response
+            await self._stream_text_response(websocket, action, text, additional_prompt)
+                
+        except Exception as e:
+            self.log_error(f"[WEBSOCKET] Error processing text action: {e}")
+            await websocket.send_text(json.dumps({
+                "type": "error",
+                "error": str(e)
+            }))
+
+
+    async def _stream_text_response(self, websocket: WebSocket, action: str, text: str, additional_prompt: str = None):
+        """Stream text response for chat/explain actions"""
+        try:
+            # Use the agent runner to get a streaming async generator
+            async_gen = await self.agent_runner.stream_text_action(action, text, additional_prompt)
+            
+            # Stream the response in real-time
+            async for event in async_gen:
+                if hasattr(event, 'content') and event.content and hasattr(event.content, 'parts'):
+                    for part in event.content.parts:
+                        if hasattr(part, 'text') and part.text:
+                            # Send each text chunk as it arrives
+                            await websocket.send_text(json.dumps({
+                                "type": "chunk",
+                                "data": part.text
+                            }))
+            
+            # Send completion signal
+            await websocket.send_text(json.dumps({
+                "type": "complete",
+                "data": ""
+            }))
+            
+        except Exception as e:
+            await websocket.send_text(json.dumps({
+                "type": "error",
+                "error": str(e)
+            }))
+
+    async def _handle_voice_session_stop(self):
+        """Stop voice session"""
+        if not self.voice_session_active:
+            return
+            
+        try:
+            # Cancel voice events task
+            if self.voice_events_task and not self.voice_events_task.done():
+                self.voice_events_task.cancel()
+                try:
+                    await self.voice_events_task
+                except asyncio.CancelledError:
+                    pass
+            
+            # End voice conversation
+            await self.agent_runner.end_voice_conversation()
+            self.voice_session_active = False
+            self.voice_events_task = None
+            self.voice_live_request_queue = None
+            
+            self.log_info("[WEBSOCKET] Voice session stopped")
+            
+        except Exception as e:
+            self.log_error(f"[WEBSOCKET] Error stopping voice session: {e}")
+
+    async def _handle_text_session_stop(self):
+        """Stop text session"""
+        if not self.text_session_active:
+            return
+            
+        try:
+            await self.agent_runner.end_text_conversation()
+            self.text_session_active = False
+            self.log_info("[WEBSOCKET] Text session stopped")
+            
+        except Exception as e:
+            self.log_error(f"[WEBSOCKET] Error stopping text session: {e}")
+
+    async def _route_session_message(self, message: dict):
+        """Route messages to appropriate active session"""
+        message_type = message.get("type", "")
+        
+        # Route voice-related messages
+        if message_type in ["voice_content", "audio", "video"]:
+            if not self.voice_session_active or not hasattr(self, 'voice_live_request_queue'):
+                self.log_error("[WEBSOCKET] Voice message received but no active voice session")
+                return
+                
+            mime_type = message.get("mime_type", "")
+            data = message.get("data", "")
+            
+            if message_type == "voice_content":
+                content = message.get("content", "")
+                self.log_info(f"[WEBSOCKET] Sending voice content: {content[:50]}...")
+                await self.agent_runner.send_voice_content(content)
+                
+            elif (message_type == "audio" and mime_type == "audio/pcm") or \
+                 (message_type == "video" and mime_type == "image/jpeg"):
+                decoded_data = base64.b64decode(data)
+                self.voice_live_request_queue.send_realtime(Blob(data=decoded_data, mime_type=mime_type))
+        
+        # Route text-related messages 
+        elif message_type == "text_content":
+            # Text content is handled via start_text_session, not ongoing messaging
+            self.log_error("[WEBSOCKET] Unexpected text_content message - use start_text_session instead")
+
+    async def _cleanup_all_sessions(self):
+        """Clean up all active sessions"""
+        try:
+            # Await any pending pattern analysis before cleanup
+            try:
+                from ..tools.callbacks import await_pending_analysis
+                await await_pending_analysis()
+            except Exception as e:
+                self.log_error(f"[WEBSOCKET] Error awaiting analysis: {e}")
+            
+            # Stop voice session
+            await self._handle_voice_session_stop()
+            
+            # Stop text session
+            await self._handle_text_session_stop()
+            
+            # Clear connection references
+            self.current_websocket = None
+            self.current_client_id = None
+            set_websocket_connection(None)
+            
+            self.log_info("[WEBSOCKET] All sessions cleaned up")
+            
+        except Exception as e:
+            self.log_error(f"[WEBSOCKET] Error during cleanup: {e}")
 
     async def start_server(self, host: str = "localhost", port: int = 8765):
         """Start the FastAPI server"""
