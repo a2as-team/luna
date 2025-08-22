@@ -4,6 +4,8 @@ import Configuration from "./pages/Configuration";
 import RemindersPage from "./pages/RemindersPage";
 import "./styles/globals.css";
 import { useState } from "react";
+import Lottie from "lottie-react";
+import animationData from "../orb/public/animations/redsquare.json";
 
 function App() {
     const [page, setPage] = useState("");
@@ -46,6 +48,9 @@ function App() {
                     <button onClick={toSettingsPage}>Settings</button>
                     <p> </p>
                     <button onClick={toConfiguration}>Configuration</button>
+                    <Lottie 
+                        animationData={animationData} 
+                        loop={true} />;
                     <p> </p>
                     <button onClick={toRemindersPage}>Reminders</button>
                 </div>
