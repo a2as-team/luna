@@ -77,10 +77,6 @@ declare global {
                 success: boolean;
                 error?: string;
             }>;
-            automationGenerateText: (generatedText: string) => Promise<{
-                success: boolean;
-                error?: string;
-            }>;
         };
     }
 }

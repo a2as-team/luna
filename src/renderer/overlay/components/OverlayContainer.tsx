@@ -10,7 +10,7 @@ interface OverlayContainerProps {
     onClose: () => void;
 }
 
-type ActionType = "explain" | "chat" | "generate" | "rewrite";
+type ActionType = "explain" | "chat" | "rewrite";
 type ViewMode = "actions" | "chat" | "rewrite-prompt";
 
 interface ChatMessage {
@@ -60,11 +60,8 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                 setState((prev) => {
                     const fullContent = prev.streamingContent + response.data;
 
-                    // For generate/rewrite actions, close overlay when streaming is complete
-                    if (
-                        prev.action === "generate" ||
-                        prev.action === "rewrite"
-                    ) {
+                    // For rewrite actions, close overlay when streaming is complete
+                    if (prev.action === "rewrite") {
                         // Give a small delay to ensure automation completes, then close
                         setTimeout(() => onClose(), 100);
                         return {
@@ -181,25 +178,6 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                 action,
                 error: null,
             }));
-        } else if (action === "generate") {
-            // Start processing generate action
-            setState((prev) => ({
-                ...prev,
-                isProcessing: true,
-                action,
-                error: null,
-            }));
-
-            try {
-                await overlayService.sendTextAction("generate", selectedText);
-                // Don't close overlay immediately - wait for streaming response to complete
-            } catch (error) {
-                setState((prev) => ({
-                    ...prev,
-                    isProcessing: false,
-                    error: "Failed to connect to AI service. Please try again.",
-                }));
-            }
         }
     };
 
@@ -288,15 +266,10 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
 
     const renderActionButtons = () => (
         <div className="space-y-1.5">
-            {state.isProcessing &&
-            (state.action === "generate" || state.action === "rewrite") ? (
+            {state.isProcessing && state.action === "rewrite" ? (
                 <div className="text-center py-4">
                     <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full mx-auto mb-2"></div>
-                    <div className="text-white text-sm">
-                        {state.action === "generate"
-                            ? "Generating content..."
-                            : "Rewriting text..."}
-                    </div>
+                    <div className="text-white text-sm">Rewriting text...</div>
                     <div className="text-gray-400 text-xs mt-1">
                         Click outside to cancel
                     </div>
@@ -331,22 +304,6 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                             </div>
                             <span className="text-purple-100 font-medium text-sm">
                                 Rewrite with Luna
-                            </span>
-                        </div>
-                    </button>
-
-                    <button
-                        onClick={() => handleAction("generate")}
-                        className="w-full text-left px-3 py-2 bg-green-600/20 hover:bg-green-600/30 border border-green-500/30 rounded-lg transition-all duration-200 group"
-                    >
-                        <div className="flex items-center space-x-2">
-                            <div className="w-6 h-6 bg-green-500 rounded-md flex items-center justify-center group-hover:scale-110 transition-transform">
-                                <span className="text-white text-xs font-bold">
-                                    +
-                                </span>
-                            </div>
-                            <span className="text-green-100 font-medium text-sm">
-                                Generate with Luna
                             </span>
                         </div>
                     </button>

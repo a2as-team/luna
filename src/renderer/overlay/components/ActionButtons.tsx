@@ -1,14 +1,14 @@
 import React from "react";
 
 interface ActionButtonsProps {
-    onAction: (action: "explain" | "chat" | "generate" | "rewrite") => void;
+    onAction: (action: "explain" | "chat" | "rewrite") => void;
     onClose: () => void;
 }
 
 const ActionButtons: React.FC<ActionButtonsProps> = ({ onAction, onClose }) => {
     return (
         <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2">
                 <button
                     className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2"
                     onClick={() => onAction("explain")}
@@ -25,15 +25,6 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({ onAction, onClose }) => {
                 >
                     <span className="text-base">💬</span>
                     <span>Chat</span>
-                </button>
-
-                <button
-                    className="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2"
-                    onClick={() => onAction("generate")}
-                    title="Continue or extend this text"
-                >
-                    <span className="text-base">✨</span>
-                    <span>Generate</span>
                 </button>
 
                 <button

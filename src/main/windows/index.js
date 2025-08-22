@@ -1,5 +1,5 @@
 const { getMainWindow, createMainWindow } = require("./main-window");
-const { getOrbWindow, setOrbWindow, createOrbWindow } = require("./orb-window");
+const { getOrbWindow, createOrbWindow } = require("./orb-window");
 const {
     createOverlayWindow,
     showOverlay,
@@ -28,7 +28,6 @@ module.exports = {
     createWindows,
     getMainWindow,
     getOrbWindow,
-    setOrbWindow,
     createOverlayWindow,
     showOverlay,
     hideOverlay,

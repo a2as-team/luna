@@ -48,6 +48,7 @@ module.exports = {
         "@nut-tree-fork/libnut-win32": "commonjs @nut-tree-fork/libnut-win32",
         "@nut-tree-fork/libnut-linux": "commonjs @nut-tree-fork/libnut-linux",
         "@nut-tree-fork/libnut-darwin": "commonjs @nut-tree-fork/libnut-darwin",
+        "electron-click-drag-plugin": "commonjs electron-click-drag-plugin",
         bindings: "commonjs bindings",
     },
     resolve: {

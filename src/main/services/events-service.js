@@ -11,6 +11,7 @@ const {
 const { getSettingsService } = require("./user/settings-service");
 const { getReminderService } = require("./user/reminder-service");
 const { getAutomationService } = require("./overlay/automation-service");
+const { getWorkspaceService } = require("./user/workspace-service");
 
 let eventsService = null;
 
@@ -57,6 +58,7 @@ class EventsService extends EventEmitter {
         const settingsService = getSettingsService();
         const reminderService = await getReminderService();
         const automationService = getAutomationService();
+        const workspaceService = await getWorkspaceService();
 
         const invokeHandlers = {
             error: this.logError,
@@ -85,8 +87,60 @@ class EventsService extends EventEmitter {
             "automation-replace-text": async (newText) => {
                 return await automationService.replaceSelectedText(newText);
             },
-            "automation-generate-text": async (generatedText) => {
-                return await automationService.generateAfterText(generatedText);
+            "workspace:handle-request": async (data) => {
+                const { action, ...requestData } = data;
+
+                switch (action) {
+                    case "create":
+                        return await workspaceService.createWorkspace(
+                            requestData
+                        );
+
+                    case "launch":
+                        return await workspaceService.launchWorkspace(
+                            requestData.name || requestData.id
+                        );
+
+                    case "list": {
+                        const workspaces = workspaceService.getAllWorkspaces();
+                        return {
+                            status: "success",
+                            data: { workspaces, total: workspaces.length },
+                        };
+                    }
+
+                    case "search": {
+                        const searchResults = workspaceService.searchWorkspaces(
+                            requestData.query
+                        );
+                        return {
+                            status: "success",
+                            data: {
+                                workspaces: searchResults,
+                                total: searchResults.length,
+                            },
+                        };
+                    }
+
+                    case "delete":
+                        return workspaceService.deleteWorkspace(
+                            requestData.name || requestData.id
+                        );
+
+                    case "clear_all":
+                        return workspaceService.clearAllWorkspaces();
+
+                    case "stats": {
+                        const stats = workspaceService.getStats();
+                        return { status: "success", data: stats };
+                    }
+
+                    default:
+                        return {
+                            status: "error",
+                            message: `Unknown action: ${action}`,
+                        };
+                }
             },
         };
 

@@ -2,6 +2,7 @@ import React from "react";
 import SettingsPage from "./pages/SettingsPage";
 import Configuration from "./pages/Configuration";
 import RemindersPage from "./pages/RemindersPage";
+import WorkspacesPage from "./pages/WorkspacesPage";
 import "./styles/globals.css";
 import { useState } from "react";
 import Lottie from "lottie-react";
@@ -22,6 +23,10 @@ function App() {
         setPage("reminders");
     };
 
+    const toWorkspacesPage = () => {
+        setPage("workspaces");
+    };
+
     const toHomePage = () => {
         setPage("");
     };
@@ -38,6 +43,9 @@ function App() {
         case "reminders":
             pageComponent = <RemindersPage goBack={toHomePage} />;
             break;
+        case "workspaces":
+            pageComponent = <WorkspacesPage goBack={toHomePage} />;
+            break;
         default:
             // Home page
             pageComponent = (
@@ -53,6 +61,8 @@ function App() {
                         loop={true} />;
                     <p> </p>
                     <button onClick={toRemindersPage}>Reminders</button>
+                    <p> </p>
+                    <button onClick={toWorkspacesPage}>Workspaces</button>
                 </div>
             );
     }

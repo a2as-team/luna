@@ -1,7 +1,7 @@
 import React from "react";
 
 interface LoadingSpinnerProps {
-    action: "explain" | "chat" | "generate" | "rewrite" | null;
+    action: "explain" | "chat" | "rewrite" | null;
 }
 
 const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ action }) => {
@@ -11,8 +11,6 @@ const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ action }) => {
                 return "Explaining text...";
             case "chat":
                 return "Starting conversation...";
-            case "generate":
-                return "Generating content...";
             case "rewrite":
                 return "Rewriting text...";
             default:
@@ -26,8 +24,6 @@ const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ action }) => {
                 return "💡";
             case "chat":
                 return "💬";
-            case "generate":
-                return "✨";
             case "rewrite":
                 return "✏️";
             default:

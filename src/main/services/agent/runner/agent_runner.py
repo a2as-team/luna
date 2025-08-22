@@ -13,9 +13,6 @@ from google.genai.types import Content, Modality, SpeechConfig, VoiceConfig, Pre
 # Import async agent creation function from parent agent module
 from ..agent import get_agent_async, get_text_agent_async
 
-# Import workspace system initialization
-from ..tools.workspaces import initialize_workspace_system
-
 # Application constants
 APP_NAME = "LUNA"
 
@@ -63,9 +60,6 @@ class AgentRunner:
 
         # Flag to track when end_conversation_session tool has been called
         self.pendingClose = False
-
-        self.log_info("[AGENT] Initializing workspace system...")
-        initialize_workspace_system()
     
     async def start_voice_conversation(self, initial_message: Optional[str] = None) -> Tuple:
         """
@@ -165,7 +159,6 @@ class AgentRunner:
         # Build prompt based on action
         prompts = {
             "explain": f"Please explain this text clearly and concisely:\n\n{selected_text}",
-            "generate": f"Continue or extend this text naturally:\n\n{selected_text}",
             "rewrite": f"Rewrite this text to be clearer and more polished:\n\n{selected_text}",
             "chat": f"{additional_prompt or 'What can you tell me about this?'}\n\nContext (highlighted text):\n{selected_text}"
         }
@@ -203,7 +196,6 @@ class AgentRunner:
         # Build prompt based on action
         prompts = {
             "explain": f"Please explain this text clearly and concisely:\n\n{selected_text}",
-            "generate": f"Continue or extend this text naturally:\n\n{selected_text}",
             "rewrite": f"Rewrite this text to be clearer and more polished:\n\n{selected_text}",
             "chat": f"{additional_prompt or 'What can you tell me about this?'}\n\nContext (highlighted text):\n{selected_text}"
         }
@@ -293,27 +285,6 @@ class AgentRunner:
                     
                 case _:
                     continue
-
-        # End the conversation after processing all events.
-        # Note: Only clean up if we didn't break due to close_connection
-        # If pendingClose is True, cleanup should happen via WebSocket server
-
-    # Legacy methods for backward compatibility
-    async def start_conversation(self, initial_message: Optional[str] = None) -> Tuple:
-        """Legacy method - redirects to voice conversation for backward compatibility"""
-        return await self.start_voice_conversation(initial_message)
-
-    async def end_conversation(self):
-        """Legacy method - ends voice conversation for backward compatibility"""
-        await self.end_voice_conversation()
-
-    async def send_content(self, message: str):
-        """Legacy method - redirects to voice content for backward compatibility"""
-        await self.send_voice_content(message)
-
-    async def process_events(self, live_events, message_sender: Callable) -> None:
-        """Legacy method - redirects to voice events for backward compatibility"""
-        await self.process_voice_events(live_events, message_sender)
 
     def classify_event(self, event) -> dict:
         """

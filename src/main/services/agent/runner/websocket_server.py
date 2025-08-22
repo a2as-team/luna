@@ -74,6 +74,10 @@ class WebSocketServer:
                             # Handle reminder responses (existing functionality)
                             self.log_info(f"[WEBSOCKET] Received reminder response: {message.get('request_id')}")
                             handle_websocket_response(message)
+                        elif message_type == "workspace_response":
+                            # Handle workspace responses
+                            self.log_info(f"[WEBSOCKET] Received workspace response: {message.get('request_id')}")
+                            handle_websocket_response(message)
                         else:
                             self.log_error(f"[WEBSOCKET] Unsupported message type: {message_type}")
                             

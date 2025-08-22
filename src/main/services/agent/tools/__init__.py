@@ -2,7 +2,6 @@ from .mcp import mcp_servers
 from .util import util_tools
 from .workspaces import (
     create_workspace,
-    create_and_launch_workspace,
     launch_workspace,
     list_workspaces,
     search_workspaces,
@@ -14,7 +13,6 @@ from .workspaces import (
 # Workspace tools
 workspace_tools = [
     create_workspace,
-    create_and_launch_workspace,
     launch_workspace,
     list_workspaces,
     search_workspaces,

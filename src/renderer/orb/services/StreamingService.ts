@@ -575,6 +575,12 @@ class StreamingService {
                 return;
             }
 
+            // Handle workspace requests from agent tools
+            if (message.type === "workspace_request") {
+                this.handleWorkspaceRequest(message);
+                return;
+            }
+
             // Handle status-based messages
             if (message.status) {
                 switch (message.status) {
@@ -731,6 +737,77 @@ class StreamingService {
                 "[StreamingService] Error handling reminder request:",
                 error
             );
+        }
+    }
+
+    private async handleWorkspaceRequest(message: any) {
+        try {
+            const { action, data, request_id } = message;
+
+            console.log(
+                "[StreamingService] Handling workspace request:",
+                action,
+                data
+            );
+
+            // Use the Electron API to handle the workspace request
+            const result = await (
+                window as any
+            ).electron.handleWorkspaceRequest({
+                action,
+                ...data,
+            });
+
+            console.log("[StreamingService] Workspace request result:", result);
+
+            // Send response back to Python for list-type actions
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const response = {
+                    type: "workspace_response",
+                    request_id: request_id,
+                    data: result.data || result,
+                    status: result.status || "success",
+                    message: result.message,
+                };
+                this.websocket.send(JSON.stringify(response));
+                console.log(
+                    "[StreamingService] Sent workspace response back to Python:",
+                    response
+                );
+            }
+        } catch (error) {
+            console.error(
+                "[StreamingService] Error handling workspace request:",
+                error
+            );
+
+            // Send error response back to Python
+            const { request_id } = message;
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const errorResponse = {
+                    type: "workspace_response",
+                    request_id: request_id,
+                    data: null,
+                    status: "error",
+                    message:
+                        error instanceof Error
+                            ? error.message
+                            : "Failed to handle workspace request",
+                };
+                this.websocket.send(JSON.stringify(errorResponse));
+                console.log(
+                    "[StreamingService] Sent workspace error response back to Python:",
+                    errorResponse
+                );
+            }
         }
     }
 

@@ -35,10 +35,10 @@ const validChannels = {
         "reminder:list",
         "reminder:update",
         "reminder:delete",
+        "workspace:handle-request",
         "hide-text-overlay",
         "show-text-overlay",
         "automation-replace-text",
-        "automation-generate-text",
     ],
 };
 
@@ -197,6 +197,16 @@ contextBridge.exposeInMainWorld("electron", {
         return ipcRenderer.invoke("reminder:delete", id);
     },
 
+    // Workspace methods
+    /**
+     * @description Handle workspace requests from agent tools
+     * @param {Object} data - Workspace request data
+     * @returns {Promise<Object>} Result with status and data
+     */
+    handleWorkspaceRequest: (data) => {
+        return ipcRenderer.invoke("workspace:handle-request", data);
+    },
+
     // Text overlay methods
     /**
      * @description Show the text overlay with selected text
@@ -247,15 +257,6 @@ contextBridge.exposeInMainWorld("electron", {
      */
     automationReplaceText: (newText) => {
         return ipcRenderer.invoke("automation-replace-text", newText);
-    },
-
-    /**
-     * @description Generate text after the current cursor position using automation
-     * @param {string} generatedText - The text to insert at cursor position
-     * @returns {Promise<Object>} Result object with success status
-     */
-    automationGenerateText: (generatedText) => {
-        return ipcRenderer.invoke("automation-generate-text", generatedText);
     },
 });
 

@@ -1,7 +1,7 @@
 const { BrowserWindow, screen, app, ipcMain } = require("electron");
 const { getAsset, logger } = require("../utils");
 
-/* global OVERLAY_WINDOW_WEBPACK_ENTRY */
+/* global OVERLAY_WINDOW_WEBPACK_ENTRY, OVERLAY_WINDOW_PRELOAD_WEBPACK_ENTRY */
 
 let overlayWindow = null;
 
@@ -23,7 +23,7 @@ function createOverlayWindow() {
             resizable: false,
             show: false, // Start hidden
             webPreferences: {
-                preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
+                preload: OVERLAY_WINDOW_PRELOAD_WEBPACK_ENTRY,
                 contextIsolation: true,
                 nodeIntegration: false,
             },

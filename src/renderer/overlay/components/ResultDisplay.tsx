@@ -2,7 +2,7 @@ import React, { useState } from "react";
 
 interface ResultDisplayProps {
     result: string;
-    action: "explain" | "chat" | "generate" | "rewrite";
+    action: "explain" | "chat" | "rewrite";
     onCopy: () => void;
     onReset: () => void;
 }
@@ -27,8 +27,6 @@ const ResultDisplay: React.FC<ResultDisplayProps> = ({
                 return "💡";
             case "chat":
                 return "💬";
-            case "generate":
-                return "✨";
             case "rewrite":
                 return "✏️";
             default:
@@ -42,8 +40,6 @@ const ResultDisplay: React.FC<ResultDisplayProps> = ({
                 return "Explanation";
             case "chat":
                 return "Chat Response";
-            case "generate":
-                return "Generated Content";
             case "rewrite":
                 return "Rewritten Text";
             default:

@@ -32,7 +32,10 @@ class AutomationService {
                     nutjs.keyboard.config.autoDelayMs = 0;
                 }
             } catch (error) {
-                logger.error("AutomationService", `Failed to load nut.js: ${error.message}`);
+                logger.error(
+                    "AutomationService",
+                    `Failed to load nut.js: ${error.message}`
+                );
                 throw error;
             }
         }
@@ -56,46 +59,6 @@ class AutomationService {
             const { keyboard, Key } = await this.loadNutJs();
             await this.ensureCleanKeyboardState(keyboard, Key);
             await keyboard.type(newText);
-            await this.ensureCleanKeyboardState(keyboard, Key);
-            this.clearSelectionState();
-
-            return { success: true };
-        } catch (error) {
-            return {
-                success: false,
-                error: error?.message || "Automation error",
-            };
-        } finally {
-            this.isAutomating = false;
-        }
-    }
-
-    /**
-     * @description Generate content after the selected text
-     * @param {string} generatedText - The text to append after the selection
-     * @returns {Promise<Object>} Success status and error message if applicable
-     */
-    async generateAfterText(generatedText) {
-        if (this.isAutomating) {
-            return { success: false, error: "Automation already in progress" };
-        }
-
-        try {
-            this.isAutomating = true;
-            await this.restoreOriginalWindow();
-
-            const { keyboard, Key } = await this.loadNutJs();
-            await this.ensureCleanKeyboardState(keyboard, Key);
-
-            await keyboard.pressKey(Key.Right);
-            await keyboard.releaseKey(Key.Right);
-
-            await keyboard.pressKey(Key.LeftShift, Key.Enter);
-            await keyboard.releaseKey(Key.LeftShift, Key.Enter);
-            await keyboard.pressKey(Key.LeftShift, Key.Enter);
-            await keyboard.releaseKey(Key.LeftShift, Key.Enter);
-
-            await keyboard.type(generatedText);
             await this.ensureCleanKeyboardState(keyboard, Key);
             this.clearSelectionState();
 

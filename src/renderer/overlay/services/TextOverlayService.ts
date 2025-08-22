@@ -1,6 +1,6 @@
 export interface TextOverlayMessage {
     type: "text_action";
-    action: "explain" | "chat" | "generate" | "rewrite";
+    action: "explain" | "chat" | "rewrite";
     text: string;
     additional_prompt?: string; // For rewrite customization
 }
@@ -9,7 +9,7 @@ export interface StreamResponse {
     type: "chunk" | "complete" | "error" | "action_complete";
     data: string;
     error?: string;
-    action?: "explain" | "chat" | "generate" | "rewrite";
+    action?: "explain" | "chat" | "rewrite";
 }
 
 export class TextOverlayService {
@@ -48,20 +48,14 @@ export class TextOverlayService {
                     try {
                         const response: StreamResponse = JSON.parse(event.data);
 
-                        // Handle streamed responses for generate/rewrite actions
-                        if (
-                            this.currentAction === "generate" ||
-                            this.currentAction === "rewrite"
-                        ) {
+                        if (this.currentAction === "rewrite") {
                             if (response.type === "chunk") {
                                 this.collectedText += response.data;
                             } else if (response.type === "complete") {
                                 // Call automation with collected text
                                 this.handleAutomationAction({
                                     type: "action_complete",
-                                    action: this.currentAction as
-                                        | "generate"
-                                        | "rewrite",
+                                    action: this.currentAction as "rewrite",
                                     data: this.collectedText,
                                 });
                                 // Reset for next action
@@ -74,7 +68,6 @@ export class TextOverlayService {
                             }
                         }
 
-                        // Handle automation actions for rewrite/generate (legacy support)
                         if (
                             response.type === "action_complete" &&
                             response.action &&
@@ -107,7 +100,7 @@ export class TextOverlayService {
     }
 
     public async sendTextAction(
-        action: "explain" | "chat" | "generate" | "rewrite",
+        action: "explain" | "chat" | "rewrite",
         text: string,
         additionalPrompt?: string
     ): Promise<boolean> {
@@ -122,7 +115,7 @@ export class TextOverlayService {
             }
 
             // Track current action for automation handling
-            if (action === "generate" || action === "rewrite") {
+            if (action === "rewrite") {
                 this.currentAction = action;
                 this.collectedText = "";
             }
@@ -231,13 +224,6 @@ export class TextOverlayService {
                 const result = await (
                     window.electron as any
                 ).automationReplaceText?.(response.data);
-                if (!result?.success) {
-                    // Silent automation failure
-                }
-            } else if (response.action === "generate") {
-                const result = await (
-                    window.electron as any
-                ).automationGenerateText?.(response.data);
                 if (!result?.success) {
                     // Silent automation failure
                 }

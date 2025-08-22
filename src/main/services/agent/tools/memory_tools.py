@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""
+Memory management tools for Luna AI Agent
+"""
+
+from typing import Dict, Any, Optional
+from ..memory.memory_database import MemoryDatabase
+
+# Get singleton memory database instance
+memory_db = MemoryDatabase.get_instance()
+
+def search_memory(query: str) -> Dict[str, Any]:
+    """
+    Search through past conversations and memories. You should use this to search for any information about the user that may be relevant to the current request, and should also be called if searching Google does not work.
+    If the user asks you if you remember certain information or facts, you MUST call this tool. Only say you don't remember something if this tool yields no results.
+    
+    Args:
+        query: What to search your memories for.
+        
+    Returns:
+        dict: {"status": "success|no_memories|error", "memories": formatted_memories, "message": Optional[error_message]}
+    """
+    try:
+        memories = memory_db.search_similar_memories(query, min_confidence=0.3)
+        
+        if memories:
+            # Format memories for display
+            memory_context = "\n".join([
+                f"- {memory['memory']} (confidence: {memory['confidence']:.2f})" 
+                for memory in memories
+            ])
+            return {"status": "success", "memories": memory_context}
+        else:
+            return {"status": "no_memories", "message": "No relevant memories found"}
+        
+    except Exception as e:
+        print(f"Error searching memory: {e}")
+        return {"status": "error", "message": f"Failed to search memory: {str(e)}"}
+
+
+def save_memory(text: str) -> Dict[str, Any]:
+    """
+    Save important information to memory. This can include any preferences the user mentions 
+    as well as general context knowledge that may be useful in a future conversation.
+    
+    Args:
+        text: The information to save to memory
+
+    Returns:
+        dict: {"status": "success|error", "message": Optional[error_message]}
+    """
+    try:
+        memory_id = memory_db.add_memory(
+            memory=text,
+            confidence=0.5  # Start with medium confidence
+        )
+        
+        return {"status": "success", "id": memory_id}
+        
+    except Exception as e:
+        print(f"Error saving memory: {e}")
+        return {"status": "error", "message": str(e)}
+
+
+def get_all_memories() -> Dict[str, Any]:
+    """
+    Get all memories from the database.
+    
+    Args:
+        user_id: The user ID to get memories for (maintained for compatibility)
+        
+    Returns:
+        dict: {"status": "success|error", "memories": List[Dict], "message": Optional[error_message]}
+    """
+    try:
+        memories = memory_db.get_memories(min_confidence=0.1)  # Get almost all memories
+        
+        return {"status": "success", "memories": memories, "count": len(memories)}
+        
+    except Exception as e:
+        print(f"Error retrieving memories: {e}")
+        return {"status": "error", "message": str(e), "memories": []}
+
+
+def modify_memory(memory_id: int, new_text: str, new_confidence: Optional[float]) -> Dict[str, Any]:
+    """
+    Modify an existing memory's content or confidence.
+    
+    Args:
+        memory_id: ID of the memory to modify
+        new_text: New memory text (optional)
+        new_confidence: New confidence score (optional, 0.0-1.0)
+        
+    Returns:
+        dict: {"status": "success|error", "message": Optional[error_message]}
+    """
+    # Check if memory exists by trying to get it
+    memories = memory_db.get_memories(min_confidence=0.0)
+    memory_exists = any(m['id'] == memory_id for m in memories)
+    
+    if not memory_exists:
+        return {"status": "error", "message": f"Memory with ID {memory_id} not found"}
+    
+    # Use MemoryDatabase's built-in methods where possible
+    if new_confidence is not None:
+        if not 0.0 <= new_confidence <= 1.0:
+            return {"status": "error", "message": "Confidence must be between 0.0 and 1.0"}
+        
+        # Get current memory to check current confidence
+        current_memory = next((m for m in memories if m['id'] == memory_id), None)
+        current_conf = current_memory['confidence']
+        
+        if new_confidence > current_conf:
+            # Reinforce to increase confidence
+            factor = (new_confidence - current_conf) / (1.0 - current_conf) if current_conf < 1.0 else 0
+            memory_db.reinforce_memory(memory_id, factor)
+        elif new_confidence < current_conf:
+            # Weaken to decrease confidence
+            factor = (current_conf - new_confidence) / current_conf if current_conf > 0 else 0
+            memory_db.weaken_memory(memory_id, factor)
+    
+    # Update text using the new method
+    if new_text is not None:
+        success = memory_db.update_memory_content(memory_id, new_text)
+        if not success:
+            return {"status": "error", "message": "Failed to update memory content"}
+    
+    return {"status": "success", "message": f"Memory {memory_id} updated successfully"}
+
+
+def delete_memory(memory_id: int) -> Dict[str, Any]:
+    """
+    Permanently delete a memory from the database.
+    
+    Args:
+        memory_id: ID of the memory to delete
+        
+    Returns:
+        dict: {"status": "success|error", "message": Optional[error_message]}
+    """
+    # Check if memory exists
+    memories = memory_db.get_memories(min_confidence=0.0)
+    memory_exists = any(m['id'] == memory_id for m in memories)
+    
+    if not memory_exists:
+        return {"status": "error", "message": f"Memory with ID {memory_id} not found"}
+    
+    # Use weaken_memory with factor 1.0 to force deletion
+    result = memory_db.weaken_memory(memory_id, factor=1.0, auto_cleanup_threshold=1.0)
+    
+    if result == "deleted":
+        return {"status": "success", "message": f"Memory {memory_id} deleted successfully"}
+    else:
+        return {"status": "error", "message": f"Failed to delete memory {memory_id}"}
+
+
+# Export memory tools
+memory_tools = [
+    search_memory,
+    save_memory,
+    get_all_memories,
+    modify_memory,
+    delete_memory
+]
