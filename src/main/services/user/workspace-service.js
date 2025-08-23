@@ -14,8 +14,7 @@ class WorkspaceService {
     constructor() {
         this.store = new Store({
             name: "luna-workspaces",
-            encryptionKey: "luna-workspaces-key",
-            clearInvalidConfig: true,
+            clearInvalidConfig: false,
         });
 
         this.programIndex = new Map();
@@ -25,7 +24,6 @@ class WorkspaceService {
     async initialize() {
         await this.buildProgramIndex();
         this.initialized = true;
-        console.log("[WORKSPACE] Service initialized with program indexing");
     }
 
     async buildProgramIndex() {
@@ -221,28 +219,6 @@ class WorkspaceService {
             programs.length > 0 ? this.searchPrograms(programs) : [];
 
         let workspaceName = name;
-        if (!workspaceName) {
-            const components = [];
-            if (foundPrograms.length > 0) {
-                components.push(
-                    ...foundPrograms.slice(0, 2).map((p) => p.found_name)
-                );
-            }
-            if (links.length > 0) {
-                components.push(
-                    ...links.slice(0, 2).map((link) => {
-                        const url = new URL(
-                            link.startsWith("http") ? link : `https://${link}`
-                        );
-                        return url.hostname.replace("www.", "").split(".")[0];
-                    })
-                );
-            }
-            workspaceName =
-                components.length > 0
-                    ? `Workspace_${components.join("-")}`.substring(0, 50)
-                    : "Custom_Workspace";
-        }
 
         const workspace = {
             id: uuidv4(),
@@ -260,6 +236,7 @@ class WorkspaceService {
         console.log(
             `[WORKSPACE] Created workspace: ${workspaceName} (${workspace.id})`
         );
+
         return {
             status: "success",
             workspace,

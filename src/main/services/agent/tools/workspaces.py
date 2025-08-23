@@ -103,7 +103,7 @@ async def send_websocket_command(command_type: str, action: str, data: Optional[
         print(f"Error sending WebSocket command: {e}")
         return {"status": "error", "message": f"Failed to send command: {str(e)}"}
 
-async def create_workspace(programs: List[str], name: Optional[str], description: Optional[str], links: Optional[List[str]]) -> Dict[str, Any]:
+async def create_workspace(name: str, programs: Optional[List[str]] = None, description: Optional[str] = None, links: Optional[List[str]] = None) -> Dict[str, Any]:
     """
     Create a new workspace by finding and saving the specified programs and browser links.
     The workspace is saved to the database for future use. Use launch_workspace() to actually launch it.
@@ -112,11 +112,11 @@ async def create_workspace(programs: List[str], name: Optional[str], description
     If they say yes, use launch_workspace() to start the programs and open the links.
     
     Args:
-        programs: List of program names to search for and include in the workspace
-        name: Optional name for the workspace (auto-generated if not provided)
+        name: Name for the workspace
+        programs: List of program names to search for and include in the workspace (optional)
         description: Optional description for the workspace
-        links: Optional list of browser links/URLs to open in the default browser
-        
+        links: List of browser links/URLs to open in the default browser (optional)
+
     Returns:
         Dict containing workspace creation results (does not launch programs/links)
     """

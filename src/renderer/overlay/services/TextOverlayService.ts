@@ -3,6 +3,7 @@ export interface TextOverlayMessage {
     action: "explain" | "chat" | "rewrite";
     text: string;
     additional_prompt?: string; // For rewrite customization
+    memories?: any[]; // Memories for agent context
 }
 
 export interface StreamResponse {
@@ -99,6 +100,33 @@ export class TextOverlayService {
         });
     }
 
+    private async fetchMemoriesForSession(): Promise<any[]> {
+        try {
+            // Use the Electron API to fetch all memories
+            const response = await window.electron.handleMemoryRequest({
+                action: "list",
+                minConfidence: 0.1, // Get all memories with reasonable confidence
+            });
+
+            if (response.status === "success") {
+                const memories = response.data?.memories || [];
+                console.log(
+                    `[TextOverlay] Fetched ${memories.length} memories for session`
+                );
+                return memories;
+            } else {
+                console.warn(
+                    "[TextOverlay] Failed to fetch memories:",
+                    response.message
+                );
+                return [];
+            }
+        } catch (error) {
+            console.error("[TextOverlay] Error fetching memories:", error);
+            return [];
+        }
+    }
+
     public async sendTextAction(
         action: "explain" | "chat" | "rewrite",
         text: string,
@@ -120,17 +148,26 @@ export class TextOverlayService {
                 this.collectedText = "";
             }
 
-            // Send the text action directly (session management handled by server)
+            // Fetch memories for context
+            console.log("[TextOverlay] Fetching memories for text action...");
+            const memories = await this.fetchMemoriesForSession();
+
+            // Send the text action with memories included
             const message: TextOverlayMessage = {
                 type: "text_action",
                 action,
                 text,
                 additional_prompt: additionalPrompt,
+                memories: memories,
             };
 
+            console.log(
+                `[TextOverlay] Sending ${action} action with ${memories.length} memories`
+            );
             this.ws.send(JSON.stringify(message));
             return true;
         } catch (error) {
+            console.error("[TextOverlay] Error sending text action:", error);
             return false;
         }
     }

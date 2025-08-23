@@ -118,13 +118,17 @@ class WebSocketServer:
             
         try:
             initial_message = message.get("initial_message")
+            memories = message.get("memories", [])  # Get memories from the message
+            
             if initial_message:
                 self.log_info(f"[WEBSOCKET] Starting voice session with initial message: {initial_message[:50]}...")
             else:
                 self.log_info("[WEBSOCKET] Starting voice session without initial message")
             
-            # Start voice conversation
-            live_events, live_request_queue = await self.agent_runner.start_voice_conversation(initial_message)
+            self.log_info(f"[WEBSOCKET] Voice session starting with {len(memories)} memories")
+            
+            # Start voice conversation with memories
+            live_events, live_request_queue = await self.agent_runner.start_voice_conversation(initial_message, memories=memories)
             self.voice_session_active = True
             
             # Create message sender callback for voice agent
@@ -146,7 +150,8 @@ class WebSocketServer:
             
             await websocket.send_text(json.dumps({
                 "type": "voice_session_started",
-                "status": "success"
+                "status": "success",
+                "memories_loaded": len(memories)
             }))
             
         except Exception as e:
@@ -162,6 +167,7 @@ class WebSocketServer:
             action = message.get("action")
             selected_text = message.get("selected_text")
             additional_prompt = message.get("additional_prompt")
+            memories = message.get("memories", [])  # Get memories from the message
             
             if not action or not selected_text:
                 await websocket.send_text(json.dumps({
@@ -174,8 +180,10 @@ class WebSocketServer:
             
             # Initialize text session if not already active
             if not self.text_session_active:
-                await self.agent_runner.start_text_conversation()
+                await self.agent_runner.start_text_conversation(memories=memories)
                 self.text_session_active = True
+                
+                self.log_info(f"[WEBSOCKET] Text session started with {len(memories)} memories loaded")
             
             # Process the text action
             result = await self.agent_runner.process_text_action(action, selected_text, additional_prompt)
@@ -201,6 +209,7 @@ class WebSocketServer:
             action = message.get("action")
             text = message.get("text")
             additional_prompt = message.get("additional_prompt")
+            memories = message.get("memories", [])  # Get memories from the message
             
             if not action or not text:
                 await websocket.send_text(json.dumps({
@@ -213,8 +222,9 @@ class WebSocketServer:
             
             # Initialize text session if not already active (persistent for all actions)
             if not self.text_session_active:
-                await self.agent_runner.start_text_conversation()
+                await self.agent_runner.start_text_conversation(memories=memories)
                 self.text_session_active = True
+                self.log_info(f"[WEBSOCKET] Text session started for overlay action with {len(memories)} memories")
             
             # All actions use streaming - the difference is how the frontend handles the response
             await self._stream_text_response(websocket, action, text, additional_prompt)

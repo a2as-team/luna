@@ -83,7 +83,7 @@ const OrbContainer: React.FC = () => {
 
     const stopSession = async () => {
         try {
-            sendMessage("stop_session");
+            sendMessage("stop_voice_session");
             await stopListening();
             window.electron.send("hide-orb");
         } catch (err) {

@@ -1,18 +1,20 @@
 import React, { useState, useEffect } from "react";
 
+interface RemindersPageProps {
+    goBack: () => void;
+}
+
+// Local type definition matching global electron.d.ts types
 interface Reminder {
     id: string;
     title: string;
-    description: string;
+    description?: string;
     trigger_time: string;
-    type: string;
-    repeat_pattern?: string;
-    status: string;
+    trigger_type: "one_time" | "recurring";
+    recurring_pattern?: string;
+    status: "active" | "completed" | "cancelled";
     created_at: string;
-}
-
-interface RemindersPageProps {
-    goBack: () => void;
+    updated_at: string;
 }
 
 const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
@@ -30,7 +32,7 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
             setError(null);
 
             // Call the Electron API to get all reminders
-            const result = await (window as any).electron.getAllReminders();
+            const result = await window.electron.getAllReminders();
 
             if (Array.isArray(result)) {
                 setReminders(result);
@@ -125,12 +127,12 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                                         </p>
                                         <p>
                                             <strong>Type:</strong>{" "}
-                                            {reminder.type}
+                                            {reminder.trigger_type}
                                         </p>
-                                        {reminder.repeat_pattern && (
+                                        {reminder.recurring_pattern && (
                                             <p>
                                                 <strong>Repeat:</strong>{" "}
-                                                {reminder.repeat_pattern}
+                                                {reminder.recurring_pattern}
                                             </p>
                                         )}
                                     </div>

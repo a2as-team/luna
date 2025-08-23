@@ -12,13 +12,11 @@ class MemoryService {
     constructor() {
         this.store = new Store({
             name: "luna-memories",
-            encryptionKey: "luna-memories-key",
             clearInvalidConfig: true,
         });
 
         this.toolExecutionStore = new Store({
             name: "luna-tool-executions",
-            encryptionKey: "luna-tool-executions-key",
             clearInvalidConfig: true,
         });
 
@@ -121,6 +119,12 @@ class MemoryService {
      */
     searchMemories(query, minConfidence = 0.3) {
         try {
+            // Validate query parameter
+            if (!query || typeof query !== "string") {
+                console.error("[MEMORY] Invalid search query:", query);
+                return [];
+            }
+
             const allMemories = this.getAllMemories(minConfidence);
             const queryLower = query.toLowerCase();
             const searchTerms = queryLower
@@ -158,10 +162,17 @@ class MemoryService {
      * @returns {number} - Relevance score (0-1)
      */
     calculateRelevance(text, searchTerms) {
+        // Validate inputs
+        if (!text || typeof text !== "string" || !Array.isArray(searchTerms)) {
+            return 0;
+        }
+
         let score = 0;
         let maxScore = searchTerms.length;
 
         for (const term of searchTerms) {
+            if (!term || typeof term !== "string") continue;
+
             if (text.includes(term)) {
                 // Exact match gets full points
                 score += 1.0;
@@ -169,7 +180,7 @@ class MemoryService {
                 // Partial match - check if any words contain the term
                 const words = text.split(" ");
                 for (const word of words) {
-                    if (word.includes(term) || term.includes(word)) {
+                    if ((word && word.includes(term)) || term.includes(word)) {
                         score += 0.5;
                         break;
                     }
@@ -359,15 +370,34 @@ class MemoryService {
                     ? totalConfidence / allMemories.length
                     : 0;
 
-            // Get tool execution count
-            const allExecutions = this.getAllToolExecutions();
+            // Get tool execution stats
+            const allExecutions = this.getToolExecutions(null, 1000);
+            const uniqueTools = new Set(allExecutions.map((e) => e.tool)).size;
+            const mostUsedTools = {};
+
+            // Count tool usage
+            allExecutions.forEach((execution) => {
+                const toolName = execution.tool;
+                mostUsedTools[toolName] = (mostUsedTools[toolName] || 0) + 1;
+            });
+
+            // Sort tools by usage (top 5)
+            const topTools = Object.fromEntries(
+                Object.entries(mostUsedTools)
+                    .sort(([, a], [, b]) => b - a)
+                    .slice(0, 5)
+            );
 
             return {
                 total: allMemories.length,
-                averageConfidence: Math.round(avgConfidence * 1000) / 1000, // Round to 3 decimal places
-                executionCount: allExecutions.length,
+                averageConfidence: Math.round(avgConfidence * 1000) / 1000,
                 highConfidenceCount: highConfidenceMemories.length,
                 lowConfidenceCount: lowConfidenceMemories.length,
+                executionCount: allExecutions.length,
+                uniqueToolsUsed: uniqueTools,
+                topTools: topTools,
+                lastAnalysis: this.lastAnalysisTimestamp,
+                analysisInProgress: this.analysisInProgress,
                 memories: allMemories,
             };
         } catch (error) {
@@ -375,9 +405,13 @@ class MemoryService {
             return {
                 total: 0,
                 averageConfidence: 0.0,
-                executionCount: 0,
                 highConfidenceCount: 0,
                 lowConfidenceCount: 0,
+                executionCount: 0,
+                uniqueToolsUsed: 0,
+                topTools: {},
+                lastAnalysis: null,
+                analysisInProgress: false,
                 memories: [],
             };
         }

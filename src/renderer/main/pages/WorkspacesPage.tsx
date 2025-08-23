@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from "react";
 
+interface WorkspacesPageProps {
+    goBack: () => void;
+}
+
+// Local type definition matching global electron.d.ts types
 interface Workspace {
     id: string;
     name: string;
@@ -8,11 +13,7 @@ interface Workspace {
     links: string[];
     usage_count: number;
     created_at: string;
-    last_used?: string;
-}
-
-interface WorkspacesPageProps {
-    goBack: () => void;
+    last_used: string | null;
 }
 
 const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
@@ -30,11 +31,11 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
             setError(null);
 
             // Call the Electron API to get all workspaces
-            const result = await (
-                window as any
-            ).electron.handleWorkspaceRequest({
+            const result = await window.electron.handleWorkspaceRequest({
                 action: "list",
             });
+
+            console.log(result);
 
             if (result?.status === "success" && result?.data?.workspaces) {
                 setWorkspaces(result.data.workspaces);
@@ -55,9 +56,7 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
 
     const launchWorkspace = async (workspaceName: string) => {
         try {
-            const result = await (
-                window as any
-            ).electron.handleWorkspaceRequest({
+            const result = await window.electron.handleWorkspaceRequest({
                 action: "launch",
                 name: workspaceName,
             });
@@ -84,9 +83,7 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
         }
 
         try {
-            const result = await (
-                window as any
-            ).electron.handleWorkspaceRequest({
+            const result = await window.electron.handleWorkspaceRequest({
                 action: "delete",
                 name: workspaceName,
             });
@@ -193,7 +190,10 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
                                                 </strong>
                                                 <div className="flex flex-wrap gap-1 mt-1">
                                                     {workspace.programs.map(
-                                                        (program, index) => (
+                                                        (
+                                                            program: string,
+                                                            index: number
+                                                        ) => (
                                                             <span
                                                                 key={index}
                                                                 className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded"
@@ -213,7 +213,10 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
                                                 </strong>
                                                 <div className="flex flex-wrap gap-1 mt-1">
                                                     {workspace.links.map(
-                                                        (link, index) => (
+                                                        (
+                                                            link: string,
+                                                            index: number
+                                                        ) => (
                                                             <span
                                                                 key={index}
                                                                 className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded"

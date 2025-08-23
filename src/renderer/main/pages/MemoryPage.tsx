@@ -4,6 +4,7 @@ interface MemoryPageProps {
     goBack: () => void;
 }
 
+// Local type definitions matching global electron.d.ts types
 interface Memory {
     id: string;
     memory: string;
@@ -12,27 +13,23 @@ interface Memory {
     last_updated: string;
 }
 
-interface ToolExecution {
-    id: string;
-    tool: string;
-    arguments: any;
-    result: string;
-    context?: string;
-    timestamp: string;
-}
-
 interface MemoryStats {
     total: number;
     averageConfidence: number;
-    executionCount: number;
     highConfidenceCount: number;
     lowConfidenceCount: number;
+    executionCount: number;
+    uniqueToolsUsed: number;
+    topTools: Record<string, number>;
+    lastAnalysis: string | null;
+    analysisInProgress: boolean;
+    memories: Memory[];
 }
 
 const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
     const [memories, setMemories] = useState<Memory[]>([]);
     const [stats, setStats] = useState<MemoryStats | null>(null);
-    const [toolExecutions, setToolExecutions] = useState<ToolExecution[]>([]);
+    const [toolExecutions, setToolExecutions] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
@@ -51,7 +48,7 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
         try {
             const response = await window.electron.handleMemoryRequest({
                 action: "list",
-                data: { minConfidence: 0.1 },
+                minConfidence: 0.1,
             });
             if (response.status === "success") {
                 setMemories(response.data?.memories || []);
@@ -70,10 +67,9 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
         try {
             const response = await window.electron.handleMemoryRequest({
                 action: "stats",
-                data: {},
             });
-            if (response.status === "success") {
-                setStats(response.data || null);
+            if (response.status === "success" && response.data) {
+                setStats(response.data.stats || null);
             }
         } catch (err) {
             console.error("Error fetching stats:", err);
@@ -91,7 +87,8 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
         try {
             const response = await window.electron.handleMemoryRequest({
                 action: "search",
-                data: { query: searchQuery, minConfidence: 0.3 },
+                query: searchQuery,
+                minConfidence: 0.3,
             });
             if (response.status === "success") {
                 setSearchResults(response.data?.memories || []);
@@ -115,7 +112,8 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
         try {
             const response = await window.electron.handleMemoryRequest({
                 action: "save",
-                data: { text: newMemoryText, confidence: 0.5 },
+                text: newMemoryText,
+                confidence: 0.5,
             });
             if (response.status === "success") {
                 setNewMemoryText("");
@@ -138,7 +136,7 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
         try {
             const response = await window.electron.handleMemoryRequest({
                 action: "delete",
-                data: { id: memoryId },
+                id: memoryId,
             });
             if (response.status === "success") {
                 await fetchMemories(); // Refresh the list
@@ -162,7 +160,8 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
         try {
             const response = await window.electron.handleMemoryRequest({
                 action: "reinforce",
-                data: { id: memoryId, factor: 0.1 },
+                id: memoryId,
+                factor: 0.1,
             });
             if (response.status === "success") {
                 await fetchMemories(); // Refresh to show updated confidence
@@ -180,7 +179,8 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
         try {
             const response = await window.electron.handleMemoryRequest({
                 action: "weaken",
-                data: { id: memoryId, factor: 0.2 },
+                id: memoryId,
+                factor: 0.2,
             });
             if (response.status === "success") {
                 await fetchMemories(); // Refresh to show updated confidence
@@ -205,7 +205,6 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
         try {
             const response = await window.electron.handleMemoryRequest({
                 action: "clear_all",
-                data: {},
             });
             if (response.status === "success") {
                 setMemories([]);

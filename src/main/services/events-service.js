@@ -93,7 +93,8 @@ class EventsService extends EventEmitter {
 
                 switch (action) {
                     case "create":
-                        return await workspaceService.createWorkspace(
+                        console.log("[EVENTS SERVICE] CREATING NEW WORKSPACE")
+                        return workspaceService.createWorkspace(
                             requestData
                         );
 
@@ -209,20 +210,6 @@ class EventsService extends EventEmitter {
                         return await memoryService.logToolExecution(
                             requestData
                         );
-
-                    case "get_tool_executions": {
-                        const executions = memoryService.getToolExecutions(
-                            requestData.tool,
-                            requestData.limit || 100
-                        );
-                        return {
-                            status: "success",
-                            data: { executions, total: executions.length },
-                        };
-                    }
-
-                    case "clear_tool_executions":
-                        return memoryService.clearAllToolExecutions();
 
                     default:
                         return {

@@ -1,6 +1,7 @@
 const { getSettingsService } = require("./user/settings-service.js");
 const { getCredentialsService } = require("./user/credentials-service.js");
 const { getReminderService } = require("./user/reminder-service.js");
+const { getMemoryService } = require("./user/memory-service.js");
 const { getEventsService } = require("./events-service.js");
 const {
     getStreamingServerService,
@@ -24,6 +25,9 @@ async function initializeServices() {
 
     const reminderService = await getReminderService();
 
+    // Initialize memory service early for agent access
+    const memoryService = await getMemoryService();
+
     // Initialize overlay service
     const overlayService = getOverlayService();
 
@@ -37,6 +41,7 @@ async function initializeServices() {
         credentialsService,
         settingsService,
         reminderService,
+        memoryService,
         eventsService,
         streamingServerService,
         overlayService,
@@ -73,6 +78,7 @@ module.exports = {
     getCredentialsService,
     getSettingsService,
     getReminderService,
+    getMemoryService,
     getEventsService,
     getStreamingServerService,
     getAutomationService,

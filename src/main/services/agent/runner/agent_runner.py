@@ -61,7 +61,7 @@ class AgentRunner:
         # Flag to track when end_conversation_session tool has been called
         self.pendingClose = False
     
-    async def start_voice_conversation(self, initial_message: Optional[str] = None) -> Tuple:
+    async def start_voice_conversation(self, initial_message: Optional[str] = None, memories=None) -> Tuple:
         """
         Begins a voice conversation and returns (live_events, live_request_queue)
         If initial_message is provided, it will be sent automatically after session setup
@@ -71,7 +71,7 @@ class AgentRunner:
             
         self.log_info("[AGENT] Starting voice conversation session")
 
-        await self._initialize_voice()
+        await self._initialize_voice(memories=memories)
 
         self.log_info(f"[AGENT] Created voice session {self.voice_session.id} for user default")
         
@@ -94,18 +94,18 @@ class AgentRunner:
 
         return live_events, self.voice_live_request_queue
 
-    async def start_text_conversation(self):
+    async def start_text_conversation(self, memories=None):
         """Start text session for simple request/response processing"""
         if self.text_session is not None:
             raise RuntimeError("Text session already active")
             
         self.log_info("[AGENT] Starting text conversation session")
 
-        await self._initialize_text()
+        await self._initialize_text(memories=memories)
 
         self.log_info(f"[AGENT] Created text session {self.text_session.id} for user default")
 
-    async def _initialize_voice(self):
+    async def _initialize_voice(self, memories=None):
         """Initialize voice agent and session"""
         # Only initialize if not already done
         if self.voice_session is not None:
@@ -118,7 +118,7 @@ class AgentRunner:
             state={}
         )
 
-        self.voice_agent = await get_agent_async()
+        self.voice_agent = await get_agent_async(memories=memories)
 
         self.voice_runner = Runner(
             app_name=APP_NAME,
@@ -129,7 +129,7 @@ class AgentRunner:
         
         self.voice_live_request_queue = LiveRequestQueue()
 
-    async def _initialize_text(self):
+    async def _initialize_text(self, memories=None):
         """Initialize text agent and session"""
         # Only initialize if not already done
         if self.text_session is not None:
@@ -142,7 +142,7 @@ class AgentRunner:
             state={}
         )
 
-        self.text_agent = await get_text_agent_async()
+        self.text_agent = await get_text_agent_async(memories=memories)
 
         self.text_runner = Runner(
             app_name=APP_NAME,

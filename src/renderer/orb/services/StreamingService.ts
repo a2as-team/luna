@@ -145,13 +145,12 @@ class StreamingService {
 
     private async initializeVideo(): Promise<boolean> {
         try {
-            // Check if Electron API is available
-            if (!(window as any).electron?.getScreenSources) {
+            if (!window.electron.getScreenSources) {
                 throw new Error("Electron screen capture API not available");
             }
 
             // Get screen sources
-            const sources = await (window as any).electron.getScreenSources();
+            const sources = await window.electron.getScreenSources();
             if (!sources || sources.length === 0) {
                 throw new Error("No screen sources available");
             }
@@ -529,23 +528,69 @@ class StreamingService {
         console.log("[UnifiedStreaming] Video capture stopped");
     }
 
+    private async fetchMemoriesForSession(): Promise<any[]> {
+        try {
+            // Use the Electron API to fetch all memories
+            const response = await window.electron.handleMemoryRequest({
+                action: "list",
+                minConfidence: 0.1, // Get all memories with reasonable confidence
+            });
+
+            if (response.status === "success") {
+                const memories = response.data?.memories || [];
+                console.log(
+                    `[UnifiedStreaming] Fetched ${memories.length} memories for session`
+                );
+                return memories;
+            } else {
+                console.warn(
+                    "[UnifiedStreaming] Failed to fetch memories:",
+                    response.message
+                );
+                return [];
+            }
+        } catch (error) {
+            console.error("[UnifiedStreaming] Error fetching memories:", error);
+            return [];
+        }
+    }
+
     private async connectWebSocket(initialMessage?: string): Promise<void> {
-        return new Promise((resolve, reject) => {
+        return new Promise(async (resolve, reject) => {
             const wsUrl = `${this.serverUrl}/ws`;
 
             this.websocket = new WebSocket(wsUrl);
 
-            this.websocket.onopen = () => {
-                // Send start_session message to begin the conversation
-                const sessionMessage = {
-                    type: "start_voice_session",
-                    initial_message: initialMessage || null,
-                };
-                this.websocket!.send(JSON.stringify(sessionMessage));
+            this.websocket.onopen = async () => {
+                try {
+                    // Fetch memories before starting the session
+                    console.log(
+                        "[UnifiedStreaming] Fetching memories for session initialization..."
+                    );
+                    const memories = await this.fetchMemoriesForSession();
 
-                this.isConnected = true;
-                if (this.onConnectionChange) this.onConnectionChange(true);
-                resolve();
+                    // Send start_session message with memories
+                    const sessionMessage = {
+                        type: "start_voice_session",
+                        initial_message: initialMessage || null,
+                        memories: memories,
+                    };
+
+                    console.log(
+                        `[UnifiedStreaming] Starting voice session with ${memories.length} memories`
+                    );
+                    this.websocket!.send(JSON.stringify(sessionMessage));
+
+                    this.isConnected = true;
+                    if (this.onConnectionChange) this.onConnectionChange(true);
+                    resolve();
+                } catch (error) {
+                    console.error(
+                        "[UnifiedStreaming] Error preparing session:",
+                        error
+                    );
+                    reject(error);
+                }
             };
 
             this.websocket.onmessage = (event) => {
@@ -644,9 +689,7 @@ class StreamingService {
             // Use the Electron API to handle the reminder request
             switch (action) {
                 case "save":
-                    const saveResult = await (
-                        window as any
-                    ).electron.saveReminder(data);
+                    const saveResult = await window.electron.saveReminder(data);
                     console.log(
                         "[StreamingService] Save reminder result:",
                         saveResult
@@ -655,9 +698,8 @@ class StreamingService {
 
                 case "list":
                     try {
-                        const listResult = await (
-                            window as any
-                        ).electron.getAllReminders();
+                        const listResult =
+                            await window.electron.getAllReminders();
                         console.log(
                             "[StreamingService] List reminders result:",
                             listResult
@@ -713,9 +755,10 @@ class StreamingService {
                     break;
 
                 case "update":
-                    const updateResult = await (
-                        window as any
-                    ).electron.updateReminder(data.reminder_id, data.updates);
+                    const updateResult = await window.electron.updateReminder(
+                        data.reminder_id,
+                        data.updates
+                    );
                     console.log(
                         "[StreamingService] Update reminder result:",
                         updateResult
@@ -723,9 +766,9 @@ class StreamingService {
                     break;
 
                 case "delete":
-                    const deleteResult = await (
-                        window as any
-                    ).electron.deleteReminder(data.reminder_id);
+                    const deleteResult = await window.electron.deleteReminder(
+                        data.reminder_id
+                    );
                     console.log(
                         "[StreamingService] Delete reminder result:",
                         deleteResult
@@ -757,9 +800,7 @@ class StreamingService {
             );
 
             // Use the Electron API to handle the workspace request
-            const result = await (
-                window as any
-            ).electron.handleWorkspaceRequest({
+            const result = await window.electron.handleWorkspaceRequest({
                 action,
                 ...data,
             });
@@ -828,7 +869,7 @@ class StreamingService {
             );
 
             // Use the Electron API to handle the memory request
-            const result = await (window as any).electron.handleMemoryRequest({
+            const result = await window.electron.handleMemoryRequest({
                 action,
                 ...data,
             });
