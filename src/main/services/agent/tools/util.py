@@ -11,6 +11,7 @@ from datetime import datetime
 from .memory_tools import memory_tools
 from .reminder_tools import reminder_tools
 from .workspaces import workspace_tools
+from .browser_use import browser_tools 
 
 def set_websocket_connection(websocket):
     """Called by WebSocketServer to provide WebSocket reference to tools"""
@@ -115,4 +116,4 @@ util_tools = [
     get_current_datetime,
     stop_streaming,
     end_conversation_session,
-] + memory_tools + reminder_tools + workspace_tools
+] + memory_tools + reminder_tools + workspace_tools + browser_tools

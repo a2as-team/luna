@@ -38,7 +38,7 @@ async def get_agent_async(memories=None):
         description="A multimodal AI agent that can monitor video streams, answer questions, provide information, and assist with various tasks including UI automation. Has persistent memory capabilities and learns from usage patterns to provide proactive suggestions.",
         instruction=instruction,
         tools=all_tools,
-        after_tool_callback=after_tool_callback
+        # after_tool_callback=after_tool_callback #TODO: Reenable
     )
     
     return agent
@@ -70,7 +70,7 @@ async def get_text_agent_async(memories=None):
         description="Text processing agent for Luna AI overlay system. Raw LLM for text processing without external tools.",
         instruction=instruction,  # Shared prompts for consistency
         tools=[],  # No tools - raw LLM only
-        after_tool_callback=after_tool_callback  # Shared memory logging
+        after_tool_callback=after_tool_callback
     )
     
     return agent
