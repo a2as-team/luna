@@ -77,6 +77,15 @@ declare global {
                 success: boolean;
                 error?: string;
             }>;
+            // Memory management methods
+            handleMemoryRequest: (data: {
+                action: string;
+                data: any;
+            }) => Promise<{
+                status: string;
+                message?: string;
+                data?: any;
+            }>;
         };
     }
 }

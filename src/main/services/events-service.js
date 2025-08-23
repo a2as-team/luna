@@ -12,6 +12,7 @@ const { getSettingsService } = require("./user/settings-service");
 const { getReminderService } = require("./user/reminder-service");
 const { getAutomationService } = require("./overlay/automation-service");
 const { getWorkspaceService } = require("./user/workspace-service");
+const { getMemoryService } = require("./user/memory-service");
 
 let eventsService = null;
 
@@ -134,6 +135,94 @@ class EventsService extends EventEmitter {
                         const stats = workspaceService.getStats();
                         return { status: "success", data: stats };
                     }
+
+                    default:
+                        return {
+                            status: "error",
+                            message: `Unknown action: ${action}`,
+                        };
+                }
+            },
+            "memory:handle-request": async (data) => {
+                const memoryService = await getMemoryService();
+                const { action, ...requestData } = data;
+
+                switch (action) {
+                    case "save":
+                        return await memoryService.saveMemory(requestData);
+
+                    case "list": {
+                        const memories = memoryService.getAllMemories(
+                            requestData.minConfidence || 0.1
+                        );
+                        return {
+                            status: "success",
+                            data: { memories, total: memories.length },
+                        };
+                    }
+
+                    case "search": {
+                        const searchResults = memoryService.searchMemories(
+                            requestData.query,
+                            requestData.minConfidence || 0.3
+                        );
+                        return {
+                            status: "success",
+                            data: {
+                                memories: searchResults,
+                                total: searchResults.length,
+                            },
+                        };
+                    }
+
+                    case "update":
+                        return await memoryService.updateMemory(
+                            requestData.id,
+                            requestData.updates
+                        );
+
+                    case "reinforce":
+                        return await memoryService.reinforceMemory(
+                            requestData.id,
+                            requestData.factor
+                        );
+
+                    case "weaken":
+                        return await memoryService.weakenMemory(
+                            requestData.id,
+                            requestData.factor,
+                            requestData.autoCleanupThreshold
+                        );
+
+                    case "delete":
+                        return memoryService.deleteMemory(requestData.id);
+
+                    case "clear_all":
+                        return memoryService.clearAllMemories();
+
+                    case "stats": {
+                        const stats = memoryService.getStats();
+                        return { status: "success", data: stats };
+                    }
+
+                    case "log_tool_execution":
+                        return await memoryService.logToolExecution(
+                            requestData
+                        );
+
+                    case "get_tool_executions": {
+                        const executions = memoryService.getToolExecutions(
+                            requestData.tool,
+                            requestData.limit || 100
+                        );
+                        return {
+                            status: "success",
+                            data: { executions, total: executions.length },
+                        };
+                    }
+
+                    case "clear_tool_executions":
+                        return memoryService.clearAllToolExecutions();
 
                     default:
                         return {

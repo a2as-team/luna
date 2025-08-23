@@ -581,6 +581,12 @@ class StreamingService {
                 return;
             }
 
+            // Handle memory requests from agent tools
+            if (message.type === "memory_request") {
+                this.handleMemoryRequest(message);
+                return;
+            }
+
             // Handle status-based messages
             if (message.status) {
                 switch (message.status) {
@@ -805,6 +811,75 @@ class StreamingService {
                 this.websocket.send(JSON.stringify(errorResponse));
                 console.log(
                     "[StreamingService] Sent workspace error response back to Python:",
+                    errorResponse
+                );
+            }
+        }
+    }
+
+    private async handleMemoryRequest(message: any) {
+        try {
+            const { action, data, request_id } = message;
+
+            console.log(
+                "[StreamingService] Handling memory request:",
+                action,
+                data
+            );
+
+            // Use the Electron API to handle the memory request
+            const result = await (window as any).electron.handleMemoryRequest({
+                action,
+                ...data,
+            });
+
+            console.log("[StreamingService] Memory request result:", result);
+
+            // Send response back to Python for list/search actions that need responses
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const response = {
+                    type: "memory_response",
+                    request_id: request_id,
+                    data: result.data || result,
+                    status: result.status || "success",
+                    message: result.message,
+                };
+                this.websocket.send(JSON.stringify(response));
+                console.log(
+                    "[StreamingService] Sent memory response back to Python:",
+                    response
+                );
+            }
+        } catch (error) {
+            console.error(
+                "[StreamingService] Error handling memory request:",
+                error
+            );
+
+            // Send error response back to Python
+            const { request_id } = message;
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const errorResponse = {
+                    type: "memory_response",
+                    request_id: request_id,
+                    data: null,
+                    status: "error",
+                    message:
+                        error instanceof Error
+                            ? error.message
+                            : "Failed to handle memory request",
+                };
+                this.websocket.send(JSON.stringify(errorResponse));
+                console.log(
+                    "[StreamingService] Sent memory error response back to Python:",
                     errorResponse
                 );
             }

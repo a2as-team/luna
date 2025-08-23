@@ -30,8 +30,10 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
             setError(null);
 
             // Call the Electron API to get all workspaces
-            const result = await (window as any).electron.handleWorkspaceRequest({
-                action: "list"
+            const result = await (
+                window as any
+            ).electron.handleWorkspaceRequest({
+                action: "list",
             });
 
             if (result?.status === "success" && result?.data?.workspaces) {
@@ -53,9 +55,11 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
 
     const launchWorkspace = async (workspaceName: string) => {
         try {
-            const result = await (window as any).electron.handleWorkspaceRequest({
+            const result = await (
+                window as any
+            ).electron.handleWorkspaceRequest({
                 action: "launch",
-                name: workspaceName
+                name: workspaceName,
             });
 
             if (result?.status === "success") {
@@ -71,14 +75,20 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
     };
 
     const deleteWorkspace = async (workspaceName: string) => {
-        if (!confirm(`Are you sure you want to delete workspace "${workspaceName}"?`)) {
+        if (
+            !confirm(
+                `Are you sure you want to delete workspace "${workspaceName}"?`
+            )
+        ) {
             return;
         }
 
         try {
-            const result = await (window as any).electron.handleWorkspaceRequest({
+            const result = await (
+                window as any
+            ).electron.handleWorkspaceRequest({
                 action: "delete",
-                name: workspaceName
+                name: workspaceName,
             });
 
             if (result?.status === "success") {
@@ -174,70 +184,87 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
                                             {workspace.description}
                                         </p>
                                     )}
-                                    
+
                                     <div className="space-y-2">
                                         {workspace.programs.length > 0 && (
                                             <div>
-                                                <strong className="text-sm text-gray-700">Programs:</strong>
+                                                <strong className="text-sm text-gray-700">
+                                                    Programs:
+                                                </strong>
                                                 <div className="flex flex-wrap gap-1 mt-1">
-                                                    {workspace.programs.map((program, index) => (
-                                                        <span
-                                                            key={index}
-                                                            className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded"
-                                                        >
-                                                            {program}
-                                                        </span>
-                                                    ))}
+                                                    {workspace.programs.map(
+                                                        (program, index) => (
+                                                            <span
+                                                                key={index}
+                                                                className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded"
+                                                            >
+                                                                {program}
+                                                            </span>
+                                                        )
+                                                    )}
                                                 </div>
                                             </div>
                                         )}
-                                        
+
                                         {workspace.links.length > 0 && (
                                             <div>
-                                                <strong className="text-sm text-gray-700">Links:</strong>
+                                                <strong className="text-sm text-gray-700">
+                                                    Links:
+                                                </strong>
                                                 <div className="flex flex-wrap gap-1 mt-1">
-                                                    {workspace.links.map((link, index) => (
-                                                        <span
-                                                            key={index}
-                                                            className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded"
-                                                        >
-                                                            {link}
-                                                        </span>
-                                                    ))}
+                                                    {workspace.links.map(
+                                                        (link, index) => (
+                                                            <span
+                                                                key={index}
+                                                                className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded"
+                                                            >
+                                                                {link}
+                                                            </span>
+                                                        )
+                                                    )}
                                                 </div>
                                             </div>
                                         )}
                                     </div>
                                 </div>
-                                
+
                                 <div className="space-y-3">
                                     <div className="text-sm text-gray-500 space-y-1">
                                         <p>
-                                            <strong>Usage:</strong> {workspace.usage_count} times
+                                            <strong>Usage:</strong>{" "}
+                                            {workspace.usage_count} times
                                         </p>
                                         <p>
                                             <strong>Created:</strong>
                                             <br />
-                                            {formatDateTime(workspace.created_at)}
+                                            {formatDateTime(
+                                                workspace.created_at
+                                            )}
                                         </p>
                                         {workspace.last_used && (
                                             <p>
                                                 <strong>Last Used:</strong>
                                                 <br />
-                                                {formatDateTime(workspace.last_used)}
+                                                {formatDateTime(
+                                                    workspace.last_used
+                                                )}
                                             </p>
                                         )}
                                     </div>
-                                    
+
                                     <div className="flex flex-col gap-2">
                                         <button
-                                            onClick={() => launchWorkspace(workspace.name)}
+                                            onClick={() =>
+                                                launchWorkspace(workspace.name)
+                                            }
                                             className="px-3 py-2 bg-green-500 text-white text-sm rounded hover:bg-green-600 transition-colors"
                                         >
                                             Launch Workspace
                                         </button>
                                         <button
-                                            onClick={() => deleteWorkspace(workspace.name)}
+                                            onClick={() =>
+                                                deleteWorkspace(workspace.name)
+                                            }
                                             className="px-3 py-2 bg-red-500 text-white text-sm rounded hover:bg-red-600 transition-colors"
                                         >
                                             Delete

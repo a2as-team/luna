@@ -30,7 +30,7 @@ def handle_websocket_response(response_data: Dict[str, Any]):
         if not future.done():
             future.set_result(response_data)
 
-async def send_websocket_command(command_type: str, action: str, data: Dict[str, Any] = None) -> Dict[str, Any]:
+async def send_websocket_command(command_type: str, action: str, data: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """
     Send a command to the main process via WebSocket.
     For 'list' actions, waits for response with 5 second timeout.
@@ -103,7 +103,7 @@ async def send_websocket_command(command_type: str, action: str, data: Dict[str,
         print(f"Error sending WebSocket command: {e}")
         return {"status": "error", "message": f"Failed to send command: {str(e)}"}
 
-async def create_workspace(programs: List[str], name: Optional[str] = None, description: Optional[str] = None, links: Optional[List[str]] = None) -> Dict[str, Any]:
+async def create_workspace(programs: List[str], name: Optional[str], description: Optional[str], links: Optional[List[str]]) -> Dict[str, Any]:
     """
     Create a new workspace by finding and saving the specified programs and browser links.
     The workspace is saved to the database for future use. Use launch_workspace() to actually launch it.

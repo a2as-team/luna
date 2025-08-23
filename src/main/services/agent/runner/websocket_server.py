@@ -78,6 +78,10 @@ class WebSocketServer:
                             # Handle workspace responses
                             self.log_info(f"[WEBSOCKET] Received workspace response: {message.get('request_id')}")
                             handle_websocket_response(message)
+                        elif message_type == "memory_response":
+                            # Handle memory responses from Electron main process
+                            self.log_info(f"[WEBSOCKET] Received memory response: {message.get('request_id')}")
+                            handle_websocket_response(message)
                         else:
                             self.log_error(f"[WEBSOCKET] Unsupported message type: {message_type}")
                             
@@ -321,13 +325,6 @@ class WebSocketServer:
     async def _cleanup_all_sessions(self):
         """Clean up all active sessions"""
         try:
-            # Await any pending pattern analysis before cleanup
-            try:
-                from ..tools.callbacks import await_pending_analysis
-                await await_pending_analysis()
-            except Exception as e:
-                self.log_error(f"[WEBSOCKET] Error awaiting analysis: {e}")
-            
             # Stop voice session
             await self._handle_voice_session_stop()
             

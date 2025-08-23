@@ -1,15 +1,109 @@
 #!/usr/bin/env python3
 """
 Memory management tools for Luna AI Agent
+WebSocket-based communication with Electron main process
 """
 
-from typing import Dict, Any, Optional
-from ..memory.memory_database import MemoryDatabase
+import json
+import uuid
+import asyncio
+from typing import List, Dict, Any, Optional
 
-# Get singleton memory database instance
-memory_db = MemoryDatabase.get_instance()
+# Global WebSocket reference for communication (shared from util.py)
+_current_websocket = None
 
-def search_memory(query: str) -> Dict[str, Any]:
+# Global storage for pending responses (shared from util.py)
+_pending_responses: Dict[str, asyncio.Future] = {}
+
+def set_websocket_connection(websocket):
+    """Called by WebSocketServer to provide WebSocket reference to tools"""
+    global _current_websocket
+    _current_websocket = websocket
+
+def handle_websocket_response(response_data: Dict[str, Any]):
+    """Handle incoming WebSocket response and resolve pending futures"""
+    global _pending_responses
+    
+    request_id = response_data.get("request_id")
+    if request_id and request_id in _pending_responses:
+        future = _pending_responses.pop(request_id)
+        if not future.done():
+            future.set_result(response_data)
+
+async def send_websocket_command(command_type: str, action: str, data: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Send a command to the main process via WebSocket.
+    For 'list' and 'search' actions, waits for response with 5 second timeout.
+    For other actions, fires and forgets.
+    
+    Args:
+        command_type: The type of command (e.g., "memory_request")
+        action: The specific action to perform (e.g., "save", "search", "list", "delete")
+        data: Optional data payload for the command
+        
+    Returns:
+        dict: {"status": "success|error", "message": Optional[error_message], "data": Optional[response_data]}
+    """
+    global _current_websocket, _pending_responses
+    
+    if not _current_websocket:
+        return {"status": "error", "message": "No WebSocket connection available"}
+    
+    try:
+        request_id = str(uuid.uuid4())
+        message = {
+            "type": command_type,
+            "action": action,
+            "data": data or {},
+            "request_id": request_id
+        }
+        
+        # For 'list' and 'search' actions, wait for response
+        if action in ["list", "search", "stats"]:
+            # Create a future to wait for the response
+            response_future = asyncio.Future()
+            _pending_responses[request_id] = response_future
+            
+            try:
+                # Send the message
+                await _current_websocket.send_text(json.dumps(message))
+                
+                # Wait for response with 5 second timeout
+                response = await asyncio.wait_for(response_future, timeout=5.0)
+                
+                # Check if the response indicates an error
+                if response.get("status") == "error":
+                    return {
+                        "status": "error",
+                        "message": response.get("message", "Unknown error from frontend")
+                    }
+                
+                # Return the response data
+                return {
+                    "status": "success", 
+                    "data": response.get("data", {}),
+                    "message": response.get("message", "Data retrieved successfully")
+                }
+                
+            except asyncio.TimeoutError:
+                # Clean up the pending response
+                _pending_responses.pop(request_id, None)
+                return {"status": "error", "message": "Timeout waiting for response"}
+            except Exception as e:
+                # Clean up the pending response
+                _pending_responses.pop(request_id, None)
+                raise e
+        
+        else:
+            # For other actions (save, update, delete), fire and forget
+            await _current_websocket.send_text(json.dumps(message))
+            return {"status": "success", "message": "Command sent"}
+        
+    except Exception as e:
+        print(f"Error sending WebSocket command: {e}")
+        return {"status": "error", "message": f"Failed to send command: {str(e)}"}
+
+async def search_memory(query: str) -> Dict[str, Any]:
     """
     Search through past conversations and memories. You should use this to search for any information about the user that may be relevant to the current request, and should also be called if searching Google does not work.
     If the user asks you if you remember certain information or facts, you MUST call this tool. Only say you don't remember something if this tool yields no results.
@@ -20,8 +114,16 @@ def search_memory(query: str) -> Dict[str, Any]:
     Returns:
         dict: {"status": "success|no_memories|error", "memories": formatted_memories, "message": Optional[error_message]}
     """
-    try:
-        memories = memory_db.search_similar_memories(query, min_confidence=0.3)
+    search_data = {
+        "query": query,
+        "minConfidence": 0.3
+    }
+    
+    # Send command via WebSocket and wait for response
+    result = await send_websocket_command("memory_request", "search", search_data)
+    
+    if result.get("status") == "success":
+        memories = result.get("data", {}).get("memories", [])
         
         if memories:
             # Format memories for display
@@ -32,13 +134,10 @@ def search_memory(query: str) -> Dict[str, Any]:
             return {"status": "success", "memories": memory_context}
         else:
             return {"status": "no_memories", "message": "No relevant memories found"}
-        
-    except Exception as e:
-        print(f"Error searching memory: {e}")
-        return {"status": "error", "message": f"Failed to search memory: {str(e)}"}
+    else:
+        return {"status": "error", "message": result.get("message", "Failed to search memories")}
 
-
-def save_memory(text: str) -> Dict[str, Any]:
+async def save_memory(text: str) -> Dict[str, Any]:
     """
     Save important information to memory. This can include any preferences the user mentions 
     as well as general context knowledge that may be useful in a future conversation.
@@ -49,40 +148,41 @@ def save_memory(text: str) -> Dict[str, Any]:
     Returns:
         dict: {"status": "success|error", "message": Optional[error_message]}
     """
-    try:
-        memory_id = memory_db.add_memory(
-            memory=text,
-            confidence=0.5  # Start with medium confidence
-        )
-        
-        return {"status": "success", "id": memory_id}
-        
-    except Exception as e:
-        print(f"Error saving memory: {e}")
-        return {"status": "error", "message": str(e)}
+    memory_data = {
+        "text": text,
+        "confidence": 0.5  # Start with medium confidence
+    }
+    
+    # Send command via WebSocket
+    result = await send_websocket_command("memory_request", "save", memory_data)
+    
+    if result.get("status") == "success":
+        return {"status": "success", "message": "Memory saved successfully"}
+    else:
+        return {"status": "error", "message": result.get("message", "Failed to save memory")}
 
-
-def get_all_memories() -> Dict[str, Any]:
+async def get_all_memories() -> Dict[str, Any]:
     """
     Get all memories from the database.
-    
-    Args:
-        user_id: The user ID to get memories for (maintained for compatibility)
         
     Returns:
         dict: {"status": "success|error", "memories": List[Dict], "message": Optional[error_message]}
     """
-    try:
-        memories = memory_db.get_memories(min_confidence=0.1)  # Get almost all memories
-        
-        return {"status": "success", "memories": memories, "count": len(memories)}
-        
-    except Exception as e:
-        print(f"Error retrieving memories: {e}")
-        return {"status": "error", "message": str(e), "memories": []}
+    # Send command via WebSocket and wait for response
+    result = await send_websocket_command("memory_request", "list", {"minConfidence": 0.1})
+    
+    if result.get("status") == "success":
+        # Return in the expected format with memories data
+        return {
+            "status": "success",
+            "memories": result.get("data", {}).get("memories", []),
+            "count": result.get("data", {}).get("total", 0),
+            "message": result.get("message", "Memories retrieved successfully")
+        }
+    else:
+        return {"status": "error", "message": result.get("message", "Failed to retrieve memories"), "memories": []}
 
-
-def modify_memory(memory_id: int, new_text: str, new_confidence: Optional[float]) -> Dict[str, Any]:
+async def modify_memory(memory_id: str, new_text: Optional[str], new_confidence: Optional[float]) -> Dict[str, Any]:
     """
     Modify an existing memory's content or confidence.
     
@@ -94,41 +194,84 @@ def modify_memory(memory_id: int, new_text: str, new_confidence: Optional[float]
     Returns:
         dict: {"status": "success|error", "message": Optional[error_message]}
     """
-    # Check if memory exists by trying to get it
-    memories = memory_db.get_memories(min_confidence=0.0)
-    memory_exists = any(m['id'] == memory_id for m in memories)
+    if new_confidence is not None and (new_confidence < 0.0 or new_confidence > 1.0):
+        return {"status": "error", "message": "Confidence must be between 0.0 and 1.0"}
     
-    if not memory_exists:
-        return {"status": "error", "message": f"Memory with ID {memory_id} not found"}
-    
-    # Use MemoryDatabase's built-in methods where possible
-    if new_confidence is not None:
-        if not 0.0 <= new_confidence <= 1.0:
-            return {"status": "error", "message": "Confidence must be between 0.0 and 1.0"}
-        
-        # Get current memory to check current confidence
-        current_memory = next((m for m in memories if m['id'] == memory_id), None)
-        current_conf = current_memory['confidence']
-        
-        if new_confidence > current_conf:
-            # Reinforce to increase confidence
-            factor = (new_confidence - current_conf) / (1.0 - current_conf) if current_conf < 1.0 else 0
-            memory_db.reinforce_memory(memory_id, factor)
-        elif new_confidence < current_conf:
-            # Weaken to decrease confidence
-            factor = (current_conf - new_confidence) / current_conf if current_conf > 0 else 0
-            memory_db.weaken_memory(memory_id, factor)
-    
-    # Update text using the new method
+    updates = {}
     if new_text is not None:
-        success = memory_db.update_memory_content(memory_id, new_text)
-        if not success:
-            return {"status": "error", "message": "Failed to update memory content"}
+        updates["text"] = new_text
+    if new_confidence is not None:
+        updates["confidence"] = new_confidence
     
-    return {"status": "success", "message": f"Memory {memory_id} updated successfully"}
+    if not updates:
+        return {"status": "error", "message": "No updates provided"}
+    
+    memory_data = {
+        "id": memory_id,
+        "updates": updates
+    }
+    
+    # Send command via WebSocket
+    result = await send_websocket_command("memory_request", "update", memory_data)
+    
+    if result.get("status") == "success":
+        return {"status": "success", "message": f"Memory {memory_id} updated successfully"}
+    else:
+        return {"status": "error", "message": result.get("message", "Failed to update memory")}
 
+async def reinforce_memory(memory_id: str, factor: Optional[float]) -> Dict[str, Any]:
+    """
+    Reinforce a memory by increasing its confidence.
+    
+    Args:
+        memory_id: ID of the memory to reinforce
+        factor: Reinforcement factor (0.0-1.0)
+        
+    Returns:
+        dict: {"status": "success|error", "message": Optional[error_message]}
+    """
+    # Use default value if not provided
+    if factor is None:
+        factor = 0.1
+        
+    memory_data = {
+        "id": memory_id,
+        "factor": factor
+    }
+    
+    # Send command via WebSocket
+    result = await send_websocket_command("memory_request", "reinforce", memory_data)
+    return result
 
-def delete_memory(memory_id: int) -> Dict[str, Any]:
+async def weaken_memory(memory_id: str, factor: Optional[float], auto_cleanup_threshold: Optional[float]) -> Dict[str, Any]:
+    """
+    Weaken a memory by decreasing its confidence.
+    
+    Args:
+        memory_id: ID of the memory to weaken
+        factor: Weakening factor (0.0-1.0)
+        auto_cleanup_threshold: Auto-delete if confidence drops below this
+        
+    Returns:
+        dict: {"status": "success|error", "message": Optional[error_message]}
+    """
+    # Use default values if not provided
+    if factor is None:
+        factor = 0.2
+    if auto_cleanup_threshold is None:
+        auto_cleanup_threshold = 0.1
+        
+    memory_data = {
+        "id": memory_id,
+        "factor": factor,
+        "autoCleanupThreshold": auto_cleanup_threshold
+    }
+    
+    # Send command via WebSocket
+    result = await send_websocket_command("memory_request", "weaken", memory_data)
+    return result
+
+async def delete_memory(memory_id: str) -> Dict[str, Any]:
     """
     Permanently delete a memory from the database.
     
@@ -138,27 +281,55 @@ def delete_memory(memory_id: int) -> Dict[str, Any]:
     Returns:
         dict: {"status": "success|error", "message": Optional[error_message]}
     """
-    # Check if memory exists
-    memories = memory_db.get_memories(min_confidence=0.0)
-    memory_exists = any(m['id'] == memory_id for m in memories)
+    memory_data = {"id": memory_id}
     
-    if not memory_exists:
-        return {"status": "error", "message": f"Memory with ID {memory_id} not found"}
-    
-    # Use weaken_memory with factor 1.0 to force deletion
-    result = memory_db.weaken_memory(memory_id, factor=1.0, auto_cleanup_threshold=1.0)
-    
-    if result == "deleted":
-        return {"status": "success", "message": f"Memory {memory_id} deleted successfully"}
-    else:
-        return {"status": "error", "message": f"Failed to delete memory {memory_id}"}
+    # Send command via WebSocket
+    result = await send_websocket_command("memory_request", "delete", memory_data)
+    return result
 
+async def clear_all_memories() -> Dict[str, Any]:
+    """
+    Clear all memories from the database. Useful for debugging and cleanup.
+    
+    Returns:
+        Dict containing the operation result
+    """
+    # Send command via WebSocket
+    result = await send_websocket_command("memory_request", "clear_all", {})
+    return result
 
-# Export memory tools
+async def log_tool_execution(tool_name: str, arguments: Dict[str, Any], result: str, context: Optional[str]) -> Dict[str, Any]:
+    """
+    Log a tool execution for pattern analysis.
+    
+    Args:
+        tool_name: Name of the tool that was executed
+        arguments: Arguments passed to the tool
+        result: Result returned by the tool
+        context: Optional context information
+        
+    Returns:
+        Dict containing the operation result
+    """
+    execution_data = {
+        "tool": tool_name,
+        "arguments": arguments,
+        "result": result,
+        "context": context
+    }
+    
+    # Send command via WebSocket
+    result = await send_websocket_command("memory_request", "log_tool_execution", execution_data)
+    return result
+
 memory_tools = [
     search_memory,
     save_memory,
     get_all_memories,
     modify_memory,
-    delete_memory
+    reinforce_memory,
+    weaken_memory,
+    delete_memory,
+    clear_all_memories,
+    log_tool_execution,
 ]

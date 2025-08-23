@@ -30,7 +30,7 @@ def handle_websocket_response(response_data: Dict[str, Any]):
         if not future.done():
             future.set_result(response_data)
 
-async def send_websocket_command(command_type: str, action: str, data: Dict[str, Any] = None) -> Dict[str, Any]:
+async def send_websocket_command(command_type: str, action: str, data: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """
     Send a command to the main process via WebSocket.
     For 'list' actions (like get_reminders), waits for response with 5 second timeout.
@@ -103,7 +103,7 @@ async def send_websocket_command(command_type: str, action: str, data: Dict[str,
         print(f"Error sending WebSocket command: {e}")
         return {"status": "error", "message": f"Failed to send command: {str(e)}"}
 
-async def save_reminder(title: str, description: str, trigger_time: str, repeat_pattern: Optional[str] = None) -> Dict[str, Any]:
+async def save_reminder(title: str, description: str, trigger_time: str, repeat_pattern: Optional[str]) -> Dict[str, Any]:
     """
     Create a new reminder for the user that will trigger at the specified time.
     
@@ -206,7 +206,7 @@ async def get_reminders() -> Dict[str, Any]:
         return {"status": "error", "message": f"Failed to get reminders: {str(e)}"}
 
 
-async def update_reminder(reminder_id: str, updates: Dict[str, Any], original_reminder: Dict[str, Any]) -> Dict[str, Any]:
+async def update_reminder(reminder_id: str, updates: Dict[str, Any], original_reminder: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """
     Update an existing reminder's properties.
     

@@ -8,27 +8,31 @@ from typing import List, Dict, Any, Optional
 from datetime import datetime
 
 # Import tools from separate modules
-from .memory_tools import memory_tools, memory_db
+from .memory_tools import memory_tools
 from .reminder_tools import reminder_tools
 from .workspaces import workspace_tools
 
 def set_websocket_connection(websocket):
     """Called by WebSocketServer to provide WebSocket reference to tools"""
-    # Import and set websocket for reminder and workspace tools
+    # Import and set websocket for memory, reminder and workspace tools
     from .reminder_tools import set_websocket_connection as set_reminder_websocket
     from .workspaces import set_websocket_connection as set_workspace_websocket
+    from .memory_tools import set_websocket_connection as set_memory_websocket
+    set_memory_websocket(websocket)
     set_reminder_websocket(websocket)
     set_workspace_websocket(websocket)
 
 def handle_websocket_response(response_data: Dict[str, Any]):
     """Handle incoming WebSocket response and resolve pending futures"""
-    # Forward to both reminder and workspace tools which handle WebSocket responses
+    # Forward to memory, reminder and workspace tools which handle WebSocket responses
     from .reminder_tools import handle_websocket_response as handle_reminder_response
     from .workspaces import handle_websocket_response as handle_workspace_response
+    from .memory_tools import handle_websocket_response as handle_memory_response
+    handle_memory_response(response_data)
     handle_reminder_response(response_data)
     handle_workspace_response(response_data)
 
-async def send_websocket_command(command_type: str, action: str, data: Dict[str, Any] = None) -> Dict[str, Any]:
+async def send_websocket_command(command_type: str, action: str, data: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """
     Send a command to the main process via WebSocket.
     For 'list' actions (like get_reminders), waits for response with 5 second timeout.
