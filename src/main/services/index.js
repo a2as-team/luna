@@ -3,9 +3,7 @@ const { getCredentialsService } = require("./user/credentials-service.js");
 const { getReminderService } = require("./user/reminder-service.js");
 const { getMemoryService } = require("./user/memory-service.js");
 const { getEventsService } = require("./events-service.js");
-const {
-    getStreamingServerService,
-} = require("./agent/runner/streaming-server-service.js");
+const { getStreamingServerService } = require("./streaming-server-service.js");
 const { getAutomationService } = require("./overlay/automation-service.js");
 const { getOverlayService } = require("./overlay");
 const { logger } = require("../utils");

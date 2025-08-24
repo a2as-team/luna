@@ -1,0 +1,5 @@
+google-adk
+fastapi
+uvicorn
+browser-use==0.5.11
+pyinstaller

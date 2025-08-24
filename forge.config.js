@@ -3,7 +3,9 @@ const { FuseV1Options, FuseVersion } = require("@electron/fuses");
 
 module.exports = {
     packagerConfig: {
-        asar: true,
+        asar: {
+            unpack: "*.exe", // Unpack all executables from ASAR
+        },
         // The following properties are moved from package.json's build section
         appId: "com.luna.assistant",
         productName: "Luna AI Assistant",

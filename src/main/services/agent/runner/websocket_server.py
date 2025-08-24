@@ -10,7 +10,7 @@ import uvicorn
 
 from google.genai.types import Blob
 from google.adk.agents import LiveRequestQueue
-from ..tools.util import set_websocket_connection, handle_websocket_response
+from ..core.tools.util import set_websocket_connection, handle_websocket_response
 
 class WebSocketServer:
     """Handles WebSocket connections and message routing for dual voice/text sessions"""
@@ -98,6 +98,20 @@ class WebSocketServer:
                 self.log_error(f"[WEBSOCKET] Fatal error: {e}")
             finally:
                 await self._cleanup_all_sessions()
+                
+        @self.app.get("/")
+        async def root():
+            """Root endpoint with server info"""
+            return {
+                "name": "Luna AI Streaming Server",
+                "version": "1.0.0",
+                "status": "running",
+                "endpoints": {
+                    "health": "/health",
+                    "websocket": "ws://localhost:8765/"
+                },
+                "description": "WebSocket server for Luna AI agent communication"
+            }
                 
         @self.app.get("/health")
         async def health_check():

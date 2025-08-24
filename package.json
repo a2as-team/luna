@@ -10,9 +10,10 @@
         "make": "electron-forge make",
         "publish": "electron-forge publish",
         "lint": "echo \"No linting configured\"",
-        "install-python-deps": "python install_dependencies.py",
-        "check-python-deps": "python check_dependencies.py",
-        "setup-streaming": "python install_dependencies.py && echo \"✅ Luna AI streaming setup complete!\""
+        "build-server": "cd src/main/services/agent && pip install -r requirements.txt && pyinstaller luna-streaming-server.spec --clean",
+        "build-server-win": "cd src/main/services/agent && build-server.bat",
+        "build-server-unix": "cd src/main/services/agent && bash build-server.sh",
+        "test-server": "cd src/main/services && python -m agent.standalone_server"
     },
     "keywords": [],
     "author": {

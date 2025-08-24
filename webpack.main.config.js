@@ -14,8 +14,18 @@ module.exports = {
         new CopyWebpackPlugin({
             patterns: [
                 {
-                    from: "src/main/services/agent/**/*.py",
-                    to: "agent/[path][name][ext]",
+                    from: "src/main/services/agent/",
+                    to: "agent/",
+                    filter: (resourcePath) => {
+                        // Only copy Python files and __pycache__ directories
+                        return resourcePath.endsWith('.py') || resourcePath.includes('__pycache__');
+                    }
+                },
+                {
+                    // Copy the Python executable if it exists
+                    from: "src/main/services/agent/dist/luna-streaming-server.exe",
+                    to: "luna-streaming-server.exe",
+                    noErrorOnMissing: true,
                 },
                 {
                     from: "requirements.txt",

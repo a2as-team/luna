@@ -1,8 +1,8 @@
 import logging
 from google.adk.agents import Agent
 from google.adk.tools import google_search
+from dotenv import load_dotenv
 
-from .util import load_env
 from .tools import get_async_tools
 from .prompts import luna_prompt
 from .tools.callbacks import after_tool_callback
@@ -14,8 +14,8 @@ async def get_agent_async(memories=None):
     
     print("Initializing agent session")
 
-    # Load Luna-specific environment when needed
-    load_env('luna')
+    # Load environment variables
+    load_dotenv()
     
     # Get all tools including MCP tools asynchronously
     all_tools = [google_search] + await get_async_tools()
@@ -48,8 +48,8 @@ async def get_text_agent_async(memories=None):
     
     print("Initializing text agent session")
 
-    # Load same environment for consistency
-    load_env('luna')
+    # Load environment variables
+    load_dotenv()
     
     # Build instruction with memories if provided
     instruction = luna_prompt

@@ -10,8 +10,8 @@ from google.adk.agents.run_config import RunConfig, StreamingMode
 from google.adk.sessions import InMemorySessionService
 from google.adk.artifacts import InMemoryArtifactService
 from google.genai.types import Content, Modality, SpeechConfig, VoiceConfig, PrebuiltVoiceConfig, Part
-# Import async agent creation function from parent agent module
-from ..agent import get_agent_async, get_text_agent_async
+# Import async agent creation function from core module
+from ..core.agent import get_agent_async, get_text_agent_async
 
 # Application constants
 APP_NAME = "LUNA"

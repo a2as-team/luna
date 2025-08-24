@@ -7,7 +7,6 @@ def get_documents_directory():
     """
     path = r"D:\Downloads"
 
-    print(path)
     return os.path.abspath(path)
 
 TARGET_FOLDER_PATH = get_documents_directory()

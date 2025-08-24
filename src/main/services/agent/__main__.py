@@ -1,18 +1,16 @@
+#!/usr/bin/env python3
 """
-Luna AI Streaming Server - Main entry point
-Handles configuration, logging setup, and component wiring
+Luna AI Streaming Server - Standalone Entry Point
+This script runs the streaming server as a standalone executable from the agent package
 """
 import os
 import sys
+import asyncio
 import logging
 import warnings
-from pathlib import Path
 from dotenv import load_dotenv
 
 # Suppress known deprecation warnings from third-party libraries
-# These warnings are from library internals and will be resolved when the libraries upgrade
-
-# 1. Websockets deprecation warnings from uvicorn's internal use of deprecated websockets APIs
 warnings.filterwarnings(
     "ignore",
     message="websockets.legacy is deprecated",
@@ -25,10 +23,6 @@ warnings.filterwarnings(
     category=DeprecationWarning,
     module="uvicorn.protocols.websockets.websockets_impl"
 )
-
-# 2. Google ADK deprecation warning from internal Gemini session usage
-# The ADK library internally uses deprecated session.send() method
-# This will be resolved when Google ADK upgrades to use the newer specific methods
 warnings.filterwarnings(
     "ignore",
     message=r"The `session\.send` method is deprecated.*",
@@ -36,9 +30,7 @@ warnings.filterwarnings(
     module="google.adk.models.gemini_llm_connection"
 )
 
-
-# Configure logging FIRST, before any other imports that might generate output
-# Global references to original streams (before redirection)
+# Configure logging
 original_stdout = None
 original_stderr = None
 
@@ -48,13 +40,6 @@ def configure_logging():
     
     original_stdout = sys.stdout
     original_stderr = sys.stderr
-    
-    devnull = open(os.devnull, 'w')
-
-    # sys.stdout = devnull
-    # sys.stderr = devnull # TODO:Re-enable
-
-configure_logging()
 
 def log_info(message: str):
     """Log info message to original stdout (visible to Node.js)"""
@@ -70,8 +55,10 @@ def log_error(message: str):
     else:
         print(message, file=sys.stderr, flush=True)
 
-from .agent_runner import AgentRunner
-from .websocket_server import WebSocketServer
+configure_logging()
+
+from agent.runner.agent_runner import AgentRunner
+from agent.runner.websocket_server import WebSocketServer
 
 load_dotenv()
 
@@ -92,6 +79,23 @@ async def start_streaming_server_async(host: str = "localhost", port: int = PORT
     streaming_server = await create_server()
     await streaming_server.start_server(host, port)
 
+def main():
+    """Main entry point for the standalone server"""
+    print("Starting Luna AI Streaming Server...")
+    
+    # Default configuration
+    host = os.getenv('LUNA_HOST', 'localhost')
+    port = int(os.getenv('LUNA_PORT', '8765'))
+    
+    print(f"Server will start on {host}:{port}")
+    
+    try:
+        asyncio.run(start_streaming_server_async(host, port))
+    except KeyboardInterrupt:
+        print("\nServer stopped by user")
+    except Exception as e:
+        print(f"Server error: {e}")
+        sys.exit(1)
+
 if __name__ == "__main__":
-    import asyncio
-    asyncio.run(start_streaming_server_async())
+    main()

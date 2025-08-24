@@ -30,14 +30,14 @@ service_logger = logging.getLogger('browser_use.agent.service')
 service_logger.setLevel(logging.DEBUG)
 service_logger.propagate = True
 
-from src.main.services.agent.util import load_env
-
-load_env('luna')
-
 # Ensure Python's root logger can handle DEBUG level for browser-use output
 root_logger = logging.getLogger()
 if root_logger.level > logging.DEBUG:
     root_logger.setLevel(logging.DEBUG)
+
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # Authentication handling for browser automation
 class AuthenticationHandler:

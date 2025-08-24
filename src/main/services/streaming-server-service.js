@@ -2,7 +2,7 @@ const { spawn } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 const { app } = require("electron");
-const { logger } = require("../../../utils");
+const { logger } = require("../utils");
 
 const isPackaged = app.isPackaged;
 
@@ -13,59 +13,58 @@ class StreamingServerService {
         this.serverPort = 8765;
         this.serverHost = "localhost";
 
-        // Path to the streaming server Python script - deterministic based on environment
-        this.serverScriptPath = this.getServerScriptPath();
-
-        // Path to the Python executable - uses venv in development
-        this.pythonExecutablePath = this.getPythonExecutablePath();
-    }
-
-    /**
-     * Get the correct path to the streaming server script
-     * Uses the same pattern as other utilities in the app
-     */
-    getServerScriptPath() {
         if (!isPackaged) {
-            // In development: use source file
-            return path.join(
-                process.cwd(),
-                "src",
-                "main",
-                "services",
-                "agent",
-                "runner",
-                "streaming_server.py"
-            );
+            this.pythonExecutablePath = this.getPythonExecutablePath();
         } else {
-            // In production: use webpack bundled file
-            return path.join(__dirname, "streaming_server.py");
+            this.serverPath = this.getServerExecutablePath();
         }
     }
 
     /**
-     * Get the correct Python executable path
-     * Uses virtual environment in development, system Python in production
+     * Get the correct path to the streaming server script or executable
+     * Uses agent module in development, executable in production
+     */
+    getServerExecutablePath() {
+        const resourcesPath =
+            process.resourcesPath || path.join(process.cwd(), "resources");
+
+        const executablePath = path.join(
+            resourcesPath,
+            "app.asar.unpacked",
+            "__main__.exe"
+        );
+
+        if (fs.existsSync(executablePath)) {
+            logger.info(
+                "StreamingServer",
+                `Found executable at: ${executablePath}`
+            );
+            return executablePath;
+        }
+
+        throw new Error(
+            `No streaming server executable found. Checked: ${executablePath}`
+        );
+    }
+
+    /**
+     * Get the correct Python executable path or use direct executable
+     * Returns null for executable, Python path for module execution
      */
     getPythonExecutablePath() {
-        if (!isPackaged) {
-            // In development: use virtual environment Python
-            const venvPythonPath =
-                process.platform != "darwin"
-                    ? path.join(process.cwd(), ".venv", "Scripts", "python.exe")
-                    : path.join(process.cwd(), ".venv", "bin", "python");
+        const venvPythonPath =
+            process.platform != "darwin"
+                ? path.join(process.cwd(), ".venv", "Scripts", "python.exe")
+                : path.join(process.cwd(), ".venv", "bin", "python");
 
-            // Check if venv Python exists, fall back to system Python if not
-            if (fs.existsSync(venvPythonPath)) {
-                return venvPythonPath;
-            } else {
-                logger.warn(
-                    "StreamingServer",
-                    "Virtual environment Python not found, falling back to system Python"
-                );
-                return "python";
-            }
+        // Check if venv Python exists, fall back to system Python if not
+        if (fs.existsSync(venvPythonPath)) {
+            return venvPythonPath;
         } else {
-            // In production: use system Python
+            logger.warn(
+                "StreamingServer",
+                "Virtual environment Python not found, falling back to system Python"
+            );
             return "python";
         }
     }
@@ -79,26 +78,58 @@ class StreamingServerService {
             return true;
         }
 
-        // Check if the server script exists
-        if (!fs.existsSync(this.serverScriptPath)) {
-            throw new Error(
-                `Streaming server script not found at: ${this.serverScriptPath}`
-            );
-        }
+        if (!isPackaged) {
+            const pythonExecutable = this.pythonExecutablePath;
 
-        // Spawn the Python process as a module to support relative imports
-        this.serverProcess = spawn(
-            this.pythonExecutablePath,
-            ["-m", "src.main.services.agent.runner.streaming_server"],
-            {
-                cwd: process.cwd(), // Run from project root for module imports
-                stdio: ["pipe", "pipe", "pipe"], // Capture stdout/stderr for our explicit logs
+            // In development: use the source directory
+            const servicesDir = __dirname; // This is src/main/services
+            console.log("Services directory:", servicesDir);
+            this.serverProcess = spawn(pythonExecutable, ["-m", "agent"], {
+                cwd: servicesDir, // Run from services directory so Python can find the agent package
+                stdio: ["pipe", "pipe", "pipe"],
                 env: {
                     ...process.env,
-                    PYTHONPATH: path.dirname(this.serverScriptPath),
+                    PYTHONPATH: servicesDir, // Ensure services is in Python path
+                    LUNA_HOST: this.serverHost,
+                    LUNA_PORT: this.serverPort.toString(),
                 },
+            });
+        } else {
+            // Production: check if we have executable first, otherwise use webpack bundled Python files
+            const serverPath = this.serverPath;
+
+            if (fs.existsSync(serverPath)) {
+                // Use the standalone executable
+                logger.info("StreamingServer", `Running executable: ${serverPath}`);
+                this.serverProcess = spawn(serverPath, [], {
+                    cwd: process.cwd(),
+                    stdio: ["pipe", "pipe", "pipe"],
+                    env: {
+                        ...process.env,
+                        LUNA_HOST: this.serverHost,
+                        LUNA_PORT: this.serverPort.toString(),
+                    },
+                });
+            } else {
+                // Fall back to running webpack bundled Python files as module
+                logger.info("StreamingServer", "Executable not found, using bundled Python files");
+                
+                // Use the webpack output directory
+                const webpackMainDir = path.dirname(__dirname); // Should be .webpack/main
+                console.log("Webpack main directory:", webpackMainDir);
+                
+                this.serverProcess = spawn("python", ["-m", "agent"], {
+                    cwd: webpackMainDir, // Run from webpack main directory
+                    stdio: ["pipe", "pipe", "pipe"],
+                    env: {
+                        ...process.env,
+                        PYTHONPATH: webpackMainDir,
+                        LUNA_HOST: this.serverHost,
+                        LUNA_PORT: this.serverPort.toString(),
+                    },
+                });
             }
-        );
+        }
 
         this.setupEventHandlers();
 
