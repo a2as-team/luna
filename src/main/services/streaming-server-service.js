@@ -100,7 +100,10 @@ class StreamingServerService {
 
             if (fs.existsSync(serverPath)) {
                 // Use the standalone executable
-                logger.info("StreamingServer", `Running executable: ${serverPath}`);
+                logger.info(
+                    "StreamingServer",
+                    `Running executable: ${serverPath}`
+                );
                 this.serverProcess = spawn(serverPath, [], {
                     cwd: process.cwd(),
                     stdio: ["pipe", "pipe", "pipe"],
@@ -111,23 +114,7 @@ class StreamingServerService {
                     },
                 });
             } else {
-                // Fall back to running webpack bundled Python files as module
-                logger.info("StreamingServer", "Executable not found, using bundled Python files");
-                
-                // Use the webpack output directory
-                const webpackMainDir = path.dirname(__dirname); // Should be .webpack/main
-                console.log("Webpack main directory:", webpackMainDir);
-                
-                this.serverProcess = spawn("python", ["-m", "agent"], {
-                    cwd: webpackMainDir, // Run from webpack main directory
-                    stdio: ["pipe", "pipe", "pipe"],
-                    env: {
-                        ...process.env,
-                        PYTHONPATH: webpackMainDir,
-                        LUNA_HOST: this.serverHost,
-                        LUNA_PORT: this.serverPort.toString(),
-                    },
-                });
+                throw new Error("No streaming server executable found.");
             }
         }
 

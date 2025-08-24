@@ -18,8 +18,11 @@ module.exports = {
                     to: "agent/",
                     filter: (resourcePath) => {
                         // Only copy Python files and __pycache__ directories
-                        return resourcePath.endsWith('.py') || resourcePath.includes('__pycache__');
-                    }
+                        return (
+                            resourcePath.endsWith(".py") ||
+                            resourcePath.includes("__pycache__")
+                        );
+                    },
                 },
                 {
                     // Copy the Python executable if it exists
