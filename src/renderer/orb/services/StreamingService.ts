@@ -145,13 +145,12 @@ class StreamingService {
 
     private async initializeVideo(): Promise<boolean> {
         try {
-            // Check if Electron API is available
-            if (!(window as any).electron?.getScreenSources) {
+            if (!window.electron.getScreenSources) {
                 throw new Error("Electron screen capture API not available");
             }
 
             // Get screen sources
-            const sources = await (window as any).electron.getScreenSources();
+            const sources = await window.electron.getScreenSources();
             if (!sources || sources.length === 0) {
                 throw new Error("No screen sources available");
             }
@@ -529,23 +528,69 @@ class StreamingService {
         console.log("[UnifiedStreaming] Video capture stopped");
     }
 
+    private async fetchMemoriesForSession(): Promise<any[]> {
+        try {
+            // Use the Electron API to fetch all memories
+            const response = await window.electron.handleMemoryRequest({
+                action: "list",
+                minConfidence: 0.1, // Get all memories with reasonable confidence
+            });
+
+            if (response.status === "success") {
+                const memories = response.data?.memories || [];
+                console.log(
+                    `[UnifiedStreaming] Fetched ${memories.length} memories for session`
+                );
+                return memories;
+            } else {
+                console.warn(
+                    "[UnifiedStreaming] Failed to fetch memories:",
+                    response.message
+                );
+                return [];
+            }
+        } catch (error) {
+            console.error("[UnifiedStreaming] Error fetching memories:", error);
+            return [];
+        }
+    }
+
     private async connectWebSocket(initialMessage?: string): Promise<void> {
-        return new Promise((resolve, reject) => {
+        return new Promise(async (resolve, reject) => {
             const wsUrl = `${this.serverUrl}/ws`;
 
             this.websocket = new WebSocket(wsUrl);
 
-            this.websocket.onopen = () => {
-                // Send start_session message to begin the conversation
-                const sessionMessage = {
-                    type: "start_session",
-                    initial_message: initialMessage || null,
-                };
-                this.websocket!.send(JSON.stringify(sessionMessage));
+            this.websocket.onopen = async () => {
+                try {
+                    // Fetch memories before starting the session
+                    console.log(
+                        "[UnifiedStreaming] Fetching memories for session initialization..."
+                    );
+                    const memories = await this.fetchMemoriesForSession();
 
-                this.isConnected = true;
-                if (this.onConnectionChange) this.onConnectionChange(true);
-                resolve();
+                    // Send start_session message with memories
+                    const sessionMessage = {
+                        type: "start_voice_session",
+                        initial_message: initialMessage || null,
+                        memories: memories,
+                    };
+
+                    console.log(
+                        `[UnifiedStreaming] Starting voice session with ${memories.length} memories`
+                    );
+                    this.websocket!.send(JSON.stringify(sessionMessage));
+
+                    this.isConnected = true;
+                    if (this.onConnectionChange) this.onConnectionChange(true);
+                    resolve();
+                } catch (error) {
+                    console.error(
+                        "[UnifiedStreaming] Error preparing session:",
+                        error
+                    );
+                    reject(error);
+                }
             };
 
             this.websocket.onmessage = (event) => {
@@ -572,6 +617,24 @@ class StreamingService {
             // Handle reminder requests from agent tools
             if (message.type === "reminder_request") {
                 this.handleReminderRequest(message);
+                return;
+            }
+
+            // Handle workspace requests from agent tools
+            if (message.type === "workspace_request") {
+                this.handleWorkspaceRequest(message);
+                return;
+            }
+
+            // Handle memory requests from agent tools
+            if (message.type === "memory_request") {
+                this.handleMemoryRequest(message);
+                return;
+            }
+
+            // Handle MCP port requests from agent tools
+            if (message.type === "mcp_port_request") {
+                this.handleMCPPortRequest(message);
                 return;
             }
 
@@ -632,9 +695,7 @@ class StreamingService {
             // Use the Electron API to handle the reminder request
             switch (action) {
                 case "save":
-                    const saveResult = await (
-                        window as any
-                    ).electron.saveReminder(data);
+                    const saveResult = await window.electron.saveReminder(data);
                     console.log(
                         "[StreamingService] Save reminder result:",
                         saveResult
@@ -643,9 +704,8 @@ class StreamingService {
 
                 case "list":
                     try {
-                        const listResult = await (
-                            window as any
-                        ).electron.getAllReminders();
+                        const listResult =
+                            await window.electron.getAllReminders();
                         console.log(
                             "[StreamingService] List reminders result:",
                             listResult
@@ -701,9 +761,10 @@ class StreamingService {
                     break;
 
                 case "update":
-                    const updateResult = await (
-                        window as any
-                    ).electron.updateReminder(data.reminder_id, data.updates);
+                    const updateResult = await window.electron.updateReminder(
+                        data.reminder_id,
+                        data.updates
+                    );
                     console.log(
                         "[StreamingService] Update reminder result:",
                         updateResult
@@ -711,9 +772,9 @@ class StreamingService {
                     break;
 
                 case "delete":
-                    const deleteResult = await (
-                        window as any
-                    ).electron.deleteReminder(data.reminder_id);
+                    const deleteResult = await window.electron.deleteReminder(
+                        data.reminder_id
+                    );
                     console.log(
                         "[StreamingService] Delete reminder result:",
                         deleteResult
@@ -731,6 +792,202 @@ class StreamingService {
                 "[StreamingService] Error handling reminder request:",
                 error
             );
+        }
+    }
+
+    private async handleWorkspaceRequest(message: any) {
+        try {
+            const { action, data, request_id } = message;
+
+            console.log(
+                "[StreamingService] Handling workspace request:",
+                action,
+                data
+            );
+
+            // Use the Electron API to handle the workspace request
+            const result = await window.electron.handleWorkspaceRequest({
+                action,
+                ...data,
+            });
+
+            console.log("[StreamingService] Workspace request result:", result);
+
+            // Send response back to Python for list-type actions
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const response = {
+                    type: "workspace_response",
+                    request_id: request_id,
+                    data: result.data || result,
+                    status: result.status || "success",
+                    message: result.message,
+                };
+                this.websocket.send(JSON.stringify(response));
+                console.log(
+                    "[StreamingService] Sent workspace response back to Python:",
+                    response
+                );
+            }
+        } catch (error) {
+            console.error(
+                "[StreamingService] Error handling workspace request:",
+                error
+            );
+
+            // Send error response back to Python
+            const { request_id } = message;
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const errorResponse = {
+                    type: "workspace_response",
+                    request_id: request_id,
+                    data: null,
+                    status: "error",
+                    message:
+                        error instanceof Error
+                            ? error.message
+                            : "Failed to handle workspace request",
+                };
+                this.websocket.send(JSON.stringify(errorResponse));
+                console.log(
+                    "[StreamingService] Sent workspace error response back to Python:",
+                    errorResponse
+                );
+            }
+        }
+    }
+
+    private async handleMemoryRequest(message: any) {
+        try {
+            const { action, data, request_id } = message;
+
+            console.log(
+                "[StreamingService] Handling memory request:",
+                action,
+                data
+            );
+
+            // Use the Electron API to handle the memory request
+            const result = await window.electron.handleMemoryRequest({
+                action,
+                ...data,
+            });
+
+            console.log("[StreamingService] Memory request result:", result);
+
+            // Send response back to Python for list/search actions that need responses
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const response = {
+                    type: "memory_response",
+                    request_id: request_id,
+                    data: result.data || result,
+                    status: result.status || "success",
+                    message: result.message,
+                };
+                this.websocket.send(JSON.stringify(response));
+                console.log(
+                    "[StreamingService] Sent memory response back to Python:",
+                    response
+                );
+            }
+        } catch (error) {
+            console.error(
+                "[StreamingService] Error handling memory request:",
+                error
+            );
+
+            // Send error response back to Python
+            const { request_id } = message;
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const errorResponse = {
+                    type: "memory_response",
+                    request_id: request_id,
+                    data: null,
+                    status: "error",
+                    message:
+                        error instanceof Error
+                            ? error.message
+                            : "Failed to handle memory request",
+                };
+                this.websocket.send(JSON.stringify(errorResponse));
+                console.log(
+                    "[StreamingService] Sent memory error response back to Python:",
+                    errorResponse
+                );
+            }
+        }
+    }
+
+    private async handleMCPPortRequest(message: any) {
+        try {
+            const { request_id } = message;
+
+            console.log("[StreamingService] Handling MCP port request");
+
+            const result = await window.electron.getMCPPortMapping();
+
+            console.log("[StreamingService] MCP port mapping result:", result);
+
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const response = {
+                    type: "mcp_port_response",
+                    request_id: request_id,
+                    data: result,
+                    status: "success",
+                };
+                this.websocket.send(JSON.stringify(response));
+                console.log(
+                    "[StreamingService] Sent MCP port response back to Python:",
+                    response
+                );
+            }
+        } catch (error) {
+            console.error(
+                "[StreamingService] Error handling MCP port request:",
+                error
+            );
+
+            const { request_id } = message;
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const errorResponse = {
+                    type: "mcp_port_response",
+                    request_id: request_id,
+                    data: null,
+                    status: "error",
+                    message:
+                        error instanceof Error
+                            ? error.message
+                            : "Failed to get MCP port mapping",
+                };
+                this.websocket.send(JSON.stringify(errorResponse));
+                console.log(
+                    "[StreamingService] Sent MCP port error response back to Python:",
+                    errorResponse
+                );
+            }
         }
     }
 

@@ -9,7 +9,6 @@ class ReminderService {
     constructor() {
         this.store = new Store({
             name: "luna-reminders",
-            encryptionKey: "luna-reminders-key",
             clearInvalidConfig: true,
         });
 

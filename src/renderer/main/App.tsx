@@ -2,6 +2,8 @@ import React from "react";
 import SettingsPage from "./pages/SettingsPage";
 import Configuration from "./pages/Configuration";
 import RemindersPage from "./pages/RemindersPage";
+import WorkspacesPage from "./pages/WorkspacesPage";
+import MemoryPage from "./pages/MemoryPage";
 import "./styles/globals.css";
 import { useState, useEffect, useRef } from "react";
 import gsap from "gsap";
@@ -54,6 +56,14 @@ function App() {
         setPage("reminders");
     };
 
+    const toWorkspacesPage = () => {
+        setPage("workspaces");
+    };
+
+    const toMemoryPage = () => {
+        setPage("memory");
+    };
+
     const toHomePage = () => {
         setPage("");
     };
@@ -69,6 +79,12 @@ function App() {
             break;
         case "reminders":
             pageComponent = <RemindersPage goBack={toHomePage} />;
+            break;
+        case "workspaces":
+            pageComponent = <WorkspacesPage goBack={toHomePage} />;
+            break;
+        case "memory":
+            pageComponent = <MemoryPage goBack={toHomePage} />;
             break;
         default:
             // Home page

@@ -1,10 +1,11 @@
 const { getSettingsService } = require("./user/settings-service.js");
 const { getCredentialsService } = require("./user/credentials-service.js");
 const { getReminderService } = require("./user/reminder-service.js");
+const { getMemoryService } = require("./user/memory-service.js");
 const { getEventsService } = require("./events-service.js");
-const {
-    getStreamingServerService,
-} = require("./agent/runner/streaming-server-service.js");
+const { getStreamingServerService } = require("./streaming-server-service.js");
+const { getAutomationService } = require("./overlay/automation-service.js");
+const { getOverlayService } = require("./overlay");
 const { logger } = require("../utils");
 
 /**
@@ -22,6 +23,12 @@ async function initializeServices() {
 
     const reminderService = await getReminderService();
 
+    // Initialize memory service early for agent access
+    const memoryService = await getMemoryService();
+
+    // Initialize overlay service
+    const overlayService = getOverlayService();
+
     // Start the streaming server
     const serverStarted = await streamingServerService.startServer();
     if (!serverStarted) {
@@ -32,8 +39,10 @@ async function initializeServices() {
         credentialsService,
         settingsService,
         reminderService,
+        memoryService,
         eventsService,
         streamingServerService,
+        overlayService,
     };
 }
 
@@ -68,6 +77,9 @@ module.exports = {
     getCredentialsService,
     getSettingsService,
     getReminderService,
+    getMemoryService,
     getEventsService,
     getStreamingServerService,
+    getAutomationService,
+    getOverlayService,
 };

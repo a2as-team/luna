@@ -6,6 +6,9 @@ const { logger } = require("./utils");
 
 require("dotenv").config();
 
+// Track cleanup state to prevent infinite loop
+let isCleaningUp = false;
+
 /**
  * @description Initializes the application, including services, windows, and tray.
  * @returns {Promise<void>} A promise that resolves when initialization is complete.
@@ -46,8 +49,32 @@ app.whenReady().then(() => {
  * @description Sets the app.isQuitting flag when the app is about to quit.
  * This ensures that windows close properly during app shutdown.
  */
-app.on("before-quit", () => {
+app.on("before-quit", async (event) => {
+    // If we're already cleaning up, allow the quit to proceed
+    if (isCleaningUp) {
+        return;
+    }
+
+    // Prevent immediate quit to allow cleanup
+    event.preventDefault();
+    isCleaningUp = true;
     app.isQuitting = true;
+
+    logger.info("Main", "App is quitting, cleaning up services...");
+
+    try {
+        // Get streaming server service and stop it (which includes MCP services)
+        const { getStreamingServerService } = require("./services");
+        const streamingServerService = getStreamingServerService();
+        await streamingServerService.stopServer();
+
+        logger.success("Main", "Services cleaned up successfully");
+    } catch (error) {
+        logger.error("Main", `Error during cleanup: ${error.message}`);
+    } finally {
+        // Now actually quit - this will trigger before-quit again, but isCleaningUp will be true
+        app.quit();
+    }
 });
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
@@ -74,4 +101,17 @@ app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
         createWindows();
     }
+});
+
+/**
+ * @description Handle unexpected process termination
+ */
+process.on("SIGINT", async () => {
+    logger.info("Main", "Received SIGINT, cleaning up...");
+    app.quit();
+});
+
+process.on("SIGTERM", async () => {
+    logger.info("Main", "Received SIGTERM, cleaning up...");
+    app.quit();
 });

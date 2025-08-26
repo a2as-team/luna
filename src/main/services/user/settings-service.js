@@ -8,7 +8,6 @@ class SettingsService {
     constructor() {
         this.store = new Store({
             name: "luna-settings-storage",
-            encryptionKey: "luna-settings-encryption-key",
             clearInvalidConfig: true,
         });
     }

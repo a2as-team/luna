@@ -1,0 +1,18 @@
+{
+    "mcpServers": {
+        "filesystem": {
+            "name": "filesystem",
+            "description": "File system operations for Luna AI",
+            "transport": "http",
+            "command": "cmd",
+            "args": [
+                "/c",
+                "npx -y supergateway --stdio \"npx -y @modelcontextprotocol/server-filesystem .\" --outputTransport streamableHttp --port {PORT}"
+            ],
+            "config": {
+                "workingDirectory": "D:\\Downloads"
+            },
+            "timeout": 30000
+        }
+    }
+}

@@ -3,7 +3,9 @@ const { FuseV1Options, FuseVersion } = require("@electron/fuses");
 
 module.exports = {
     packagerConfig: {
-        asar: true,
+        asar: {
+            unpack: "*.exe", // Unpack all executables from ASAR
+        },
         // The following properties are moved from package.json's build section
         appId: "com.luna.assistant",
         productName: "Luna AI Assistant",
@@ -47,6 +49,14 @@ module.exports = {
                             html: "./src/renderer/orb/index.html",
                             js: "./src/renderer/orb/index.tsx",
                             name: "orb_window",
+                            preload: {
+                                js: "./src/preload/preload.js",
+                            },
+                        },
+                        {
+                            html: "./src/renderer/overlay/index.html",
+                            js: "./src/renderer/overlay/index.tsx",
+                            name: "overlay_window",
                             preload: {
                                 js: "./src/preload/preload.js",
                             },

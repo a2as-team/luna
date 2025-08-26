@@ -8,7 +8,6 @@ import xAnimation from "../public/animations/x.json";
 import ssAnimation from "../public/animations/ss.json";
 import eyesAnimation from "../public/animations/eyes.json";
 
-
 interface AudioOrbProps {
     color: string;
     isSpeaking?: boolean;
@@ -20,8 +19,16 @@ interface AudioOrbProps {
     onScreenShare?: () => void;
 }
 
-const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted = false, isSharingScreen = false, audioData = null, onDeactivate, onMute, onScreenShare }) => {
-
+const AudioOrb: React.FC<AudioOrbProps> = ({
+    color,
+    isSpeaking = false,
+    isMuted = false,
+    isSharingScreen = false,
+    audioData = null,
+    onDeactivate,
+    onMute,
+    onScreenShare,
+}) => {
     // Color variables
     const primaryMagenta = '#ff00ff';
     const primaryCyan = '#00ffff';
@@ -43,26 +50,32 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
     const [muted, setMuted] = useState(false);
 
     const icons: Record<string, React.ReactNode> = {
-        SS: <Lottie
-            lottieRef={lottieRefss}
-            animationData={ssAnimation}
-            loop={false}
-            autoplay={false}
-        />,
-        mute: <Lottie
-            lottieRef={lottieRefmic}
-            animationData={micAnimation}
-            loop={false}
-            autoplay={false}
-        />,
-        stop: <Lottie
-            lottieRef={lottieRefx}
-            animationData={xAnimation}
-            loop={false}
-            autoplay={false}
-        />
+        SS: (
+            <Lottie
+                lottieRef={lottieRefss}
+                animationData={ssAnimation}
+                loop={false}
+                autoplay={false}
+            />
+        ),
+        mute: (
+            <Lottie
+                lottieRef={lottieRefmic}
+                animationData={micAnimation}
+                loop={false}
+                autoplay={false}
+            />
+        ),
+        stop: (
+            <Lottie
+                lottieRef={lottieRefx}
+                animationData={xAnimation}
+                loop={false}
+                autoplay={false}
+            />
+        ),
     };
-    
+
     // HANDLERS
 
     const handleMouseEnter = () => {
@@ -84,12 +97,13 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
     const animateButtonClick = (target: HTMLButtonElement) => {
         gsap.fromTo(
             target,
-            {   scale: 1 ,
+            {
+                scale: 1,
                 boxShadow: `
                     inset 0 0 15px ${borderGlow}, 
                     inset 20px 0 30px ${primaryMagenta},
                     inset -10px 0 40px ${primaryCyan}
-                `
+                `,
             },
             {
                 boxShadow: `
@@ -98,22 +112,24 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                     inset -10px 0 40px ${clickCyan},
                     0 0 0 ${borderGlow}
                 `,
-            scale: 0.9,
-            duration: 0.15,
-            yoyo: true,
-            repeat: 1,
-            ease: "power2.inOut",
-            onComplete: () => {
-                if (target.matches(":hover")) {
-                animateButtonHoverEnter(target); 
-                }
-            }
+                scale: 0.9,
+                duration: 0.15,
+                yoyo: true,
+                repeat: 1,
+                ease: "power2.inOut",
+                onComplete: () => {
+                    if (target.matches(":hover")) {
+                        animateButtonHoverEnter(target);
+                    }
+                },
             }
         );
-        if (target === buttonsRef.current[2]) { //stop
+        if (target === buttonsRef.current[2]) {
+            //stop
             lottieRefx.current?.playSegments([0, 18], true);
         }
-        if (target === buttonsRef.current[1]) { //mute
+        if (target === buttonsRef.current[1]) {
+            //mute
             if (!isMuted) {
                 lottieRefmic.current?.playSegments([0, 18], true);
             } else {
@@ -125,7 +141,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
     const animateButtonHoverEnter = (target: HTMLButtonElement) => {
         gsap.fromTo(
             target,
-            { },
+            {},
             {
             duration: 0.2,
             boxShadow: `
@@ -133,17 +149,18 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                 inset -10px 10px 30px ${primaryMagenta},
                 inset 20px -10px 40px ${primaryCyan},
                 -7px 0px 7px #00ffff33
-            `
+            `,
             }
         );
-        if (target === buttonsRef.current[2]) { lottieRefx.current?.playSegments([0, 18], true);}
-
+        if (target === buttonsRef.current[2]) {
+            lottieRefx.current?.playSegments([0, 18], true);
+        }
     };
 
     const animateButtonHoverLeave = (target: HTMLButtonElement) => {
         gsap.fromTo(
             target,
-            { },
+            {},
             {
             duration: 0.2,
             boxShadow: `
@@ -151,7 +168,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                 inset 20px 0px 30px ${primaryMagenta},
                 inset -10px 0px 40px ${primaryCyan},
                 0px 0px 0px #00ffff33
-            `
+            `,
             }
         );
     };
@@ -168,7 +185,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                 inset -10px 0 40px ${primaryCyan},
                 -10px 0 25px ${darkMagenta},
                 10px 0 25px ${darkCyan}
-            `
+            `,
             },
             {
             boxShadow: `
@@ -178,13 +195,13 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                 -20px 0 50px ${darkMagenta},
                 20px 0 50px ${darkCyan}
             `,
-            duration: 0.5,
-            ease: "power2.inOut",
-            yoyo: true,
-            repeat: 1
+                duration: 0.5,
+                ease: "power2.inOut",
+                yoyo: true,
+                repeat: 1,
             }
         );
-        };
+    };
 
     // REACT LISTENERS
 
@@ -192,20 +209,20 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
         gsap.killTweensOf(buttonsRef.current);
         gsap.registerPlugin(MotionPathPlugin);
         if (open) {
-            animating.current = true
+            animating.current = true;
             gsap.to(buttonsRef.current, {
                 opacity: 1,
                 scale: 1,
-                x: (i) => -100 + 50*(Math.abs(i - 1)/2),
+                x: (i) => -100 + 50 * (Math.abs(i - 1) / 2),
                 y: (i) => 60 - i * 60,
                 stagger: 0.1,
                 duration: 0.6,
                 ease: "power3.inOut(1.7)",
                 //motionPath: "M0,100 A100,100 0 0 1 -100,0",
-            onComplete: () => {
-                animating.current = false; // allow closing
-            },
-        });
+                onComplete: () => {
+                    animating.current = false; // allow closing
+                },
+            });
         } else {
             animating.current = true;
             gsap.to(buttonsRef.current, {
@@ -216,18 +233,18 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                 stagger: 0.05,
                 duration: 0.5,
                 ease: "power3.inOut(1.7)",
-            onComplete: () => {
-                animating.current = false; // allow opening
-            },
-        });
+                onComplete: () => {
+                    animating.current = false; // allow opening
+                },
+            });
         }
-        
+
         // Cleanup function for button animations
         return () => {
             gsap.killTweensOf(buttonsRef.current);
         };
     }, [open]);
-    
+
     useEffect(() => {
         if (!orbRef.current) return;
 
@@ -236,7 +253,8 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
         }
 
         if (isSpeaking) {
-            orbAnimationRef.current = gsap.timeline({ repeat: -1, yoyo: false })
+            orbAnimationRef.current = gsap
+                .timeline({ repeat: -1, yoyo: false })
                 .fromTo(
                     orbRef.current,
                     {
@@ -249,7 +267,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
 
                             -10px 0px 25px ${darkMagenta},
                             10px 0px 25px ${darkCyan}
-                        `
+                        `,
                     },
                     {
                         scale: 1.05,
@@ -310,13 +328,15 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                             -10px 0px 25px ${darkMagenta},
                             10px 0px 25px ${darkCyan}
                         `,
-                        duration: 0.2,
-                    }
-                );
+                    duration: 0.2,
+                });
         } else {
-            orbAnimationRef.current = gsap.timeline({ repeat: -1, yoyo: true })
-                .fromTo(orbRef.current, 
-                    { scale: 1,
+            orbAnimationRef.current = gsap
+                .timeline({ repeat: -1, yoyo: true })
+                .fromTo(
+                    orbRef.current,
+                    {
+                        scale: 1,
                         boxShadow: `
                             inset 0px 0px 15px ${borderGlow}, 
 
@@ -325,8 +345,8 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
 
                             -10px 0px 25px ${darkMagenta},
                             10px 0px 25px ${darkCyan}
-                        `
-                     },
+                        `,
+                    },
                     {
                         scale: 1.1,
                         duration: 1.5,
@@ -339,8 +359,9 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
 
                             5px -4px 25px ${darkMagenta},
                             -5px 4px 25px ${darkCyan}
-                        `
-                    });
+                        `,
+                    }
+                );
         }
 
         return () => {
@@ -363,7 +384,8 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
     }, [open]);
 
     return (
-    <div className="flex items-center justify-center h-screen bg-transparent"
+        <div
+            className="flex items-center justify-center w-full h-full bg-transparent"
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}>
         
@@ -382,7 +404,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                 10px 0px 25px ${darkCyan}
 
                 `
-                : // NOT SPEAKING PART syntax: coord x / coord y / radius
+                        : // NOT SPEAKING PART syntax: coord x / coord y / radius
 
                 `inset 0px 0px 15px ${borderGlow}, 
                 inset 20px 0px 30px ${primaryMagenta},
@@ -432,22 +454,22 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                         inset 20px 0 30px ${primaryMagenta},
                         inset -10px 0 40px ${primaryCyan}
                         `,
-                }}
-            >
-                {icons[label]}
-            </button>
-        ))}
-        <div>
-            <Lottie
-                lottieRef={lottieRefEyes}
-                animationData={eyesAnimation}
-                loop={false}
-                autoplay={false}
-            />
+                        }}
+                    >
+                        {icons[label]}
+                    </button>
+                ))}
+                <div>
+                    <Lottie
+                        lottieRef={lottieRefEyes}
+                        animationData={eyesAnimation}
+                        loop={false}
+                        autoplay={false}
+                    />
+                </div>
+            </div>
         </div>
-      </div>
-    </div>
-  );
+    );
 };
 
 export default AudioOrb;

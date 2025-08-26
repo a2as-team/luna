@@ -12,7 +12,12 @@ const { contextBridge, ipcRenderer } = require("electron");
 const validChannels = {
     send: ["show-orb", "hide-orb", "update-setting"],
 
-    receive: ["error", "start-proactive-session"],
+    receive: [
+        "error",
+        "start-proactive-session",
+        "show-text-overlay",
+        "hide-text-overlay",
+    ],
 
     invoke: [
         "get-all-settings",
@@ -20,6 +25,7 @@ const validChannels = {
         "error",
         "get-key",
         "get-asset",
+        "get-mcp-port-mapping",
         "screen-capturer:get-sources",
         "screen-capturer:get-primary-source",
         "screen-capturer:start-capture",
@@ -30,6 +36,11 @@ const validChannels = {
         "reminder:list",
         "reminder:update",
         "reminder:delete",
+        "workspace:handle-request",
+        "memory:handle-request",
+        "hide-text-overlay",
+        "show-text-overlay",
+        "automation-replace-text",
     ],
 };
 
@@ -100,6 +111,14 @@ contextBridge.exposeInMainWorld("electron", {
      */
     getKey: (keyName) => {
         return ipcRenderer.invoke("get-key", keyName);
+    },
+
+    /**
+     * @description Get MCP port mapping from the streaming server service.
+     * @returns {Promise<Object>} A promise that resolves with the port mapping.
+     */
+    getMCPPortMapping: () => {
+        return ipcRenderer.invoke("get-mcp-port-mapping");
     },
 
     /**
@@ -186,6 +205,78 @@ contextBridge.exposeInMainWorld("electron", {
      */
     deleteReminder: (id) => {
         return ipcRenderer.invoke("reminder:delete", id);
+    },
+
+    // Workspace methods
+    /**
+     * @description Handle workspace requests from agent tools
+     * @param {Object} data - Workspace request data
+     * @returns {Promise<Object>} Result with status and data
+     */
+    handleWorkspaceRequest: (data) => {
+        return ipcRenderer.invoke("workspace:handle-request", data);
+    },
+
+    // Memory methods
+    /**
+     * @description Handle memory requests from agent tools
+     * @param {Object} data - Memory request data
+     * @returns {Promise<Object>} Result with status and data
+     */
+    handleMemoryRequest: (data) => {
+        return ipcRenderer.invoke("memory:handle-request", data);
+    },
+
+    // Text overlay methods
+    /**
+     * @description Show the text overlay with selected text
+     * @param {Object} data - Overlay data
+     * @param {string} data.text - The selected text
+     * @param {Object} data.position - Position coordinates
+     * @returns {Promise<void>}
+     */
+    showTextOverlay: (data) => {
+        return ipcRenderer.invoke("show-text-overlay", data);
+    },
+
+    /**
+     * @description Hide the text overlay
+     * @returns {Promise<void>}
+     */
+    hideTextOverlay: () => {
+        return ipcRenderer.invoke("hide-text-overlay");
+    },
+
+    /**
+     * @description Listen for show text overlay events
+     * @param {Function} callback - Callback function to handle the event
+     * @returns {Function} Cleanup function to remove the listener
+     */
+    onShowTextOverlay: (callback) => {
+        const listener = (event, data) => callback(data);
+        ipcRenderer.on("show-text-overlay", listener);
+        return () => ipcRenderer.removeListener("show-text-overlay", listener);
+    },
+
+    /**
+     * @description Listen for hide text overlay events
+     * @param {Function} callback - Callback function to handle the event
+     * @returns {Function} Cleanup function to remove the listener
+     */
+    onHideTextOverlay: (callback) => {
+        const listener = () => callback();
+        ipcRenderer.on("hide-text-overlay", listener);
+        return () => ipcRenderer.removeListener("hide-text-overlay", listener);
+    },
+
+    // Automation methods
+    /**
+     * @description Replace selected text with new text using automation
+     * @param {string} newText - The new text to replace the selected text with
+     * @returns {Promise<Object>} Result object with success status
+     */
+    automationReplaceText: (newText) => {
+        return ipcRenderer.invoke("automation-replace-text", newText);
     },
 });
 

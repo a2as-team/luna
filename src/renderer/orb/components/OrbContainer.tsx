@@ -1,6 +1,7 @@
 import React from "react";
 import { useState, useRef, useEffect } from "react";
-import { gsap } from "gsap";import useKeywordDetection from "../hooks/useKeywordDetection";
+import { gsap } from "gsap";
+import useKeywordDetection from "../hooks/useKeywordDetection";
 import { useConnection } from "../hooks/useConnection";
 import { useKey } from "../hooks/useAssets";
 import AudioOrb from "./AudioOrb";
@@ -49,7 +50,6 @@ const OrbContainer: React.FC = () => {
                         "📡 Session already active, sending reminder to existing session"
                     );
 
-                    // Send the reminder message to the existing session via send_content
                     sendMessage("text_content", {
                         content: data.initialMessage,
                     });
@@ -83,7 +83,7 @@ const OrbContainer: React.FC = () => {
 
     const stopSession = async () => {
         try {
-            sendMessage("stop_session");
+            sendMessage("stop_voice_session");
             await stopListening();
             window.electron.send("hide-orb");
         } catch (err) {
@@ -93,12 +93,6 @@ const OrbContainer: React.FC = () => {
 
     return (
         <div className="orb-container">
-            <div style={{ marginBottom: "10px", fontSize: "12px" }}>
-                <div>Speaking: {isSpeaking ? "🗣️ Yes" : "⚪ No"}</div>
-                <div>Microphone: {isMuted ? "🔇 Muted" : "🎤 Active"}</div>
-                <div>Screen Share: {isSharingScreen ? "📹 On" : "📵 Off"}</div>
-            </div>
-
             <AudioOrb
                 color="rgb(150, 50, 255)"
                 isSpeaking={isSpeaking}
@@ -109,59 +103,6 @@ const OrbContainer: React.FC = () => {
                 onMute={toggleMute}
                 onScreenShare={toggleScreenShare}
             />
-
-            {/* Manual controls for testing */}
-            <div style={{ marginTop: "10px" }}>
-                <button
-                    onClick={stopSession}
-                    style={{
-                        padding: "4px 8px",
-                        margin: "2px",
-                        background: "red",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "4px",
-                        cursor: "pointer",
-                        fontSize: "10px",
-                    }}
-                >
-                    Stop Session
-                </button>
-
-                <button
-                    onClick={toggleMute}
-                    style={{
-                        padding: "4px 8px",
-                        margin: "2px",
-                        background: isMuted ? "orange" : "green",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "4px",
-                        cursor: "pointer",
-                        fontSize: "10px",
-                    }}
-                >
-                    {isMuted ? "Unmute" : "Mute"}
-                </button>
-
-                <button
-                    onClick={toggleScreenShare}
-                    style={{
-                        padding: "4px 8px",
-                        margin: "2px",
-                        background: isSharingScreen ? "blue" : "gray",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "4px",
-                        cursor: "pointer",
-                        fontSize: "10px",
-                    }}
-                >
-                    {isSharingScreen
-                        ? "Stop Screen Share"
-                        : "Start Screen Share"}
-                </button>
-            </div>
         </div>
     );
 };
