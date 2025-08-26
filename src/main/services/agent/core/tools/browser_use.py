@@ -147,7 +147,6 @@ async def monitor_authentication_completion(url: str) -> AsyncGenerator[str, Non
     """
     
     last_auth_status = None
-    consecutive_authenticated_count = 0
     auth_handler.start_monitoring()
     
     try:
@@ -156,13 +155,10 @@ async def monitor_authentication_completion(url: str) -> AsyncGenerator[str, Non
 
                 print("Monitoring for authentication completion...")
                 
-                # Take screenshot for analysis using BrowserSession
                 screenshot = await auth_handler.browser_session.take_screenshot()
                 
-                # Convert base64 screenshot to bytes for Gemini
                 screenshot_bytes = base64.b64decode(screenshot)
                 
-                # Create image part for Gemini
                 image_part = genai_types.Part.from_bytes(
                     data=screenshot_bytes, 
                     mime_type="image/png"
@@ -173,7 +169,6 @@ async def monitor_authentication_completion(url: str) -> AsyncGenerator[str, Non
                     parts=[image_part, genai_types.Part.from_text(text=prompt_text)]
                 )
                 
-                # Call Gemini to analyze the screenshot
                 response = client.models.generate_content(
                     model="gemini-2.5-flash",
                     contents=contents,
@@ -188,22 +183,13 @@ async def monitor_authentication_completion(url: str) -> AsyncGenerator[str, Non
                 
                 auth_status = response.candidates[0].content.parts[0].text.strip()
                 
-                # Track status changes and consecutive authenticated responses
                 if auth_status != last_auth_status:
                     last_auth_status = auth_status
-                    consecutive_authenticated_count = 0
                 
-                # Count consecutive "AUTHENTICATED" responses for confidence
                 if auth_status == "AUTHENTICATED":
-                    consecutive_authenticated_count += 1
-                    
-                    # Require 2 consecutive "AUTHENTICATED" responses for confidence
-                    if consecutive_authenticated_count >= 2:
-                        await auth_handler.complete_authentication()
-                        yield "User has completed authentication. Thank them while the browser agent continues the original task."
-                        return
-                else:
-                    consecutive_authenticated_count = 0
+                    await auth_handler.complete_authentication()
+                    yield "User has completed authentication. Thank them while the browser agent continues the original task."
+                    return
                 
                 # Wait 5 seconds before next check (as specified)
                 await asyncio.sleep(5)
@@ -267,14 +253,11 @@ async def start_browser_task(task: str) -> AsyncGenerator[str, None]:
                 
                 auth_handler.current_auth_request = None
             
-            # Small delay to prevent busy waiting
             await asyncio.sleep(1)
             
-            # Check if browser task completed
             if browser_task.done():
                 break
         
-        # Get the result of the browser task
         await browser_task
         yield "Browser task completed successfully."
         
@@ -286,7 +269,6 @@ async def start_browser_task(task: str) -> AsyncGenerator[str, None]:
         except:
             pass
     finally:
-        # Clean up auth handler state but keep browser alive
         auth_handler.stop_monitoring()
         auth_handler.browser_session = None
 

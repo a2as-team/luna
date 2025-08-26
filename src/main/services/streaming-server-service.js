@@ -1,8 +1,10 @@
 const { spawn } = require("child_process");
 const path = require("path");
 const fs = require("fs");
+const os = require("os");
 const { app } = require("electron");
 const { logger } = require("../utils");
+const { getSettingsService } = require("./user/settings-service");
 const portfinder = require("portfinder");
 
 const isPackaged = app.isPackaged;
@@ -24,6 +26,40 @@ class StreamingServerService {
         } else {
             this.serverPath = this.getServerExecutablePath();
         }
+    }
+
+    /**
+     * Get the working directory for MCP services
+     * First tries to get from user settings, falls back to home directory
+     */
+    getWorkingDirectory() {
+        try {
+            const settingsService = getSettingsService();
+            const userWorkingDir = settingsService.getConfig(
+                "mcpWorkingDirectory"
+            );
+
+            if (userWorkingDir && typeof userWorkingDir === "string") {
+                logger.info(
+                    "StreamingServer",
+                    `Using user-configured working directory: ${userWorkingDir}`
+                );
+                return userWorkingDir;
+            }
+        } catch {
+            // Setting doesn't exist, fall back to home directory
+            logger.info(
+                "StreamingServer",
+                "No MCP working directory configured, using home directory"
+            );
+        }
+
+        const homeDir = os.homedir();
+        logger.info(
+            "StreamingServer",
+            `Using home directory as working directory: ${homeDir}`
+        );
+        return homeDir;
     }
 
     /**
@@ -99,7 +135,7 @@ class StreamingServerService {
             args[i] = args[i].replace("{PORT}", port);
         }
 
-        const workingDir = config.config?.workingDirectory || process.cwd();
+        const workingDir = this.getWorkingDirectory();
 
         logger.info(
             "StreamingServer",
