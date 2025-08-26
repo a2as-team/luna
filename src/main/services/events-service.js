@@ -13,6 +13,7 @@ const { getReminderService } = require("./user/reminder-service");
 const { getAutomationService } = require("./overlay/automation-service");
 const { getWorkspaceService } = require("./user/workspace-service");
 const { getMemoryService } = require("./user/memory-service");
+const { getStreamingServerService } = require("./streaming-server-service");
 
 let eventsService = null;
 
@@ -60,6 +61,7 @@ class EventsService extends EventEmitter {
         const reminderService = await getReminderService();
         const automationService = getAutomationService();
         const workspaceService = await getWorkspaceService();
+        const streamingService = getStreamingServerService();
 
         const invokeHandlers = {
             error: this.logError,
@@ -67,6 +69,9 @@ class EventsService extends EventEmitter {
             "get-asset": (type, ...args) => getAsset(args[0], type),
             "screen-capturer:get-sources": getScreenSources,
             "screen-capturer:get-primary-source": getPrimaryScreenSource,
+            "get-mcp-port-mapping": () => {
+                return streamingService.getMCPPortMapping();
+            },
             "get-all-settings": () => {
                 return settingsService.getConfig();
             },
@@ -93,10 +98,8 @@ class EventsService extends EventEmitter {
 
                 switch (action) {
                     case "create":
-                        console.log("[EVENTS SERVICE] CREATING NEW WORKSPACE")
-                        return workspaceService.createWorkspace(
-                            requestData
-                        );
+                        console.log("[EVENTS SERVICE] CREATING NEW WORKSPACE");
+                        return workspaceService.createWorkspace(requestData);
 
                     case "launch":
                         return await workspaceService.launchWorkspace(

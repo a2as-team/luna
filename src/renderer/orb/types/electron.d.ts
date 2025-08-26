@@ -175,6 +175,7 @@ declare global {
                 assetType?: string | null
             ) => Promise<string>;
             getKey: (keyName: string) => Promise<string | null>;
+            getMCPPortMapping: () => Promise<Record<string, number>>;
 
             // === SETTINGS ===
             getAllSettings: () => Promise<any>;

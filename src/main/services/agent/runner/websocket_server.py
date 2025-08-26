@@ -4,13 +4,37 @@ WebSocketServer - Handles FastAPI setup, WebSocket connections, and message rout
 import json
 import asyncio
 import base64
+import os
 from typing import Callable
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 import uvicorn
 
 from google.genai.types import Blob
 from google.adk.agents import LiveRequestQueue
-from ..core.tools.util import set_websocket_connection, handle_websocket_response
+from ..util.websocket_communication import set_websocket_connection, handle_websocket_response
+
+# Global MCP port mapping loaded from environment variable
+_mcp_port_mapping = None
+
+def get_mcp_port_mapping():
+    """Get the MCP port mapping that was loaded from environment variable"""
+    global _mcp_port_mapping
+    return _mcp_port_mapping or {}
+
+def _load_mcp_port_mapping():
+    """Load MCP port mapping from LUNA_MCP_PORTS environment variable"""
+    global _mcp_port_mapping
+    
+    mcp_ports_json = os.environ.get('LUNA_MCP_PORTS', '{}')
+    try:
+        _mcp_port_mapping = json.loads(mcp_ports_json)
+        print(f"[MCP] Loaded port mapping: {_mcp_port_mapping}")
+    except json.JSONDecodeError as e:
+        print(f"[MCP] Error parsing MCP ports from environment: {e}")
+        _mcp_port_mapping = {}
+
+# Load MCP port mapping when module is imported
+_load_mcp_port_mapping()
 
 class WebSocketServer:
     """Handles WebSocket connections and message routing for dual voice/text sessions"""
@@ -70,20 +94,12 @@ class WebSocketServer:
                             await self._handle_text_session_stop()
                         elif message_type in ["voice_content", "text_content", "audio", "video"]:
                             await self._route_session_message(message)
-                        elif message_type == "reminder_response":
-                            # Handle reminder responses (existing functionality)
-                            self.log_info(f"[WEBSOCKET] Received reminder response: {message.get('request_id')}")
-                            handle_websocket_response(message)
-                        elif message_type == "workspace_response":
-                            # Handle workspace responses
-                            self.log_info(f"[WEBSOCKET] Received workspace response: {message.get('request_id')}")
-                            handle_websocket_response(message)
-                        elif message_type == "memory_response":
-                            # Handle memory responses from Electron main process
-                            self.log_info(f"[WEBSOCKET] Received memory response: {message.get('request_id')}")
+                        elif message_type.endswith("_response"):
+                            # Handle response messages (from frontend back to Python tools)
                             handle_websocket_response(message)
                         else:
-                            self.log_error(f"[WEBSOCKET] Unsupported message type: {message_type}")
+                            # For other message types, route to session handler
+                            await self._route_session_message(message)
                             
                     except WebSocketDisconnect:
                         self.log_info("[WEBSOCKET] Client disconnected")

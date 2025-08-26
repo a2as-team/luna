@@ -25,6 +25,7 @@ const validChannels = {
         "error",
         "get-key",
         "get-asset",
+        "get-mcp-port-mapping",
         "screen-capturer:get-sources",
         "screen-capturer:get-primary-source",
         "screen-capturer:start-capture",
@@ -110,6 +111,14 @@ contextBridge.exposeInMainWorld("electron", {
      */
     getKey: (keyName) => {
         return ipcRenderer.invoke("get-key", keyName);
+    },
+
+    /**
+     * @description Get MCP port mapping from the streaming server service.
+     * @returns {Promise<Object>} A promise that resolves with the port mapping.
+     */
+    getMCPPortMapping: () => {
+        return ipcRenderer.invoke("get-mcp-port-mapping");
     },
 
     /**

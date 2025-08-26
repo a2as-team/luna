@@ -4,20 +4,15 @@
             "name": "filesystem",
             "description": "File system operations for Luna AI",
             "transport": "http",
-            "port": 8801,
             "command": "cmd",
             "args": [
                 "/c",
-                "npx -y supergateway --stdio \"npx -y @modelcontextprotocol/server-filesystem .\" --outputTransport streamableHttp --port 8801"
+                "npx -y supergateway --stdio \"npx -y @modelcontextprotocol/server-filesystem .\" --outputTransport streamableHttp --port {PORT}"
             ],
             "config": {
                 "workingDirectory": "D:\\Downloads"
             },
             "timeout": 30000
         }
-    },
-    "portRange": {
-        "start": 8801,
-        "end": 8850
     }
 }

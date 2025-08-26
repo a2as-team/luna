@@ -219,6 +219,8 @@ declare global {
                 }>
             >;
 
+            getMCPPortMapping: () => Promise<Record<string, number>>;
+
             // === TEXT OVERLAY ===
             // Separate handlers (not in events service)
             showTextOverlay: (data: {

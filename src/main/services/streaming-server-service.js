@@ -3,6 +3,7 @@ const path = require("path");
 const fs = require("fs");
 const { app } = require("electron");
 const { logger } = require("../utils");
+const portfinder = require("portfinder");
 
 const isPackaged = app.isPackaged;
 
@@ -88,20 +89,27 @@ class StreamingServerService {
             return this.mcpServices.get(serviceKey);
         }
 
-        // Prepare command arguments (supergateway handles transport and port internally)
+        const port = await portfinder.getPortPromise({
+            port: 49152,
+            stopPort: 65535,
+        });
+
         const args = [...config.args];
+        for (let i = 0; i < args.length; i++) {
+            args[i] = args[i].replace("{PORT}", port);
+        }
 
         const workingDir = config.config?.workingDirectory || process.cwd();
 
         logger.info(
             "StreamingServer",
-            `Starting MCP service: ${config.command} ${args.join(" ")} in ${workingDir}`
+            `Starting MCP service '${serviceKey}' on port ${port}: ${config.command} ${args.join(" ")} in ${workingDir}`
         );
 
         const mcpProcess = spawn(config.command, args, {
             cwd: workingDir,
             stdio: ["pipe", "pipe", "pipe"],
-            shell: true, // Use shell to resolve npx path
+            shell: true,
             env: {
                 ...process.env,
                 NODE_ENV: "production",
@@ -111,13 +119,12 @@ class StreamingServerService {
         const serviceInfo = {
             process: mcpProcess,
             config: config,
-            port: config.port,
-            url: `http://localhost:${config.port}`,
+            port: port,
+            url: `http://localhost:${port}`,
             ready: true,
             startTime: Date.now(),
         };
 
-        // Set up process event handlers
         this.setupMCPEventHandlers(serviceKey, serviceInfo);
 
         this.mcpServices.set(serviceKey, serviceInfo);
@@ -204,6 +211,14 @@ class StreamingServerService {
         return services;
     }
 
+    getMCPPortMapping() {
+        const mapping = {};
+        for (const [key, info] of this.mcpServices) {
+            mapping[key] = info.port;
+        }
+        return mapping;
+    }
+
     /**
      * Get the correct path to the streaming server script or executable
      * Uses agent module in development, executable in production
@@ -264,6 +279,10 @@ class StreamingServerService {
         // Start MCP services first
         await this.startMCPServices();
 
+        // Get MCP port mapping to pass to Python server
+        const mcpPortMapping = this.getMCPPortMapping();
+        const mcpPortsJson = JSON.stringify(mcpPortMapping);
+
         if (!isPackaged) {
             const pythonExecutable = this.pythonExecutablePath;
 
@@ -278,6 +297,7 @@ class StreamingServerService {
                     PYTHONPATH: servicesDir, // Ensure services is in Python path
                     LUNA_HOST: this.serverHost,
                     LUNA_PORT: this.serverPort.toString(),
+                    LUNA_MCP_PORTS: mcpPortsJson,
                 },
             });
         } else {
@@ -297,6 +317,7 @@ class StreamingServerService {
                         ...process.env,
                         LUNA_HOST: this.serverHost,
                         LUNA_PORT: this.serverPort.toString(),
+                        LUNA_MCP_PORTS: mcpPortsJson,
                     },
                 });
             } else {

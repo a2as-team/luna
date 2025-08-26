@@ -10,46 +10,10 @@ from datetime import datetime
 # Import tools from separate modules
 from .memory_tools import memory_tools
 from .reminder_tools import reminder_tools
-from .workspaces import workspace_tools
-from .browser_use import browser_tools 
-
-def set_websocket_connection(websocket):
-    """Called by WebSocketServer to provide WebSocket reference to tools"""
-    # Import and set websocket for memory, reminder and workspace tools
-    from .reminder_tools import set_websocket_connection as set_reminder_websocket
-    from .workspaces import set_websocket_connection as set_workspace_websocket
-    from .memory_tools import set_websocket_connection as set_memory_websocket
-    set_memory_websocket(websocket)
-    set_reminder_websocket(websocket)
-    set_workspace_websocket(websocket)
-
-def handle_websocket_response(response_data: Dict[str, Any]):
-    """Handle incoming WebSocket response and resolve pending futures"""
-    # Forward to memory, reminder and workspace tools which handle WebSocket responses
-    from .reminder_tools import handle_websocket_response as handle_reminder_response
-    from .workspaces import handle_websocket_response as handle_workspace_response
-    from .memory_tools import handle_websocket_response as handle_memory_response
-    handle_memory_response(response_data)
-    handle_reminder_response(response_data)
-    handle_workspace_response(response_data)
-
-async def send_websocket_command(command_type: str, action: str, data: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    """
-    Send a command to the main process via WebSocket.
-    For 'list' actions (like get_reminders), waits for response with 5 second timeout.
-    For other actions, fires and forgets.
-    
-    Args:
-        command_type: The type of command (e.g., "reminder_request", "settings_request")
-        action: The specific action to perform (e.g., "save", "list", "update", "delete")
-        data: Optional data payload for the command
-        
-    Returns:
-        dict: {"status": "success|error", "message": Optional[error_message], "data": Optional[response_data]}
-    """
-    # Forward to reminder tools which handle WebSocket communication
-    from .reminder_tools import send_websocket_command as send_reminder_command
-    return await send_reminder_command(command_type, action, data)
+from .workspace_tools import workspace_tools
+from .browser_use import browser_tools
+# Import unified WebSocket communication functions
+from ...util.websocket_communication import set_websocket_connection, handle_websocket_response, send_websocket_command
 
 def get_current_datetime() -> str:
     """

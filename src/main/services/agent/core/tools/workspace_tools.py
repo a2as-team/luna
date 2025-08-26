@@ -3,105 +3,8 @@
 Workspace management tools for Luna AI Agent
 WebSocket-based communication with Electron main process
 """
-
-import json
-import uuid
-import asyncio
 from typing import List, Dict, Any, Optional
-
-# Global WebSocket reference for communication (shared from util.py)
-_current_websocket = None
-
-# Global storage for pending responses (shared from util.py)
-_pending_responses: Dict[str, asyncio.Future] = {}
-
-def set_websocket_connection(websocket):
-    """Called by WebSocketServer to provide WebSocket reference to tools"""
-    global _current_websocket
-    _current_websocket = websocket
-
-def handle_websocket_response(response_data: Dict[str, Any]):
-    """Handle incoming WebSocket response and resolve pending futures"""
-    global _pending_responses
-    
-    request_id = response_data.get("request_id")
-    if request_id and request_id in _pending_responses:
-        future = _pending_responses.pop(request_id)
-        if not future.done():
-            future.set_result(response_data)
-
-async def send_websocket_command(command_type: str, action: str, data: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    """
-    Send a command to the main process via WebSocket.
-    For 'list' actions, waits for response with 5 second timeout.
-    For other actions, fires and forgets.
-    
-    Args:
-        command_type: The type of command (e.g., "workspace_request")
-        action: The specific action to perform (e.g., "create", "launch", "list", "delete")
-        data: Optional data payload for the command
-        
-    Returns:
-        dict: {"status": "success|error", "message": Optional[error_message], "data": Optional[response_data]}
-    """
-    global _current_websocket, _pending_responses
-    
-    if not _current_websocket:
-        return {"status": "error", "message": "No WebSocket connection available"}
-    
-    try:
-        request_id = str(uuid.uuid4())
-        message = {
-            "type": command_type,
-            "action": action,
-            "data": data or {},
-            "request_id": request_id
-        }
-        
-        # For 'list' and 'search' actions, wait for response
-        if action in ["list", "search", "stats"]:
-            # Create a future to wait for the response
-            response_future = asyncio.Future()
-            _pending_responses[request_id] = response_future
-            
-            try:
-                # Send the message
-                await _current_websocket.send_text(json.dumps(message))
-                
-                # Wait for response with 5 second timeout
-                response = await asyncio.wait_for(response_future, timeout=5.0)
-                
-                # Check if the response indicates an error
-                if response.get("status") == "error":
-                    return {
-                        "status": "error",
-                        "message": response.get("message", "Unknown error from frontend")
-                    }
-                
-                # Return the response data
-                return {
-                    "status": "success", 
-                    "data": response.get("data", {}),
-                    "message": response.get("message", "Data retrieved successfully")
-                }
-                
-            except asyncio.TimeoutError:
-                # Clean up the pending response
-                _pending_responses.pop(request_id, None)
-                return {"status": "error", "message": "Timeout waiting for response"}
-            except Exception as e:
-                # Clean up the pending response
-                _pending_responses.pop(request_id, None)
-                raise e
-        
-        else:
-            # For other actions (create, launch, delete), fire and forget
-            await _current_websocket.send_text(json.dumps(message))
-            return {"status": "success", "message": "Command sent"}
-        
-    except Exception as e:
-        print(f"Error sending WebSocket command: {e}")
-        return {"status": "error", "message": f"Failed to send command: {str(e)}"}
+from ...util.websocket_communication import send_websocket_command
 
 async def create_workspace(name: str, programs: Optional[List[str]] = None, description: Optional[str] = None, links: Optional[List[str]] = None) -> Dict[str, Any]:
     """
@@ -251,4 +154,4 @@ workspace_tools = [
     delete_workspace,
     clear_all_workspaces,
     get_workspace_stats
-]    
+]
