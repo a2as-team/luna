@@ -1,5 +1,6 @@
-import { BrowserWindow, screen, app, ipcMain } from "electron";
-import { getAsset, logger } from "../utils";
+const { BrowserWindow, screen, app, ipcMain } = require("electron");
+const { getAsset } = require("../utils");
+const dragAddon = require("electron-click-drag-plugin");
 
 let orbWindow = null;
 
@@ -82,7 +83,7 @@ ipcMain.handle("get-window-bounds", () => {
     return { x: 0, y: 0, width: 400, height: 400 };
 });
 
-export default {
+module.exports = {
     createOrbWindow,
     getOrbWindow,
 };
