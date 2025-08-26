@@ -14,7 +14,7 @@ class WorkspaceService {
     constructor() {
         this.store = new Store({
             name: "luna-workspaces",
-            clearInvalidConfig: false,
+            clearInvalidConfig: true,
         });
 
         this.programIndex = new Map();

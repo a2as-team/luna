@@ -39,7 +39,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Authentication handling for browser automation
 class AuthenticationHandler:
     def __init__(self):
         self.auth_queue = asyncio.Queue()
@@ -80,15 +79,11 @@ def create_browser_controller():
             reason: Description of why authentication is needed
             page: Current page information
         """
-        print("Requesting user authentication for login page...")
-        # Get current page information from browser session
         current_url = page.url
         page_title = await page.title()
         
-        # Take screenshot for context using browser session
         screenshot = await browser_session.take_screenshot()
         
-        # Create authentication request data
         auth_request = {
             "type": "authentication_required", 
             "url": current_url,
@@ -98,7 +93,6 @@ def create_browser_controller():
             "message": f"Please complete login at {page_title} ({current_url}) to continue automation"
         }
         
-        # Signal authentication is needed and store request for yielding
         auth_handler.auth_pending = True
         auth_handler.current_auth_request = auth_request
         
@@ -205,7 +199,6 @@ async def monitor_authentication_completion(url: str) -> AsyncGenerator[str, Non
                     
                     # Require 2 consecutive "AUTHENTICATED" responses for confidence
                     if consecutive_authenticated_count >= 2:
-                        print("Authentication monitoring complete, user has completed login.")
                         await auth_handler.complete_authentication()
                         yield "User has completed authentication. Thank them while the browser agent continues the original task."
                         return
@@ -219,8 +212,6 @@ async def monitor_authentication_completion(url: str) -> AsyncGenerator[str, Non
                 print(e)
                 yield f"Error during authentication monitoring: {str(e)}"
                 await asyncio.sleep(5)  # Continue monitoring even if one check fails
-        
-        yield "Authentication monitoring stopped - no longer active"
         
     except Exception as e:
         print(e)
