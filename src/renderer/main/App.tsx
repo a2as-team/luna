@@ -3,12 +3,44 @@ import SettingsPage from "./pages/SettingsPage";
 import Configuration from "./pages/Configuration";
 import RemindersPage from "./pages/RemindersPage";
 import "./styles/globals.css";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import gsap from "gsap";
 import Lottie from "lottie-react";
 import animationData from "../orb/public/animations/redsquare.json";
+import { Card } from "./components/main/Card";
+import WidgetGrid, { WidgetGridRef } from "./components/main/WidgetGrid";
+import { Button } from "./components/main/Button";
+
 
 function App() {
+    
     const [page, setPage] = useState("");
+    const [currentTime, setCurrentTime] = useState(new Date());
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [isLoaded, setIsLoaded] = useState(false);
+    const [editMode, setEditMode] = useState(false);
+    const widgetGridRef = useRef<WidgetGridRef>(null);
+
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setCurrentTime(new Date());
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, []);
+
+    useEffect(() => {
+        // Trigger the blur-in effect after component mounts
+        const loadTimer = setTimeout(() => {
+            setIsLoaded(true);
+        }, 100); // Small delay to ensure smooth transition
+
+        return () => clearTimeout(loadTimer);
+    }, []);
+
+    const toggleMenu = () => {
+        setMenuOpen(!menuOpen);
+    };
 
     const toSettingsPage = () => {
         setPage("settings");
@@ -41,23 +73,187 @@ function App() {
         default:
             // Home page
             pageComponent = (
-                <div className="App">
-                    <h1 className="">Luna AI</h1>
-                    <p>Configure your AI assistant</p>
+                <div className="relative min-h-screen w-full bg-black overflow-x-hidden">
+                    <img src={require("./public/forest.jpg")} alt="Background" className="absolute inset-0 object-cover w-full h-full z-0 opacity-80" />
+                    <div className="absolute top-[-30rem] left-1/2 transform -translate-x-1/2 w-[90rem] h-[45rem] border-[0.05px] border-[rgba(255,255,255,0.2)] rounded-b-full z-5 backdrop-blur-[2px]"></div>
+                    <div className="relative z-10 tracking-tighter">
+                        {/* Overlay for menu */}
+                        {menuOpen && (
+                            <div className="fixed inset-0 transition-opacity duration-300 z-20" 
+                                onClick={toggleMenu}
+                            />
+                        )}
+                        
+                        {/* Collapsible sidebar menu */}
+                        <div className={`fixed top-0 left-0 h-full w-80 bg-black/10 backdrop-blur-lg border-[0.05px] border-[rgba(255,255,255,0.2)] z-30 transform transition-transform duration-300 ease-in-out ${
+                            menuOpen ? 'translate-x-0' : '-translate-x-full'
+                        }`}>
+                            <div className="px-6 py-2">
+                                <div onClick={toggleMenu} className="flex justify-between items-center mb-8 pt-6">
+                                    <h2 className="text-xl font-semibold text-white">Widget Menu</h2>
+                                    <button 
+                                        className="text-white hover:text-gray-300 transition-colors"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                                
+                                <nav className="space-y-4">
+                                    {editMode && (
+                                        <div className="flex flex-col gap-4">
+                                            <Button
+                                                label="Greeting"
+                                                onClick={() => widgetGridRef.current?.addWidget("text")}
+                                            />
+                                            <Button
+                                                label="Time"
+                                                onClick={() => widgetGridRef.current?.addWidget("time")}
+                                            />
+                                            <Button
+                                                label="Reminder"
+                                                onClick={() => widgetGridRef.current?.addWidget("reminder")}
+                                            />
+                                            <Button
+                                                label="Weather"
+                                                onClick={() => widgetGridRef.current?.addWidget("weather")}
+                                            />
+                                        </div>
+                                    )}
+                                </nav>
+                            </div>
+                        </div>
 
-                    <button onClick={toSettingsPage}>Settings</button>
-                    <p> </p>
-                    <button onClick={toConfiguration}>Configuration</button>
-                    <Lottie 
-                        animationData={animationData} 
-                        loop={true} />;
-                    <p> </p>
-                    <button onClick={toRemindersPage}>Reminders</button>
+                        {/* Collapsible navbar - slides down on hover */}
+                        <div className="group fixed top-0 left-0 right-0 z-20">
+                            {/* Hover trigger area */}
+                            <div className="h-12 w-full"></div>
+                            
+                            {/* Actual navbar that slides down */}
+                            <nav className="absolute top-0 left-0 right-0 flex flex-row text-white items-center py-3 px-4 backdrop-blur-sm transform -translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out">
+                                <div className="justify-start w-full flex items-center gap-2">
+                                    <button 
+                                        onClick={() => { setEditMode(!editMode) }}
+                                        className={`transition-colors p-1 ${editMode ? 'text-blue-400 hover:text-blue-300' : 'text-white hover:text-gray-300'}`}
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.animation = 'wobble 0.3s ease-in-out';
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.animation = '';
+                                        }}
+                                    >
+                                        <svg 
+                                            width="18" 
+                                            height="18" 
+                                            viewBox="0 0 24 24" 
+                                            fill="none" 
+                                            stroke="currentColor" 
+                                            strokeWidth="1.5" 
+                                            strokeLinecap="round" 
+                                            strokeLinejoin="round"
+                                        >
+                                            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                            <path d="m15 5 4 4"/>
+                                        </svg>
+                                    </button>
+                                    <button 
+                                        onClick={() => { toggleMenu(); }}
+                                        className="transition-colors mx-2 text-white"
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.animation = 'wobble 0.3s ease-in-out';
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.animation = '';
+                                        }}
+                                    >
+                                        {editMode ? (
+                                            <svg 
+                                                width="18" 
+                                                height="18" 
+                                                viewBox="0 0 24 24" 
+                                                fill="none" 
+                                                stroke="currentColor" 
+                                                strokeWidth="1.5" 
+                                                strokeLinecap="round" 
+                                                strokeLinejoin="round"
+                                            >
+                                                <path d="M12 5v14"/>
+                                                <path d="M5 12h14"/>
+                                            </svg>
+                                        ) : ' '}
+                                    </button>
+                                </div>
+                                <div className="flex flex-row items-center justify-end gap-4">
+                                    <button 
+                                        onClick={toRemindersPage}
+                                        className="transition-colors p-1 hover:text-gray-300"
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.animation = 'wobble 0.3s ease-in-out';
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.animation = '';
+                                        }}
+                                    >
+                                        <svg 
+                                            width="18" 
+                                            height="18" 
+                                            viewBox="0 0 24 24" 
+                                            fill="none" 
+                                            stroke="currentColor" 
+                                            strokeWidth="1.5" 
+                                            strokeLinecap="round" 
+                                            strokeLinejoin="round"
+                                        >
+                                            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                                            <path d="m13.73 21a2 2 0 0 1-3.46 0"/>
+                                        </svg>
+                                    </button>
+                                    <button 
+                                        onClick={toConfiguration}
+                                        className="transition-all duration-300 ease-in-out hover:rotate-90 p-1"
+                                    >
+                                        <svg 
+                                            width="18" 
+                                            height="18" 
+                                            viewBox="0 0 24 24" 
+                                            fill="none" 
+                                            stroke="currentColor" 
+                                            strokeWidth="1.5" 
+                                            strokeLinecap="round" 
+                                            strokeLinejoin="round"
+                                        >
+                                            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                                            <circle cx="12" cy="12" r="3"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </nav>
+                        </div>
+
+                        <div className="flex flex-col items-center justify-center h-full p-12 pt-16">{/* Added pt-16 to account for hover area */}
+                            {/* Widget Grid placed in the center content area */}
+                            <div className="w-full flex justify-center mb-8">
+                                <WidgetGrid ref={widgetGridRef} editMode={editMode} setEditMode={setEditMode} />    
+                            </div>
+                            {/* 
+                            <div className="flex flex-row gap-6">
+                                <Card header="Reminder" description="Lorem ipsum dolor sit amet, consectetur adipiscing elit, 
+                                    sed do eiusmod tempor incididunt ut labore et dolore magna." onClick={toRemindersPage} />
+                                <Card header="Reminder" description="Lorem ipsum dolor sit amet, consectetur adipiscing elit, 
+                                    sed do eiusmod tempor incididunt ut labore et dolore magna." onClick={toRemindersPage} />
+                            </div>*/}
+                        </div>
+                    </div>
                 </div>
             );
     }
 
-    return pageComponent;
+    return (
+        <div className={`transition-all duration-1000 ease-out ${
+            isLoaded ? 'blur-0 opacity-100' : 'blur-md opacity-0'
+        }`}>
+            {pageComponent}
+        </div>
+    );
 }
 
 export default App;

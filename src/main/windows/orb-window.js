@@ -1,5 +1,5 @@
-const { BrowserWindow, screen, app, ipcMain } = require("electron");
-const { getAsset, logger } = require("../utils");
+import { BrowserWindow, screen, app, ipcMain } from "electron";
+import { getAsset, logger } from "../utils";
 
 let orbWindow = null;
 let recentlyDragged = false;
@@ -15,7 +15,7 @@ async function createOrbWindow() {
         const { width } = screen.getPrimaryDisplay().workAreaSize;
 
         orbWindow = new BrowserWindow({
-            width: 300, // Larger size to accommodate orb and arc menu
+            width: 300,
             height: 300,
             x: width - 420,
             y: 100,
@@ -166,7 +166,7 @@ ipcMain.handle("get-window-bounds", () => {
     return { x: 0, y: 0, width: 400, height: 400 };
 });
 
-module.exports = {
+export default {
     createOrbWindow,
     getOrbWindow,
     setOrbWindow,

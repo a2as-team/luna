@@ -11,8 +11,9 @@ let mainWindow = null;
 function createMainWindow() {
     return new Promise((resolve, reject) => {
         mainWindow = new BrowserWindow({
-            width: 800,
-            height: 600,
+            width: 1000,
+            height: 750,
+            backgroundColor: "#000000",
             webPreferences: {
                 preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
                 contextIsolation: true,

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 
 interface ButtonProps {
     label: string;
-    onClick: () => void;
+    onClick?: () => void;
     disabled?: boolean;
     loading?: boolean;
     variant?: "primary" | "secondary";
@@ -11,10 +11,10 @@ interface ButtonProps {
 const Button: React.FC<ButtonProps> = ({label, onClick, disabled, loading, variant}) => {
 
     return (
-        <div className={disabled? "bg-gray-500 text-white p-2 rounded cursor-not-allowed" : "bg-blue-500 text-white p-2 rounded cursor-pointer"}>
-            <button onClick={onClick}>
-
-            </button>
+        <div className={"flex flex-col p-4 rounded-[12px] text-white bg-[rgb(252,252,252,0.04)] border border-[rgb(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer"}
+            onClick={onClick}
+        >
+            {label}
         </div>
     )
 }

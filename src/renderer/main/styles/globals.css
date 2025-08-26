@@ -22,3 +22,23 @@
 body {
   font-family: 'Plus Jakarta Sans', sans-serif;
 }
+
+/* React Grid Layout Customization */
+.react-grid-placeholder {
+  background: rgba(0,0,0,0.3) !important; 
+  border-radius: 8px !important;
+}
+
+.react-grid-item.react-draggable-dragging {
+  transition: none !important;
+  z-index: 3 !important;
+  opacity: 0.8 !important;
+}
+
+@keyframes wobble {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(5deg); }
+  75% { transform: rotate(-5deg); }
+  100% { transform: rotate(0deg); }
+}
+

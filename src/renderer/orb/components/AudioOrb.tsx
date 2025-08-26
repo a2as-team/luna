@@ -29,6 +29,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
     const darkCyan = '#00d0d0';
     const clickMagenta = '#a000a0';
     const clickCyan = '#00a0a0';
+    const borderGlow = '#ffffff';
 
     const [open, setOpen] = useState(false);
     const orbRef = useRef<HTMLDivElement | null>(null);
@@ -85,17 +86,17 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
             target,
             {   scale: 1 ,
                 boxShadow: `
-                    inset 0 0 15px white, 
+                    inset 0 0 15px ${borderGlow}, 
                     inset 20px 0 30px ${primaryMagenta},
                     inset -10px 0 40px ${primaryCyan}
                 `
             },
             {
                 boxShadow: `
-                    inset 0 0 15px white, 
+                    inset 0 0 15px ${borderGlow}, 
                     inset 20px 0 30px ${clickMagenta},
                     inset -10px 0 40px ${clickCyan},
-                    0 0 0 white
+                    0 0 0 ${borderGlow}
                 `,
             scale: 0.9,
             duration: 0.15,
@@ -128,7 +129,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
             {
             duration: 0.2,
             boxShadow: `
-                inset 0 0 15px white, 
+                inset 0 0 15px ${borderGlow}, 
                 inset -10px 10px 30px ${primaryMagenta},
                 inset 20px -10px 40px ${primaryCyan},
                 -7px 0px 7px #00ffff33
@@ -146,7 +147,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
             {
             duration: 0.2,
             boxShadow: `
-                inset 0 0 15px white, 
+                inset 0 0 15px ${borderGlow}, 
                 inset 20px 0px 30px ${primaryMagenta},
                 inset -10px 0px 40px ${primaryCyan},
                 0px 0px 0px #00ffff33
@@ -162,7 +163,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
             orbRef.current,
             {
             boxShadow: `
-                inset 0 0 15px white, 
+                inset 0 0 15px ${borderGlow}, 
                 inset 20px 0 30px ${primaryMagenta},
                 inset -10px 0 40px ${primaryCyan},
                 -10px 0 25px ${darkMagenta},
@@ -171,7 +172,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
             },
             {
             boxShadow: `
-                inset 0 0 25px white, 
+                inset 0 0 25px ${borderGlow}, 
                 inset 40px 0 60px ${primaryMagenta},
                 inset -20px 0 80px ${primaryCyan},
                 -20px 0 50px ${darkMagenta},
@@ -241,7 +242,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                     {
                         scale: 1,
                         boxShadow: `
-                            inset 0px 0px 15px white, 
+                            inset 0px 0px 15px ${borderGlow}, 
 
                             inset 20px 0px 30px ${primaryMagenta},
                             inset -10px 0px 40px ${primaryCyan},
@@ -253,7 +254,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                     {
                         scale: 1.05,
                         boxShadow: `
-                            inset 0px 0px 15px white, 
+                            inset 0px 0px 15px ${borderGlow}, 
 
                             inset 0px -20px 30px ${primaryMagenta},
                             inset 0px 10px 40px ${primaryCyan},
@@ -269,7 +270,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                     {
                         scale: 1.1,
                         boxShadow: `
-                            inset 0px 0px 15px white, 
+                            inset 0px 0px 15px ${borderGlow}, 
 
                             inset -20px 0px 30px ${primaryMagenta},
                             inset 10px 0px 40px ${primaryCyan},
@@ -285,7 +286,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                     {
                         scale: 1.05,
                         boxShadow: `
-                            inset 0px 0px 15px white, 
+                            inset 0px 0px 15px ${borderGlow}, 
 
                             inset 0px 20px 30px ${primaryMagenta},
                             inset 0px -10px 40px ${primaryCyan},
@@ -301,7 +302,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                     {
                         scale: 1,
                         boxShadow: `
-                            inset 0px 0px 15px white, 
+                            inset 0px 0px 15px ${borderGlow}, 
 
                             inset 20px 0px 30px ${primaryMagenta},
                             inset -10px 0px 40px ${primaryCyan},
@@ -317,7 +318,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                 .fromTo(orbRef.current, 
                     { scale: 1,
                         boxShadow: `
-                            inset 0px 0px 15px white, 
+                            inset 0px 0px 15px ${borderGlow}, 
 
                             inset 20px 0px 30px ${primaryMagenta},
                             inset -10px 0px 40px ${primaryCyan},
@@ -331,7 +332,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                         duration: 1.5,
                         ease: "power2.inOut",
                         boxShadow: `
-                            inset 0px 0px 15px white, 
+                            inset 0px 0px 15px ${borderGlow}, 
 
                             inset -20px 0px 30px ${primaryMagenta},
                             inset 10px 0px 40px ${primaryCyan},
@@ -374,7 +375,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
             boxShadow: isSpeaking? 
                 //SPEAKING PART
                 `
-                inset 0px 0px 15px white, 
+                inset 0px 0px 15px ${borderGlow}, 
                 inset 20px 0px 30px ${primaryMagenta},
                 inset -10px 0px 40px ${primaryCyan},
                 -10px 0px 25px ${darkMagenta},
@@ -383,7 +384,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                 `
                 : // NOT SPEAKING PART syntax: coord x / coord y / radius
 
-                `inset 0px 0px 15px white, 
+                `inset 0px 0px 15px ${borderGlow}, 
                 inset 20px 0px 30px ${primaryMagenta},
                 inset -10px 0px 40px ${primaryCyan},
                 -10px 0px 25px ${darkMagenta},
@@ -394,7 +395,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
         >
             
         {/* Orb Center */}
-        <span className="text-white font-bold select-none"></span>
+        <span className="text-${borderGlow} font-bold select-none"></span>
 
         {/* Hidden Buttons */}
         {["SS", "mute", "stop"].map((label, i) => (
@@ -423,11 +424,11 @@ const AudioOrb: React.FC<AudioOrbProps> = ({ color, isSpeaking = false, isMuted 
                     animateButtonHoverLeave(e.currentTarget);
                 }}
 
-                className="absolute w-12 h-12 rounded-full text-white opacity-0 shadow-md hover:scale-110"
+                className="absolute w-12 h-12 rounded-full text-${borderGlow} opacity-0 shadow-md hover:scale-110"
                 style={{
                     background: "rgba(255, 255, 255, 0.1)",
                     boxShadow: 
-                        `inset 0 0 15px white, 
+                        `inset 0 0 15px ${borderGlow}, 
                         inset 20px 0 30px ${primaryMagenta},
                         inset -10px 0 40px ${primaryCyan}
                         `,

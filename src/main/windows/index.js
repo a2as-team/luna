@@ -1,5 +1,5 @@
 const { getMainWindow, createMainWindow } = require("./main-window");
-const { getOrbWindow, setOrbWindow, createOrbWindow } = require("./orb-window");
+const { getOrbWindow, setOrbWindow, createOrbWindow } = require("./orb-window").default;
 
 /**
  * @description Creates all application windows in parallel.
