@@ -10,11 +10,11 @@ const Switch: React.FC<SwitchProps> = ({ checked, onChange }) => {
     <button
         onClick={() => onChange?.(!checked)}
         className={`w-[50px] h-[30px] rounded-full p-[5px] flex items-center transition-colors duration-300 ${
-            checked ? "bg-[rgb(90,62,161)]" : "bg-[rgb(47,38,81)]"
+            checked ? "bg-[rgb(126,98,208)]" : "bg-[rgb(127,123,135)]"
         }`}
     >
     <div
-        className={`w-5 h-5 rounded-full bg-gradient-to-b from-[rgb(124,100,196)] to-[rgb(209,191,253)] shadow-md transform transition-transform duration-300 ${
+        className={`w-5 h-5 rounded-full bg-gradient-to-b from-[rgb(182,171,217)] to-[rgb(217,210,233)] transform transition-transform duration-300 ${
         checked ? "translate-x-5" : "translate-x-0"
         }`}
     />

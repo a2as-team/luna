@@ -3,6 +3,7 @@ module.exports = {
         "./src/renderer/**/*.{js,jsx,ts,tsx}",
         "./src/**/*.{js,jsx,ts,tsx}",
     ],
+    darkMode: 'class', // Enable class-based dark mode
     theme: {
         extend: {
             fontFamily: {
