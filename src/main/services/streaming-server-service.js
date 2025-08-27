@@ -411,19 +411,16 @@ class StreamingServerService {
             this.serverProcess.stdout.on("data", (data) => {
                 const output = data.toString().trim();
                 if (output) {
-                    // All stdout is now intentional info messages from log_info()
-                    logger.info("StreamingServer", `[PYTHON] ${output}`);
+                    logger.info("StreamingServer", `${output}`);
                 }
             });
         }
 
-        // Handle stderr (our explicit log_error calls)
         if (this.serverProcess.stderr) {
             this.serverProcess.stderr.on("data", (data) => {
                 const output = data.toString().trim();
                 if (output) {
-                    // All stderr is now intentional error messages from log_error()
-                    logger.error("StreamingServer", `[PYTHON ERROR] ${output}`);
+                    logger.error("StreamingServer", `${output}`);
                 }
             });
         }

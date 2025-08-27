@@ -4,6 +4,7 @@ Reminder management tools for Luna AI Agent
 """
 from typing import Dict, Any, Optional
 from datetime import datetime
+
 from ...util.websocket_communication import send_websocket_command
 
 async def save_reminder(title: str, description: str, trigger_time: str, repeat_pattern: Optional[str]) -> Dict[str, Any]:
@@ -62,7 +63,6 @@ async def save_reminder(title: str, description: str, trigger_time: str, repeat_
         return result
             
     except Exception as e:
-        print(f"Error in save_reminder: {e}")
         return {"status": "error", "message": f"Failed to save reminder: {str(e)}"}
 
 
@@ -105,7 +105,6 @@ async def get_reminders() -> Dict[str, Any]:
             return result
             
     except Exception as e:
-        print(f"Error in get_reminders: {e}")
         return {"status": "error", "message": f"Failed to get reminders: {str(e)}"}
 
 
@@ -164,7 +163,6 @@ async def update_reminder(reminder_id: str, updates: Dict[str, Any], original_re
         return result
             
     except Exception as e:
-        print(f"Error in update_reminder: {e}")
         return {"status": "error", "message": f"Failed to update reminder: {str(e)}"}
 
 
@@ -197,7 +195,6 @@ async def delete_reminder(reminder_id: str) -> Dict[str, Any]:
         return result
             
     except Exception as e:
-        print(f"Error in delete_reminder: {e}")
         return {"status": "error", "message": f"Failed to delete reminder: {str(e)}"}
 
 

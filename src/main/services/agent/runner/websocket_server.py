@@ -13,7 +13,6 @@ from google.genai.types import Blob
 from google.adk.agents import LiveRequestQueue
 from ..util.websocket_communication import set_websocket_connection, handle_websocket_response
 
-# Global MCP port mapping loaded from environment variable
 _mcp_port_mapping = None
 
 def get_mcp_port_mapping():
@@ -28,9 +27,7 @@ def _load_mcp_port_mapping():
     mcp_ports_json = os.environ.get('LUNA_MCP_PORTS', '{}')
     try:
         _mcp_port_mapping = json.loads(mcp_ports_json)
-        print(f"[MCP] Loaded port mapping: {_mcp_port_mapping}")
     except json.JSONDecodeError as e:
-        print(f"[MCP] Error parsing MCP ports from environment: {e}")
         _mcp_port_mapping = {}
 
 # Load MCP port mapping when module is imported

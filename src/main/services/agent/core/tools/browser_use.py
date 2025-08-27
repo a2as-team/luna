@@ -1,44 +1,25 @@
+#!/usr/bin/env python3
+"""
+Browser automation tools for Luna AI Agent
+WebSocket-based communication with Electron main process
+Follows Luna AI logging architecture - no direct print/logging statements
+"""
 import os
 import asyncio
 import json
 import base64
+import tempfile
 from typing import AsyncGenerator, Optional
 
-# Configure browser-use for verbose debugging with agent reasoning
-os.environ['BROWSER_USE_LOGGING_LEVEL'] = 'debug'     # Show all debug output including thinking
-os.environ['BROWSER_USE_SETUP_LOGGING'] = 'false'     # Prevent auto logging setup
-
 from browser_use.llm import ChatGoogle
-from browser_use import Agent, Controller, ActionResult, BrowserSession
+from browser_use import Agent, BrowserProfile, Controller, ActionResult, BrowserSession
 from browser_use.browser.types import Page
 from google.genai import Client
 from google.genai import types as genai_types
 
-# Configure browser-use logging manually to show agent reasoning and debug info
-import logging
-browser_use_logger = logging.getLogger('browser_use')
-browser_use_logger.setLevel(logging.DEBUG)  # Show all debug output including agent thinking
-browser_use_logger.propagate = True  # Let it propagate to ADK's logging system
-
-# Also configure the specific agent logger for detailed reasoning
-agent_logger = logging.getLogger('browser_use.agent')
-agent_logger.setLevel(logging.DEBUG)
-agent_logger.propagate = True
-
-# Configure the specific service logger where log_response is called
-service_logger = logging.getLogger('browser_use.agent.service')
-service_logger.setLevel(logging.DEBUG)
-service_logger.propagate = True
-
-# Ensure Python's root logger can handle DEBUG level for browser-use output
-root_logger = logging.getLogger()
-if root_logger.level > logging.DEBUG:
-    root_logger.setLevel(logging.DEBUG)
-
 from dotenv import load_dotenv
 
 load_dotenv()
-
 class AuthenticationHandler:
     def __init__(self):
         self.auth_queue = asyncio.Queue()
@@ -125,9 +106,6 @@ async def monitor_authentication_completion(url: str) -> AsyncGenerator[str, Non
         url: The URL where authentication is taking place
         expected_indicators: Description of what indicates successful authentication
     """
-    print(f"Starting authentication monitoring for {url}")
-    
-    # Initialize Gemini client for screen analysis
     client = Client(vertexai=False)
     
     prompt_text = f"""
@@ -152,9 +130,6 @@ async def monitor_authentication_completion(url: str) -> AsyncGenerator[str, Non
     try:
         while auth_handler.monitoring_active and auth_handler.auth_pending:
             try:
-
-                print("Monitoring for authentication completion...")
-                
                 screenshot = await auth_handler.browser_session.take_screenshot()
                 
                 screenshot_bytes = base64.b64decode(screenshot)
@@ -195,30 +170,27 @@ async def monitor_authentication_completion(url: str) -> AsyncGenerator[str, Non
                 await asyncio.sleep(5)
                 
             except Exception as e:
-                print(e)
                 yield f"Error during authentication monitoring: {str(e)}"
                 await asyncio.sleep(5)  # Continue monitoring even if one check fails
         
     except Exception as e:
-        print(e)
         yield f"Authentication monitoring failed: {str(e)}"
         auth_handler.stop_monitoring()
 
-async def start_browser_task(task: str) -> AsyncGenerator[str, None]:
+async def start_browser_task(task: str, flash: bool) -> AsyncGenerator[str, None]:
     """
     Start a browser task with authentication support and keep browser alive.
 
     Args:
         task: The task identifier for the browser automation.
+        flash: Flash mode for the browser use agent. Should only be False if task is very complex, keep as True otherwise.
     """
-    # Create controller with authentication capabilities
     controller = create_browser_controller()
-    
-    # Create browser session with keep_alive=True to prevent auto-closing
+
     browser_session = BrowserSession(
-        keep_alive=True,     # Keep browser open after task completion
-        headless=False,      # Show browser for user interaction
-        highlight_elements=False  # Disable visual element highlighting boxes
+        keep_alive=True,
+        headless=False,
+        highlight_elements=False,
     )
     
     llm = ChatGoogle(model='gemini-2.5-flash')
@@ -227,23 +199,17 @@ async def start_browser_task(task: str) -> AsyncGenerator[str, None]:
         llm=llm,
         controller=controller,
         browser_session=browser_session,
-        use_thinking=True,  # Enable agent reasoning output
-        use_vision=True,    # Enable vision for better context
-        max_actions_per_step=1,  # Process one action at a time for clarity
+        use_thinking=not flash,  # Enable agent reasoning output
+        use_vision=not flash,    # Enable vision for better context
+        max_actions_per_step=10,  # Process one action at a time for clarity
+        use_flash=flash
     )
 
     try:
-        # Provide browser session to auth handler for monitoring
         auth_handler.browser_session = agent.browser_session
         
-        # Add debug logging to confirm reasoning output is enabled
-        print(f"Browser-Use Agent configured with thinking={agent.settings.use_thinking}, vision={agent.settings.use_vision}")
-        print(f"Browser-Use logger level: {browser_use_logger.level} (DEBUG={logging.DEBUG})")
-        
-        # Start the browser agent in the background
         browser_task = asyncio.create_task(agent.run())
         
-        # Monitor for authentication requests and browser completion
         while not browser_task.done():
             if auth_handler.auth_pending and auth_handler.current_auth_request:
                 auth_request = auth_handler.current_auth_request
@@ -260,10 +226,10 @@ async def start_browser_task(task: str) -> AsyncGenerator[str, None]:
         
         await browser_task
         yield "Browser task completed successfully."
-        
+
     except Exception as e:
-        print(e)
         yield f"Browser automation failed: {str(e)}"
+        
         try:
             await agent.browser_session.close()
         except:

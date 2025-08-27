@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import OverlayContainer from "./OverlayContainer";
-import { TextOverlayService } from "../services/TextOverlayService";
+import StreamingService from "../services/StreamingService";
 
 interface OverlayAppProps {}
 
@@ -11,7 +11,7 @@ const OverlayApp: React.FC<OverlayAppProps> = () => {
         x: 0,
         y: 0,
     });
-    const [overlayService] = useState(() => new TextOverlayService());
+    const [overlayService] = useState(() => new StreamingService());
 
     useEffect(() => {
         const handleShowOverlay = (data: {

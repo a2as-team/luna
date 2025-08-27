@@ -1,12 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
-import {
-    TextOverlayService,
-    StreamResponse,
-} from "../services/TextOverlayService";
+import StreamingService, { StreamResponse } from "../services/StreamingService";
 
 interface OverlayContainerProps {
     selectedText: string;
-    overlayService: TextOverlayService;
+    overlayService: StreamingService;
     onClose: () => void;
 }
 

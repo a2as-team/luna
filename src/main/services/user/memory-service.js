@@ -529,10 +529,6 @@ class MemoryService {
                 return;
             }
 
-            console.log(
-                `[ANALYZING] Tool: ${lastTool} | Total executions: ${totalExecutions.length} | Time: ${new Date().toISOString()}`
-            );
-
             // Perform Gemini-based pattern analysis
             await this.performGeminiAnalysis(totalExecutions);
         } catch (error) {
@@ -577,8 +573,6 @@ class MemoryService {
             };
 
             const prompt = this.createAnalysisPrompt(analysisData);
-
-            console.log("[MEMORY] Calling Gemini for pattern analysis...");
 
             const response = await geminiClient.models.generateContent({
                 model: "gemini-2.5-flash",

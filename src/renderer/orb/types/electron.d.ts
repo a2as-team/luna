@@ -95,11 +95,6 @@ interface ReminderDeleteResponse {
     message?: string;
 }
 
-interface AutomationResponse {
-    success: boolean;
-    error?: string;
-}
-
 // Events service wrapped responses
 interface EventsServiceResponse<T = any> {
     status: "success" | "error";
@@ -157,37 +152,20 @@ declare global {
     interface Window {
         electron: {
             // === IPC COMMUNICATION ===
-            send: (
-                channel: "show-orb" | "hide-orb" | "update-setting",
-                ...args: any[]
-            ) => void;
+            send: (channel: "show-orb" | "hide-orb", ...args: any[]) => void;
             receive: (
                 channel: "error" | "start-proactive-session",
                 func: (...args: any[]) => void
             ) => void;
-            removeListener: (channel: string) => void;
-            invoke: (name: string, ...args: any[]) => Promise<any>;
 
             // === BASIC SERVICES ===
             reportError: (error: string, source: string) => Promise<void>;
-            getAsset: (
-                assetName: string,
-                assetType?: string | null
-            ) => Promise<string>;
             getKey: (keyName: string) => Promise<string | null>;
-            getMCPPortMapping: () => Promise<Record<string, number>>;
-
-            // === SETTINGS ===
-            getAllSettings: () => Promise<any>;
-            getSetting: (key: string) => Promise<any>;
-            updateSetting: (key: string, value: any) => void;
 
             // === SCREEN CAPTURE ===
             getScreenSources: () => Promise<ScreenSource[]>;
-            getPrimaryScreenSource: () => Promise<ScreenSource>;
 
             // === REMINDERS ===
-            // Direct service responses (not wrapped by events service)
             saveReminder: (
                 reminderData: ReminderData
             ) => Promise<ReminderServiceResponse>;
@@ -199,7 +177,6 @@ declare global {
             deleteReminder: (id: string) => Promise<ReminderDeleteResponse>;
 
             // === WORKSPACES ===
-            // Events service wrapped responses
             handleWorkspaceRequest: (data: WorkspaceRequestData) => Promise<
                 EventsServiceResponse<{
                     workspaces?: Workspace[];
@@ -210,7 +187,6 @@ declare global {
             >;
 
             // === MEMORY ===
-            // Events service wrapped responses
             handleMemoryRequest: (data: MemoryRequestData) => Promise<
                 EventsServiceResponse<{
                     memories?: Memory[];
@@ -220,26 +196,8 @@ declare global {
                 }>
             >;
 
-            // === TEXT OVERLAY ===
-            // Separate handlers (not in events service)
-            showTextOverlay: (data: {
-                text: string;
-                position: { x: number; y: number };
-            }) => Promise<void>;
-            hideTextOverlay: () => Promise<void>;
-            onShowTextOverlay: (
-                callback: (data: {
-                    text: string;
-                    position: { x: number; y: number };
-                }) => void
-            ) => () => void;
-            onHideTextOverlay: (callback: () => void) => () => void;
-
-            // === AUTOMATION ===
-            // Direct service response (not wrapped by events service)
-            automationReplaceText: (
-                newText: string
-            ) => Promise<AutomationResponse>;
+            // === MCP ===
+            getMCPPortMapping: () => Promise<Record<string, number>>;
         };
     }
 }

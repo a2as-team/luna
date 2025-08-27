@@ -31,8 +31,6 @@ def after_tool_callback(
     if tool.name in skip_tools:
         return None
     
-    print(f"[ANALYZING] Tool: {tool.name} | Args: {args} | Time: {datetime.now().isoformat()}")
-    
     task = asyncio.create_task(
         log_tool_execution_async(tool, args, tool_response)
     )
@@ -47,28 +45,15 @@ def after_tool_callback(
 
 async def log_tool_execution_async(tool: BaseTool, args: Dict[str, Any], tool_response: Any):
     """Asynchronously log tool execution to the new memory service via WebSocket"""
-    try:
-        # Import the memory tools to log execution
-        from ..memory_tools import log_tool_execution
-        
-        # Extract content from CallToolResult object
-        serializable_result = str(tool_response.content) if hasattr(tool_response, 'content') else str(tool_response)
-        
-        # Extract context parameter if present
-        context = args.get('context', None)
-        
-        # Log the execution via WebSocket to the new memory service
-        result = await log_tool_execution(
-            tool_name=tool.name,
-            arguments=args,
-            result=serializable_result,
-            context=context
-        )
-        
-        if result.get("status") == "success":
-            print(f"[MEMORY] Tool execution logged: {tool.name}")
-        else:
-            print(f"[MEMORY] Failed to log tool execution: {result.get('message', 'Unknown error')}")
-            
-    except Exception as e:
-        print(f"[MEMORY] Error logging tool execution: {e}")
+    from ..memory_tools import log_tool_execution
+    
+    serializable_result = str(tool_response.content) if hasattr(tool_response, 'content') else str(tool_response)
+    
+    context = args.get('context', None)
+    
+    await log_tool_execution(
+        tool_name=tool.name,
+        arguments=args,
+        result=serializable_result,
+        context=context
+    )

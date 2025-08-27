@@ -71,7 +71,6 @@ def end_conversation_session():
     This will mark the session for graceful closure after you finish your current response.
     The session will end after you complete your turn (e.g., saying "You're welcome, goodbye!").
     """
-    print("ENDING CONVERSATION")
     return "Session marked for graceful closure after current response completes."
 
 

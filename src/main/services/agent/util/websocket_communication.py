@@ -55,8 +55,8 @@ async def send_websocket_command(command_type: str, action: str, data: Optional[
         "request_id": request_id
     }
     
-    # For 'list' and 'search' actions, wait for response
-    if action in ['list', 'search']:
+    # For 'list', 'search', and 'read' actions, wait for response
+    if action in ['list', 'search', 'read']:
         future = asyncio.Future()
         _pending_responses[request_id] = future
         
