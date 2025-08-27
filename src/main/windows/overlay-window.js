@@ -15,7 +15,7 @@ function createOverlayWindow() {
         // Create the overlay window but don't show it yet
         overlayWindow = new BrowserWindow({
             width: 320,
-            height: 280,
+            height: 155,
             frame: false,
             alwaysOnTop: true,
             skipTaskbar: true,

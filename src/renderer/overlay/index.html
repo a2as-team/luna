@@ -10,9 +10,7 @@
                 padding: 0;
                 background: transparent;
                 overflow: hidden;
-                font-family:
-                    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto",
-                    "Helvetica Neue", Arial, sans-serif;
+                font-family: "Plus Jakarta Sans", sans-serif;
                 -webkit-app-region: no-drag;
                 user-select: none;
             }
@@ -31,6 +29,21 @@
                 -moz-user-select: text;
                 -ms-user-select: text;
                 user-select: text;
+            }
+
+            /* Make html, body, and overlay-root fill entire window */
+            html, body {
+                height: 100%;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+
+            #overlay-root {
+                height: 100%;
+                width: 100%;
+                display: flex;
+                flex-direction: column;
             }
         </style>
     </head>

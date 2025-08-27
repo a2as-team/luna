@@ -275,15 +275,15 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                 <>
                     <button
                         onClick={() => handleAction("explain")}
-                        className="w-full text-left px-3 py-2 bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 rounded-lg transition-all duration-200 group"
+                        className="p-2 text-white w-full h-full rounded-[8px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-md hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out group"
                     >
                         <div className="flex items-center space-x-2">
-                            <div className="w-6 h-6 bg-blue-500 rounded-md flex items-center justify-center group-hover:scale-110 transition-transform">
-                                <span className="text-white text-xs font-bold">
+                            <div className="flex items-center w-6 h-6 bg-[rgb(252,252,252,0.04)] backdrop-blur-sm rounded-md justify-center group-hover:scale-110 transition-transform">
+                                <span className="text-xs font-bold">
                                     ?
                                 </span>
                             </div>
-                            <span className="text-blue-100 font-medium text-sm">
+                            <span className="font-medium text-sm">
                                 Explain with Luna
                             </span>
                         </div>
@@ -291,15 +291,16 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
 
                     <button
                         onClick={() => handleAction("rewrite")}
-                        className="w-full text-left px-3 py-2 bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 rounded-lg transition-all duration-200 group"
+                        className="p-2 text-white w-full h-full rounded-[8px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-md hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out group"
                     >
                         <div className="flex items-center space-x-2">
-                            <div className="w-6 h-6 bg-purple-500 rounded-md flex items-center justify-center group-hover:scale-110 transition-transform">
-                                <span className="text-white text-xs font-bold">
-                                    ✎
-                                </span>
+                            <div className="flex items-center w-6 h-6 bg-[rgb(252,252,252,0.04)] backdrop-blur-sm rounded-md justify-center group-hover:scale-110 transition-transform">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                    <path d="m15 5 4 4"/>
+                                </svg>
                             </div>
-                            <span className="text-purple-100 font-medium text-sm">
+                            <span className="font-medium text-sm">
                                 Rewrite with Luna
                             </span>
                         </div>
@@ -307,15 +308,15 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
 
                     <button
                         onClick={() => handleAction("chat")}
-                        className="w-full text-left px-3 py-2 bg-orange-600/20 hover:bg-orange-600/30 border border-orange-500/30 rounded-lg transition-all duration-200 group"
+                        className="p-2 text-white w-full h-full rounded-[8px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-md hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out group"
                     >
                         <div className="flex items-center space-x-2">
-                            <div className="w-6 h-6 bg-orange-500 rounded-md flex items-center justify-center group-hover:scale-110 transition-transform">
-                                <span className="text-white text-xs font-bold">
-                                    💬
-                                </span>
+                            <div className="flex items-center w-6 h-6 bg-[rgb(252,252,252,0.04)] backdrop-blur-sm rounded-md justify-center group-hover:scale-110 transition-transform">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                </svg>
                             </div>
-                            <span className="text-orange-100 font-medium text-sm">
+                            <span className="font-medium text-sm">
                                 Chat with Luna
                             </span>
                         </div>
@@ -325,17 +326,19 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
         </div>
     );
 
+    ////////////////////////////// CHAT AND EXPLAIN BUTOOOONNNNNSSSSSSSS ///////////////////////////////////////////
+
     const renderChatInterface = () => (
-        <div className="flex flex-col h-full">
-            <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-600">
-                <h3 className="text-white font-medium text-sm">
+        <div className="flex flex-col min-h-[140px] h-full">
+            <div className="flex items-center justify-between border-b border-[rgba(200,200,200,0.1)] text-xs p-1 mb-2">
+                <h3 className="text-white font-medium">
                     {state.action === "explain"
                         ? "Luna Explanation"
                         : "Chat with Luna"}
                 </h3>
                 <button
                     onClick={handleBack}
-                    className="text-gray-400 hover:text-white text-sm"
+                    className="text-gray-400 hover:text-white"
                 >
                     ← Back
                 </button>
@@ -343,14 +346,16 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
 
             <div
                 ref={chatContainerRef}
-                className="flex-1 overflow-y-auto space-y-2 mb-3 max-h-32"
+                className={`flex-1 h-full overflow-y-auto space-y-2 mb-2 ${
+                    state.action === "explain" ? "max-h-[106px]" : "max-h-[73px]"
+                }`}
             >
                 {state.chatMessages.map((message, index) => (
                     <div
                         key={index}
                         className={`p-2 rounded text-xs ${
                             message.role === "user"
-                                ? "bg-blue-600/20 ml-4"
+                                ? "bg-gray-300/20 ml-4"
                                 : "bg-gray-700/50 mr-4"
                         }`}
                     >
@@ -377,12 +382,12 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
             </div>
 
             {state.action === "chat" && (
-                <div className="flex gap-2">
+                <div className="flex">
                     <textarea
                         ref={chatInputRef}
-                        className="flex-1 bg-gray-800 border border-gray-600 rounded px-2 py-1 text-white text-xs resize-none"
-                        placeholder="Ask a question about the highlighted text..."
-                        rows={2}
+                        className="flex-1 bg-[rgba(0,0,0,0.2)] border border-[rgba(200,200,200,0.1)] rounded px-2 py-1 text-white text-xs resize-none items-end"
+                        placeholder="Ask a question or generate using text..."
+                        rows={1}
                         onKeyDown={(e) => {
                             if (e.key === "Enter" && !e.shiftKey) {
                                 e.preventDefault();
@@ -406,9 +411,9 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                             }
                         }}
                         disabled={state.isProcessing}
-                        className="px-3 py-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 text-white rounded text-xs"
+                        className="h-[28px] w-[28px] pb-1 bg-[rgba(255,255,255,0)] hover:bg-[rgba(255,255,255,0.1)] disabled:bg-gray-600 text-white rounded text-xs transition-colors duration-300"
                     >
-                        Send
+                        ↑
                     </button>
                 </div>
             )}
@@ -423,23 +428,25 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
         </div>
     );
 
+    ////////////////////////////// REWRITE PROMPTTTT BUTOOOONNGGGGGSSSSSSSS ///////////////////////////////////////////
+
     const renderRewritePrompt = () => (
         <div className="flex flex-col h-full">
-            <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-600">
-                <h3 className="text-white font-medium text-sm">
+            <div className="flex items-center justify-between border-b border-[rgba(200,200,200,0.1)] text-xs p-1 mb-2">
+                <h3 className="text-white font-medium">
                     Rewrite Style
                 </h3>
                 <button
                     onClick={handleBack}
-                    className="text-gray-400 hover:text-white text-sm"
+                    className="text-gray-400 hover:text-white"
                 >
                     ← Back
                 </button>
             </div>
 
-            <div className="flex-1 mb-3">
+            <div className="flex-1">
                 <textarea
-                    className="w-full h-20 bg-gray-800 border border-gray-600 rounded px-2 py-1 text-white text-xs resize-none"
+                    className="w-full h-16 bg-[rgba(0,0,0,0.2)] border border-[rgba(200,200,200,0.1)] rounded px-2 py-1 text-white text-xs resize-none disabled:bg-[rgba(0,0,0,0.1)] disabled:text-[rgba(255,0,0,0.3)]"
                     placeholder="Describe how you want the text rewritten (e.g., 'make it more formal', 'simplify the language', 'make it sound more professional')..."
                     value={state.rewritePrompt}
                     onChange={(e) =>
@@ -456,7 +463,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                 <button
                     onClick={() => handleRewriteSubmit(state.rewritePrompt)}
                     disabled={state.isProcessing || !state.rewritePrompt.trim()}
-                    className="flex-1 px-3 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 text-white rounded text-xs"
+                    className="flex-1 px-3 py-2 mt-1 bg-[rgba(255,255,255,0.2)] hover:bg-[rgba(255,255,255,0.3)] disabled:bg-[rgba(255,255,255,0.05)] disabled:text-[rgba(255,255,255,0.3)] text-white rounded text-xs"
                 >
                     {state.isProcessing ? "Processing..." : "Rewrite Text"}
                 </button>
@@ -464,22 +471,27 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
         </div>
     );
 
+    // THE CONTAINER
+
     return (
         <div
-            className="w-full h-full bg-gray-900/95 backdrop-blur-md rounded-xl shadow-2xl border border-gray-600 p-2"
+            className="w-full h-full bg-gradient-to-br from-[#2b2e32f8] to-[#333346f8] rounded-xl shadow-lg p-2"
             ref={containerRef}
         >
-            {state.error && (
-                <div className="mb-2 p-2 bg-red-600/20 border border-red-500/30 rounded text-red-200 text-xs">
+            <div className="">
+                {state.error && (
+                    <div className="mb-2 p-2 bg-red-600/20 border border-[rgba(200,200,200,0.1)] rounded text-red-200 text-xs">
                     {state.error}
-                </div>
-            )}
-
-            {state.mode === "actions" && renderActionButtons()}
-            {state.mode === "chat" && renderChatInterface()}
-            {state.mode === "rewrite-prompt" && renderRewritePrompt()}
+                    </div>
+                )}
+                {state.mode === "actions" && renderActionButtons()}
+                {state.mode === "chat" && renderChatInterface()}
+                {state.mode === "rewrite-prompt" && renderRewritePrompt()}
+            </div>
         </div>
     );
+
+
 };
 
 export default OverlayContainer;
