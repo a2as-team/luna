@@ -93,14 +93,14 @@ const ReminderWidget: React.FC<ReminderWidgetProps> = ({ editMode, onClick }) =>
                         </p>
                     </div>
                 ) : (
-                    <div className="space-y-4 h-full w-full text-[rgba(255,255,255,0.7)] overflow-auto">
+                    <div className="space-y-4 w-full text-[rgba(255,255,255,0.7)]">
                         {reminders.map((reminder) => (
                             <div
                                 key={reminder.id}
                                 className="border-[0.05px] border-[rgba(200,200,200,0.1)] rounded-lg p-2 shadow-sm"
                             >
-                                <div className="flex gap-4 mb-2">
-                                    <div>
+                                <div className="grid grid-cols-3 gap-4 mb-2">
+                                    <div className="col-span-1">
                                         <h3 className="text-md font-semibold mb-2">
                                             {reminder.title}
                                         </h3>

@@ -5,6 +5,7 @@ import { ThemeToggle } from "../components/main/ThemeToggle";
 import { SettingsTab } from "../components/main/SettingsTab";
 import FontDropdown from "../components/main/FontDropdown";
 import ColorPicker from "../components/main/Colorpicker";
+import BackgroundImageUploader from "../components/main/BackgroundImageUploader";
 import { useFont } from "../contexts/FontContext";
 
 interface ConfigurationProps {
@@ -68,6 +69,12 @@ const AppearanceContent: React.FC = () => {
                 */}
             </PreferencesCard>
             <PreferencesCard
+                header="Background Image"
+                description="Change Luna's main background image."
+            >
+                <BackgroundImageUploader />
+            </PreferencesCard>
+            <PreferencesCard
                 header="Font"
                 description="Change Luna's font."
             >
@@ -111,6 +118,19 @@ const AppearanceContent: React.FC = () => {
             />
             
             */}
+            <div className="flex flex-col w-[188px] gap-3">
+                <div
+                    className="relative w-28 h-28 rounded-full flex items-center justify-center shadow-xl mx-auto"
+                    style={{
+                        background: `radial-gradient(circle, #ef4444, rgba(255,255,255,0.4))`,
+                        boxShadow: `
+                            inset 0px 0px 15px rgba(255,255,255,0.3), 
+                            inset 20px 0px 30px #d946ef,
+                            inset -10px 0px 40px #06b6d4
+                        `
+                    }}
+                ></div>
+            </div>
             </PreferencesCard>
         </div>
     );

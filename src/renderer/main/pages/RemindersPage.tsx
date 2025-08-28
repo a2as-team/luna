@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { ThemeToggle } from "../components/main/ThemeToggle";
 
 interface RemindersPageProps {
     goBack: () => void;
@@ -16,6 +15,7 @@ interface Reminder {
     status: "active" | "completed" | "cancelled";
     created_at: string;
     updated_at: string;
+    repeat_pattern?: string;
 }
 
 const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
@@ -60,7 +60,7 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
 
     if (loading) {
         return (
-            <div className="p-6">
+            <div className="p-8 min-h-screen bg-backgroundColor">
                 <div className="mb-4">
                     <button
                         onClick={goBack}
@@ -69,14 +69,14 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                         Back
                     </button>
                 </div>
-                <h1 className="text-2xl font-bold mb-4">Reminders</h1>
+                <h2 className="text-xl text-accent mb-4">Reminders</h2>
                 <p>Loading reminders...</p>
             </div>
         );
     }
 
     return (
-        <div className="p-10 min-h-screen bg-backgroundColor">
+        <div className="p-8 min-h-screen bg-backgroundColor">
             <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <button
@@ -95,7 +95,7 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                 </button>
             </div>
 
-            <h1 className="text-2xl font-bold mb-6 text-textColor">Reminders</h1>
+            <h2 className="text-xl text-accent mb-4">Reminders</h2>
 
             {error && (
                 <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
@@ -115,20 +115,26 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                     {reminders.map((reminder) => (
                         <div
                             key={reminder.id}
-                            className="border border-gray-300 rounded-lg p-4 bg-white shadow-sm"
+                            className="border border-borderColor rounded-lg p-4 bg-backgroundColor2 shadow-sm"
                         >
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <h3 className="text-lg font-semibold text-gray-800 mb-2">
+                                    <h3 className="text-lg text-accent font-semibold mb-2">
                                         {reminder.title}
                                     </h3>
-                                    <p className="text-gray-600 mb-2">
+                                    <p className="text-textColor mb-2">
                                         {reminder.description}
                                     </p>
                                     <div className="text-sm text-gray-500">
                                         <p>
+                                            <strong>Repeat:</strong>{" "}
+                                            {reminder.repeat_pattern}
+                                        </p>
+                                        {/*
+                                        <p>
                                             <strong>ID:</strong> {reminder.id}
                                         </p>
+                                        
                                         <p>
                                             <strong>Type:</strong>{" "}
                                             {reminder.trigger_type}
@@ -138,7 +144,7 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                                                 <strong>Repeat:</strong>{" "}
                                                 {reminder.recurring_pattern}
                                             </p>
-                                        )}
+                                        )*/}
                                     </div>
                                 </div>
                                 <div>
@@ -162,7 +168,7 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                                             <span
                                                 className={`px-2 py-1 rounded text-xs ${
                                                     reminder.status === "active"
-                                                        ? "bg-green-100 text-green-800"
+                                                        ? "bg-[rgba(72,187,120,0.1)] text-green-500"
                                                         : "bg-gray-100 text-gray-800"
                                                 }`}
                                             >
@@ -178,7 +184,7 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
             )}
 
             <div className="mt-8 text-center">
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-[rgba(100,100,150,0.3)]">
                     Total reminders: {reminders.length}
                 </p>
             </div>

@@ -468,14 +468,12 @@ const AudioOrb: React.FC<AudioOrbProps> = ({
                     </button>
                 ))}
                 <div>
-                    {/* eyes animation 
                     <Lottie
                         lottieRef={lottieRefEyes}
                         animationData={eyesAnimation}
                         loop={false}
                         autoplay={false}
                     />
-                    */}
                 </div>
             </div>
         </div>

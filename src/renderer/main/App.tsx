@@ -23,6 +23,9 @@ function App() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [isLoaded, setIsLoaded] = useState(false);
     const [editMode, setEditMode] = useState(false);
+    const [backgroundImage, setBackgroundImage] = useState<string>(() => {
+        return localStorage.getItem('luna-background-image') || require("./public/forest.jpg");
+    });
     const widgetGridRef = useRef<WidgetGridRef>(null);
 
     useEffect(() => {
@@ -40,6 +43,19 @@ function App() {
         }, 100); // Small delay to ensure smooth transition
 
         return () => clearTimeout(loadTimer);
+    }, []);
+
+    useEffect(() => {
+        // Listen for background image changes
+        const handleBackgroundChange = (event: CustomEvent) => {
+            setBackgroundImage(event.detail);
+        };
+
+        window.addEventListener('background-image-changed', handleBackgroundChange as EventListener);
+        
+        return () => {
+            window.removeEventListener('background-image-changed', handleBackgroundChange as EventListener);
+        };
     }, []);
 
     const toggleMenu = () => {
@@ -92,7 +108,7 @@ function App() {
             // Home page
             pageComponent = (
                 <div className="relative min-h-screen w-full bg-black overflow-x-hidden">
-                    <img src={require("./public/forest.jpg")} alt="Background" className="absolute inset-0 object-cover w-full h-full z-0 opacity-80" />
+                    <img src={backgroundImage} alt="Background" className="absolute inset-0 object-cover w-full h-full z-0 opacity-80" />
                     <div className="absolute top-[-30rem] left-1/2 transform -translate-x-1/2 w-[90rem] h-[45rem] border-[0.05px] border-[rgba(255,255,255,0.2)] rounded-b-full z-5 backdrop-blur-[2px]"></div>
                     <div className="relative z-10 tracking-tighter">
                         {/* Overlay for menu */}
