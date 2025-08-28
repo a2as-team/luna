@@ -136,6 +136,14 @@ const AudioOrb: React.FC<AudioOrbProps> = ({
                 lottieRefmic.current?.playSegments([30, 60], true);
             }
         }
+        if (target === buttonsRef.current[0]) {
+            //mute
+            if (isSharingScreen) {
+                lottieRefss.current?.playSegments([0, 18], true);
+            } else {
+                lottieRefss.current?.playSegments([30, 60], true);
+            }
+        }
     };
 
     const animateButtonHoverEnter = (target: HTMLButtonElement) => {
@@ -460,12 +468,14 @@ const AudioOrb: React.FC<AudioOrbProps> = ({
                     </button>
                 ))}
                 <div>
+                    {/* eyes animation 
                     <Lottie
                         lottieRef={lottieRefEyes}
                         animationData={eyesAnimation}
                         loop={false}
                         autoplay={false}
                     />
+                    */}
                 </div>
             </div>
         </div>

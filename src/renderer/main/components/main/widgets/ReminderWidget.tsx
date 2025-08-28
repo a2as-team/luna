@@ -14,9 +14,10 @@ interface Reminder {
 
 interface ReminderWidgetProps {
     editMode: boolean;
+    onClick?: () => void;
 }
 
-const ReminderWidget: React.FC<ReminderWidgetProps> = ({ editMode }) => {
+const ReminderWidget: React.FC<ReminderWidgetProps> = ({ editMode, onClick }) => {
 
     const [reminders, setReminders] = useState<Reminder[]>([]);
         const [loading, setLoading] = useState(true);
@@ -59,7 +60,10 @@ const ReminderWidget: React.FC<ReminderWidgetProps> = ({ editMode }) => {
     
         if (loading) {
             return (
-                <div className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer">
+                <div 
+                    className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer"
+                    onClick={!editMode ? onClick : undefined}
+                >
                     <h1 className="text-md text-white mb-2">Reminders</h1>
                     <div className="text-center text-[rgba(252,252,252,0.7)] flex items-center justify-center h-full">
                         Loading reminders...
@@ -69,7 +73,10 @@ const ReminderWidget: React.FC<ReminderWidgetProps> = ({ editMode }) => {
         }
 
     return (
-        <div className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer">
+        <div 
+            className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer"
+            onClick={!editMode ? onClick : undefined}
+        >
                 <h1 className="text-md text-white mb-2">Reminders</h1>
 
                 {error && (

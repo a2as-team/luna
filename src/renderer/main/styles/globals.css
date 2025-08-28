@@ -4,11 +4,45 @@
 
 @layer base {
   :root {
-    --color-backgroundColor: 20 20 25; /* Main color for primary elements */
-    --color-backgroundColor2: 25 25 32; /* Secondary background color for contrast */
-    --color-borderColor: 40 40 45; /* Border color for elements */
-    --color-accent: 136 98 227; /* Accent color for highlights and headers*/
-    --color-textColor: 188 162 247;  /* Text color for readability */
+    /* Light theme colors */
+    --color-backgroundColor: 255 255 255; /* White background */
+    --color-backgroundColor2: 251 252 254; /* Light gray background */
+    --color-borderColor: 226 232 240; /* Light border */
+    --color-accent: 136 98 227; /* Purple accent */
+    --color-textColor: 90 95 110; /* Dark text */
+    
+    /* Font variables */
+    --font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .dark {
+    /* Dark theme colors */
+    --color-backgroundColor: 20 20 25; /* Dark background */
+    --color-backgroundColor2: 25 25 32; /* Darker background */
+    --color-borderColor: 40 40 45; /* Dark border */
+    --color-accent: 136 98 227; /* Purple accent (same) */
+    --color-textColor: 188 162 247; /* Light text */
+  }
+  
+  /* Font classes */
+  .font-plus-jakarta {
+    --font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+  
+  .font-dm-sans {
+    --font-family: 'DM Sans', sans-serif;
+  }
+  
+  .font-tektur {
+    --font-family: 'Tektur', sans-serif;
+  }
+  
+  .font-raleway {
+    --font-family: 'Raleway', sans-serif;
+  }
+  
+  .font-roboto-mono {
+    --font-family: 'Roboto Mono', monospace;
   }
 }
 
@@ -19,8 +53,62 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'DM Sans';
+  src: url('../fonts/DMSans-VariableFont_opsz,wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Tektur';
+  src: url('../fonts/Tektur-VariableFont_wdth\,wght.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Raleway';
+  src: url('../fonts/Raleway-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Roboto Mono';
+  src: url('../fonts/RobotoMono-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 body {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--font-family);
+}
+
+/* Ensure font is applied to all text elements */
+.font-plus-jakarta,
+.font-plus-jakarta * {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+}
+
+.font-dm-sans,
+.font-dm-sans * {
+  font-family: 'DM Sans', sans-serif !important;
+}
+
+.font-tektur,
+.font-tektur * {
+  font-family: 'Tektur', sans-serif !important;
+}
+
+.font-raleway,
+.font-raleway * {
+  font-family: 'Raleway', sans-serif !important;
+}
+
+.font-roboto-mono,
+.font-roboto-mono * {
+  font-family: 'Roboto Mono', monospace !important;
 }
 
 /* React Grid Layout Customization */

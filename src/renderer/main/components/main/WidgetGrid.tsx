@@ -11,6 +11,7 @@ import { WeatherWidget } from "./widgets/WeatherWidget";
 interface WidgetGridProps {
   editMode: boolean;
   setEditMode: React.Dispatch<React.SetStateAction<boolean>>;
+  onReminderClick?: () => void;
 }
 
 export interface WidgetGridRef {
@@ -26,7 +27,7 @@ interface WidgetItem {
   type: "reminder" | "time" | "text" | "weather";
 }
 
-const WidgetGrid = forwardRef<WidgetGridRef, WidgetGridProps>(({ editMode, setEditMode }, ref) => {
+const WidgetGrid = forwardRef<WidgetGridRef, WidgetGridProps>(({ editMode, setEditMode, onReminderClick }, ref) => {
   const defaultWidgets: WidgetItem[] = [
     { i: "1", x: 3, y: 7, w: 4, h: 3, type: "reminder" },
     { i: "2", x: 3, y: 2, w: 4, h: 2, type: "time" },
@@ -161,7 +162,7 @@ const WidgetGrid = forwardRef<WidgetGridRef, WidgetGridProps>(({ editMode, setEd
 
     const renderWidget = (w: WidgetItem) => {
         let content;
-        if (w.type === "reminder") content = <ReminderWidget editMode={editMode} />;
+        if (w.type === "reminder") content = <ReminderWidget editMode={editMode} onClick={onReminderClick} />;
         if (w.type === "time") content = <TimeWidget editMode={editMode} />;
         if (w.type === "text") content = <TextWidget editMode={editMode} variant="greeting" />;
         if (w.type === "weather") content = <WeatherWidget editMode={editMode} />;

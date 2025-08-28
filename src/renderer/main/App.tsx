@@ -12,6 +12,8 @@ import animationData from "../orb/public/animations/redsquare.json";
 import { Card } from "./components/main/Card";
 import WidgetGrid, { WidgetGridRef } from "./components/main/WidgetGrid";
 import { Button } from "./components/main/Button";
+import { ThemeProvider } from "./contexts/ThemeContext";
+import { FontProvider } from "./contexts/FontContext";
 
 
 function App() {
@@ -105,7 +107,7 @@ function App() {
                             menuOpen ? 'translate-x-0' : '-translate-x-full'
                         }`}>
                             <div className="px-6 py-2">
-                                <div onClick={toggleMenu} className="flex justify-between items-center mb-8 pt-6">
+                                <div onClick={toggleMenu} className="flex justify-between items-center mb-8 px-1 pt-8">
                                     <h2 className="text-xl font-semibold text-white">Widget Menu</h2>
                                     <button 
                                         className="text-white hover:text-gray-300 transition-colors"
@@ -200,7 +202,12 @@ function App() {
                                 </div>
                                 <div className="flex flex-row items-center justify-end gap-4">
                                     <button 
-                                        onClick={toRemindersPage}
+                                        onClick={() => {
+                                            if (editMode) {
+                                                setEditMode(false);
+                                            }
+                                            toRemindersPage();
+                                        }} 
                                         className="transition-colors p-1 hover:text-gray-300"
                                         onMouseEnter={(e) => {
                                             e.currentTarget.style.animation = 'wobble 0.3s ease-in-out';
@@ -224,7 +231,12 @@ function App() {
                                         </svg>
                                     </button>
                                     <button 
-                                        onClick={toConfiguration}
+                                        onClick={() => {
+                                            if (editMode) {
+                                                setEditMode(false);
+                                            }
+                                            toConfiguration();
+                                        }} 
                                         className="transition-all duration-300 ease-in-out hover:rotate-90 p-1"
                                     >
                                         <svg 
@@ -248,7 +260,7 @@ function App() {
                         <div className="flex flex-col items-center justify-center h-full p-12 pt-16">{/* Added pt-16 to account for hover area */}
                             {/* Widget Grid placed in the center content area */}
                             <div className="w-full flex justify-center mb-8">
-                                <WidgetGrid ref={widgetGridRef} editMode={editMode} setEditMode={setEditMode} />    
+                                <WidgetGrid ref={widgetGridRef} editMode={editMode} setEditMode={setEditMode} onReminderClick={toRemindersPage} />    
                             </div>
                             {/* 
                             <div className="flex flex-row gap-6">
@@ -264,11 +276,15 @@ function App() {
     }
 
     return (
-        <div className={`transition-all duration-1000 ease-out ${
-            isLoaded ? 'blur-0 opacity-100' : 'blur-md opacity-0'
-        }`}>
-            {pageComponent}
-        </div>
+        <ThemeProvider>
+            <FontProvider>
+                <div className={`transition-all duration-1000 ease-out ${
+                    isLoaded ? 'blur-0 opacity-100' : 'blur-md opacity-0'
+                }`}>
+                    {pageComponent}
+                </div>
+            </FontProvider>
+        </ThemeProvider>
     );
 }
 

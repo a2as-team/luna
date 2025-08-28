@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { ThemeToggle } from "../components/main/ThemeToggle";
 
 interface RemindersPageProps {
     goBack: () => void;
@@ -75,23 +76,26 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
     }
 
     return (
-        <div className="p-6">
+        <div className="p-10 min-h-screen bg-backgroundColor">
             <div className="mb-4 flex items-center justify-between">
-                <button
-                    onClick={goBack}
-                    className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600"
-                >
-                    Back
-                </button>
+                <div className="flex items-center gap-3">
+                    <button
+                        onClick={goBack}
+                        className="px-4 py-2 bg-backgroundColor2 text-textColor border border-borderColor rounded hover:bg-borderColor transition-colors"
+                    >
+                        Back
+                    </button>
+                    
+                </div>
                 <button
                     onClick={loadReminders}
-                    className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                    className="px-4 py-2 bg-accent text-white rounded hover:opacity-80 transition-opacity"
                 >
                     Refresh
                 </button>
             </div>
 
-            <h1 className="text-2xl font-bold mb-6">Reminders</h1>
+            <h1 className="text-2xl font-bold mb-6 text-textColor">Reminders</h1>
 
             {error && (
                 <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
