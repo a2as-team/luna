@@ -1,5 +1,6 @@
 const path = require("path");
 const { app } = require("electron");
+const fs = require("fs");
 const isPackaged = app.isPackaged;
 
 /**
@@ -52,7 +53,44 @@ function getKey(keyName) {
     return credentialsService.getCredentials(`${keyName}-key`);
 }
 
+/**
+ * Get the correct Python executable path or use direct executable
+ * Returns null for executable, Python path for module execution
+ */
+function getPythonExecutablePath() {
+    const venvPythonPath =
+        process.platform != "darwin"
+            ? path.join(process.cwd(), ".venv", "Scripts", "python.exe")
+            : path.join(process.cwd(), ".venv", "bin", "python");
+
+    return venvPythonPath;
+}
+
+/**
+ * Get the correct path to the streaming server script or executable
+ * Uses agent module in development, executable in production
+ */
+function getServerExecutablePath() {
+    const resourcesPath = process.resourcesPath || path.join(process.cwd(), "resources");
+
+    const executablePath = path.join(
+        resourcesPath,
+        "app.asar.unpacked",
+        "__main__.exe"
+    );
+
+    if (fs.existsSync(executablePath)) {
+        return executablePath;
+    }
+
+    throw new Error(
+        `No streaming server executable found. Checked: ${executablePath}`
+    );
+}
+
 module.exports = {
     getAsset,
     getKey,
+    getPythonExecutablePath,
+    getServerExecutablePath
 };

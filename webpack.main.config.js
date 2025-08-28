@@ -40,13 +40,9 @@ module.exports = {
                     noErrorOnMissing: true,
                 },
                 {
-                    from: ".env.luna",
-                    to: ".env.luna",
-                    noErrorOnMissing: true,
-                },
-                {
-                    from: ".env.analyzer",
-                    to: ".env.analyzer",
+                    // Copy assets folder for MCP config and other static assets
+                    from: "assets/",
+                    to: "assets/",
                     noErrorOnMissing: true,
                 },
             ],

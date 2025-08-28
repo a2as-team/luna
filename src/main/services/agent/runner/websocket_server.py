@@ -15,24 +15,12 @@ from ..util.websocket_communication import set_websocket_connection, handle_webs
 
 logger = logging.getLogger(__name__)
 
-_mcp_port_mapping = None
+_mcp_port_mapping = os.environ.get('MCP_PORTS', '{}')
 
 def get_mcp_port_mapping():
     """Get the MCP port mapping that was loaded from environment variable"""
     global _mcp_port_mapping
-    return _mcp_port_mapping or {}
-
-def _load_mcp_port_mapping():
-    """Load MCP port mapping from LUNA_MCP_PORTS environment variable"""
-    global _mcp_port_mapping
-    
-    mcp_ports_json = os.environ.get('LUNA_MCP_PORTS', '{}')
-    try:
-        _mcp_port_mapping = json.loads(mcp_ports_json)
-    except json.JSONDecodeError as e:
-        _mcp_port_mapping = {}
-
-_load_mcp_port_mapping()
+    return json.loads(_mcp_port_mapping)
 
 class WebSocketServer:
     """Handles WebSocket connections and message routing for dual voice/text sessions"""
@@ -341,7 +329,6 @@ class WebSocketServer:
         # Route voice-related messages
         if message_type in ["voice_content", "audio", "video"]:
             if not self.voice_session_active or not hasattr(self, 'voice_live_request_queue'):
-                self.log_error("[WEBSOCKET] Voice message received but no active voice session")
                 return
                 
             mime_type = message.get("mime_type", "")

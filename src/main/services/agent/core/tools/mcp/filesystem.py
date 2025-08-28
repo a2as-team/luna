@@ -5,7 +5,7 @@ from ....runner.websocket_server import get_mcp_port_mapping
 
 logger = logging.getLogger(__name__)
 
-async def get_filesystem_mcp():
+async def get_filesystem_mcp() -> MCPToolset | None:
     """Get filesystem MCP toolset with dynamic port"""
     try:
         port_mapping = get_mcp_port_mapping()
@@ -30,13 +30,3 @@ async def get_filesystem_mcp():
         logger.error(f"Failed to configure filesystem MCP toolset: {e}")
         logger.error(f"Exception details: {type(e).__name__}: {str(e)}")
         return None
-
-# Lazy initialization
-filesystem_mcp = None
-
-async def get_filesystem_tools():
-    """Get filesystem MCP tools, initializing if needed"""
-    global filesystem_mcp
-    if filesystem_mcp is None:
-        filesystem_mcp = await get_filesystem_mcp()
-    return filesystem_mcp
