@@ -1,8 +1,16 @@
+import logging
 import os
+from dotenv import load_dotenv
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-TOKEN_PATH = os.path.join(SCRIPT_DIR, "token.json") # TODO: Change to get app path from websocket server, and write it there.
-CLIENT_SECRETS_PATH = os.path.join(SCRIPT_DIR, "desktop_client_secrets.json")
+load_dotenv()
+
+TOKEN_PATH = os.getenv("GOOGLE_TOKEN_FILE")
+CLIENT_SECRETS_PATH = os.getenv("GOOGLE_CLIENT_SECRETS_FILE")
+
+logger = logging.getLogger(__name__)
+
+logger.error(f"Google TOKEN_PATH: {TOKEN_PATH}")
+logger.error(f"Google CLIENT_SECRETS_PATH: {CLIENT_SECRETS_PATH}")
 
 # --- IMPORTANT --- After updating this, you MUST delete your old token.json and re-run get_credentials.py
 SCOPES = [

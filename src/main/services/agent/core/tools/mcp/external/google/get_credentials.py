@@ -2,9 +2,9 @@ import os
 import google.oauth2.credentials
 from google.auth.transport.requests import Request
 from google_auth_oauthlib.flow import InstalledAppFlow
-from config import TOKEN_PATH, SCOPES, CLIENT_SECRETS_PATH
+from .config import TOKEN_PATH, SCOPES, CLIENT_SECRETS_PATH
 
-def main():
+async def get_credentials():
     creds = None
     if os.path.exists(TOKEN_PATH):
         print(f"Token file '{TOKEN_PATH}' already exists. Loading credentials.")
@@ -18,12 +18,11 @@ def main():
             print("No valid credentials found. Starting authorization flow...")
             flow = InstalledAppFlow.from_client_secrets_file(CLIENT_SECRETS_PATH, SCOPES) # This can be static.
             creds = flow.run_local_server(port=0, prompt='consent')
+
+        os.makedirs(os.path.dirname(TOKEN_PATH), exist_ok=True)
         
-        with open(TOKEN_PATH, 'w') as token_file:
+        with open(TOKEN_PATH, 'a+') as token_file:
             token_file.write(creds.to_json()) 
         print(f"Credentials successfully saved to '{TOKEN_PATH}'")
     else:
         print("Credentials are valid and ready to use.")
-
-if __name__ == '__main__':
-    main()

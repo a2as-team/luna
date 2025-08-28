@@ -3,7 +3,7 @@ const path = require("path");
 const fs = require("fs");
 const os = require("os");
 const { app } = require("electron");
-const { logger, generateMCPCommand } = require("../utils");
+const { logger, generateMCPCommand, getPythonExecutablePath, getServerExecutablePath } = require("../utils");
 const { getSettingsService } = require("./user/settings-service");
 const getPortModule = require("get-port");
 const getPort = getPortModule.default || getPortModule;
@@ -18,21 +18,20 @@ class StreamingServerService {
         this.serverPort = 8765;
         this.serverHost = "localhost";
 
-        // MCP service management
         this.mcpServices = new Map();
         this.mcpConfig = null;
-        this.allocatedPorts = new Set(); // Track allocated MCP ports
+        this.allocatedPorts = new Set();
         this.loadMCPConfig();
 
         if (!isPackaged) {
-            this.pythonExecutablePath = this.getPythonExecutablePath();
+            this.pythonExecutablePath = getPythonExecutablePath();
         } else {
-            this.serverPath = this.getServerExecutablePath();
+            this.serverPath = getServerExecutablePath();
         }
     }
 
     /**
-     * Get the working directory for MCP services
+     * Get the working directory for filesystem MCP.
      * First tries to get from user settings, falls back to home directory
      */
     getWorkingDirectory() {
@@ -70,7 +69,7 @@ class StreamingServerService {
      */
     loadMCPConfig() {
         const configPath = path.join(
-            process.cwd(),
+            app.getAppPath(),
             "assets",
             "servers",
             "mcp.json"
@@ -79,15 +78,10 @@ class StreamingServerService {
         if (fs.existsSync(configPath)) {
             const configData = fs.readFileSync(configPath, "utf8");
             this.mcpConfig = JSON.parse(configData);
-            logger.info(
-                "StreamingServer",
-                "MCP configuration loaded successfully"
-            );
         } else {
             logger.warn("StreamingServer", "MCP configuration file not found");
             this.mcpConfig = {
                 mcpServers: {},
-                portRange: { start: 8801, end: 8850 },
             };
         }
     }
@@ -239,22 +233,8 @@ class StreamingServerService {
     }
 
     /**
-     * Get MCP service information
+     * Returns a mapping of MCP names to their ports.
      */
-    getMCPServices() {
-        const services = {};
-        for (const [key, info] of this.mcpServices) {
-            services[key] = {
-                name: info.config.name,
-                url: info.url,
-                port: info.port,
-                ready: info.ready,
-                uptime: Date.now() - info.startTime,
-            };
-        }
-        return services;
-    }
-
     getMCPPortMapping() {
         const mapping = {};
         for (const [key, info] of this.mcpServices) {
@@ -263,54 +243,7 @@ class StreamingServerService {
         return mapping;
     }
 
-    /**
-     * Get the correct path to the streaming server script or executable
-     * Uses agent module in development, executable in production
-     */
-    getServerExecutablePath() {
-        const resourcesPath =
-            process.resourcesPath || path.join(process.cwd(), "resources");
-
-        const executablePath = path.join(
-            resourcesPath,
-            "app.asar.unpacked",
-            "__main__.exe"
-        );
-
-        if (fs.existsSync(executablePath)) {
-            logger.info(
-                "StreamingServer",
-                `Found executable at: ${executablePath}`
-            );
-            return executablePath;
-        }
-
-        throw new Error(
-            `No streaming server executable found. Checked: ${executablePath}`
-        );
-    }
-
-    /**
-     * Get the correct Python executable path or use direct executable
-     * Returns null for executable, Python path for module execution
-     */
-    getPythonExecutablePath() {
-        const venvPythonPath =
-            process.platform != "darwin"
-                ? path.join(process.cwd(), ".venv", "Scripts", "python.exe")
-                : path.join(process.cwd(), ".venv", "bin", "python");
-
-        // Check if venv Python exists, fall back to system Python if not
-        if (fs.existsSync(venvPythonPath)) {
-            return venvPythonPath;
-        } else {
-            logger.warn(
-                "StreamingServer",
-                "Virtual environment Python not found, using system Python"
-            );
-            return "python";
-        }
-    }
+    
 
     /**
      * Start the Python streaming server
@@ -320,53 +253,42 @@ class StreamingServerService {
             return true;
         }
 
-        // Start MCP services first
         await this.startMCPServices();
 
-        // Get MCP port mapping to pass to Python server
         const mcpPortMapping = this.getMCPPortMapping();
         const mcpPortsJson = JSON.stringify(mcpPortMapping);
 
+        const GOOGLE_CLIENT_SECRETS_FILE = path.join(
+            app.getAppPath(),
+            "/assets/servers/google/client_secrets.json"
+        );
+
+        const GOOGLE_TOKEN_FILE = path.join(
+            app.getPath("userData"),
+            "assets/services/google/tokens.json"
+        );
+
+        const serverOptions = {
+            cwd: path.join(app.getAppPath(), "src/main/services"),
+            stdio: ["pipe", "pipe", "pipe"],
+            env: {
+                ...process.env,
+                MCP_PORTS: mcpPortsJson,
+                GOOGLE_CLIENT_SECRETS_FILE: GOOGLE_CLIENT_SECRETS_FILE,
+                GOOGLE_TOKEN_FILE: GOOGLE_TOKEN_FILE
+            },
+        };
+
         if (!isPackaged) {
+            // In development: use the source directory
             const pythonExecutable = this.pythonExecutablePath;
 
-            // In development: use the source directory
-            const servicesDir = __dirname; // This is src/main/services
-            console.log("Services directory:", servicesDir);
-            this.serverProcess = spawn(pythonExecutable, ["-m", "agent"], {
-                cwd: servicesDir, // Run from services directory so Python can find the agent package
-                stdio: ["pipe", "pipe", "pipe"],
-                env: {
-                    ...process.env,
-                    PYTHONPATH: servicesDir, // Ensure services is in Python path
-                    LUNA_HOST: this.serverHost,
-                    LUNA_PORT: this.serverPort.toString(),
-                    LUNA_MCP_PORTS: mcpPortsJson,
-                },
-            });
+            this.serverProcess = spawn(pythonExecutable, ["-m", "agent"], serverOptions);
         } else {
-            // Production: check if we have executable first, otherwise use webpack bundled Python files
+            // Production: use executable
             const serverPath = this.serverPath;
 
-            if (fs.existsSync(serverPath)) {
-                // Use the standalone executable
-                logger.info(
-                    "StreamingServer",
-                    `Running executable: ${serverPath}`
-                );
-                this.serverProcess = spawn(serverPath, [], {
-                    cwd: process.cwd(),
-                    stdio: ["pipe", "pipe", "pipe"],
-                    env: {
-                        ...process.env,
-                        LUNA_HOST: this.serverHost,
-                        LUNA_PORT: this.serverPort.toString(),
-                        LUNA_MCP_PORTS: mcpPortsJson,
-                    },
-                });
-            } else {
-                throw new Error("No streaming server executable found.");
-            }
+            this.serverProcess = spawn(serverPath, [], serverOptions);
         }
 
         this.setupEventHandlers();
@@ -446,7 +368,6 @@ class StreamingServerService {
     async waitForServerReady() {
         return new Promise((resolve) => {
             const checkServer = async () => {
-                // Network connection - non-deterministic, handle failures
                 try {
                     const response = await fetch(
                         `http://${this.serverHost}:${this.serverPort}/health`
@@ -477,19 +398,6 @@ class StreamingServerService {
     }
 
     /**
-     * Check if the server is running
-     */
-    getStatus() {
-        return {
-            isRunning: this.isRunning,
-            port: this.serverPort,
-            host: this.serverHost,
-            serverUrl: `ws://${this.serverHost}:${this.serverPort}`,
-            mcpServices: this.getMCPServices(),
-        };
-    }
-
-    /**
      * Get the server URL for WebSocket connections
      */
     getWebSocketURL() {
@@ -497,7 +405,6 @@ class StreamingServerService {
     }
 }
 
-// Global streaming server instance
 let streamingServerService = null;
 
 /**

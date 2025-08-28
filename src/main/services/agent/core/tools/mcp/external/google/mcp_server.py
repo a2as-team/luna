@@ -18,8 +18,6 @@ from pydantic import BaseModel, Field
 
 from config import TOKEN_PATH, SCOPES
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-
 class EventDetails(BaseModel):
     summary: str = Field(description="The title or summary of the calendar event.")
     start_time: str = Field(description="The start time of the event in ISO 8601 format (e.g., '2025-07-05T15:00:00').")
@@ -92,7 +90,6 @@ async def credential_manager(server: FastMCP) -> AsyncIterator[Dict[str, Any]]:
 # Initialize the server with the lifespan manager
 server = FastMCP(
     "GsuiteMCPServer", 
-    title="Gsuite MCP Server",
     lifespan=credential_manager
 )
 
