@@ -5,29 +5,18 @@ from ....runner.websocket_server import get_mcp_port_mapping
 
 logger = logging.getLogger(__name__)
 
-def get_documents_directory():
-    """Get the standard Documents directory for the current OS"""
-    path = r"D:\Downloads"
-    return os.path.abspath(path)
-
-TARGET_FOLDER_PATH = get_documents_directory()
-
 async def get_filesystem_mcp():
     """Get filesystem MCP toolset with dynamic port"""
     try:
-        logger.info("Getting filesystem MCP port from stored mapping...")
-        
         port_mapping = get_mcp_port_mapping()
-        logger.info(f"Retrieved MCP port mapping: {port_mapping}")
+
+        logger.info(f"Port mapping: {port_mapping}")
             
         filesystem_port = port_mapping.get("filesystem")
-        logger.info(f"Extracted filesystem port: {filesystem_port}")
 
         if not filesystem_port:
             logger.error("Filesystem MCP port not found in mapping")
             return None
-
-        logger.info(f"Using filesystem MCP on port {filesystem_port}")
 
         return MCPToolset(
             connection_params=StreamableHTTPConnectionParams(

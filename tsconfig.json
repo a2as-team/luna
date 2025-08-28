@@ -20,5 +20,6 @@
         "emitDecoratorMetadata": true,
         "useDefineForClassFields": false
     },
-    "include": ["src"]
+    "include": ["src/renderer"],
+    "exclude": ["node_modules"]
 }

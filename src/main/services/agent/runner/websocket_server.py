@@ -4,14 +4,16 @@ WebSocketServer - Handles FastAPI setup, WebSocket connections, and message rout
 import json
 import asyncio
 import base64
+import logging
 import os
 from typing import Callable
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 import uvicorn
 
 from google.genai.types import Blob
-from google.adk.agents import LiveRequestQueue
 from ..util.websocket_communication import set_websocket_connection, handle_websocket_response
+
+logger = logging.getLogger(__name__)
 
 _mcp_port_mapping = None
 
@@ -30,7 +32,6 @@ def _load_mcp_port_mapping():
     except json.JSONDecodeError as e:
         _mcp_port_mapping = {}
 
-# Load MCP port mapping when module is imported
 _load_mcp_port_mapping()
 
 class WebSocketServer:
@@ -41,6 +42,10 @@ class WebSocketServer:
         self.app = FastAPI(title="Luna AI Streaming Server")
         self.log_info = log_info
         self.log_error = log_error
+        
+        # Log MCP port mapping when server is created
+        mcp_ports = get_mcp_port_mapping()
+        self.log_info(f"[WEBSOCKET] MCP PORTS: {mcp_ports}")
         
         # Single connection tracking (Luna AI only has one Electron renderer)
         self.current_websocket: WebSocket = None
@@ -92,10 +97,8 @@ class WebSocketServer:
                         elif message_type in ["voice_content", "text_content", "audio", "video"]:
                             await self._route_session_message(message)
                         elif message_type.endswith("_response"):
-                            # Handle response messages (from frontend back to Python tools)
                             handle_websocket_response(message)
                         else:
-                            # For other message types, route to session handler
                             await self._route_session_message(message)
                             
                     except WebSocketDisconnect:

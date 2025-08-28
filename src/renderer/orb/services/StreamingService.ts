@@ -632,12 +632,6 @@ class StreamingService {
                 return;
             }
 
-            // Handle MCP port requests from agent tools
-            if (message.type === "mcp_port_request") {
-                this.handleMCPPortRequest(message);
-                return;
-            }
-
             // Handle status-based messages
             if (message.status) {
                 switch (message.status) {
@@ -927,64 +921,6 @@ class StreamingService {
                 this.websocket.send(JSON.stringify(errorResponse));
                 console.log(
                     "[StreamingService] Sent memory error response back to Python:",
-                    errorResponse
-                );
-            }
-        }
-    }
-
-    private async handleMCPPortRequest(message: any) {
-        try {
-            const { request_id } = message;
-
-            console.log("[StreamingService] Handling MCP port request");
-
-            const result = await window.electron.getMCPPortMapping();
-
-            console.log("[StreamingService] MCP port mapping result:", result);
-
-            if (
-                request_id &&
-                this.websocket &&
-                this.websocket.readyState === WebSocket.OPEN
-            ) {
-                const response = {
-                    type: "mcp_port_response",
-                    request_id: request_id,
-                    data: result,
-                    status: "success",
-                };
-                this.websocket.send(JSON.stringify(response));
-                console.log(
-                    "[StreamingService] Sent MCP port response back to Python:",
-                    response
-                );
-            }
-        } catch (error) {
-            console.error(
-                "[StreamingService] Error handling MCP port request:",
-                error
-            );
-
-            const { request_id } = message;
-            if (
-                request_id &&
-                this.websocket &&
-                this.websocket.readyState === WebSocket.OPEN
-            ) {
-                const errorResponse = {
-                    type: "mcp_port_response",
-                    request_id: request_id,
-                    data: null,
-                    status: "error",
-                    message:
-                        error instanceof Error
-                            ? error.message
-                            : "Failed to get MCP port mapping",
-                };
-                this.websocket.send(JSON.stringify(errorResponse));
-                console.log(
-                    "[StreamingService] Sent MCP port error response back to Python:",
                     errorResponse
                 );
             }

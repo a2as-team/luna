@@ -4,8 +4,17 @@
  */
 
 const { getAsset, getKey } = require("./get-assets");
-const { getScreenSources, getPrimaryScreenSource } = require("./desktop-capturer");
+const {
+    getScreenSources,
+    getPrimaryScreenSource,
+} = require("./desktop-capturer");
 const logger = require("./logger");
+const {
+    generateMCPCommand,
+    detectServerType,
+    generateOriginalCommand,
+    prepareOSCommand,
+} = require("./mcp-loader-util");
 
 // Re-export all utilities for clean imports
 module.exports = {
@@ -19,4 +28,10 @@ module.exports = {
 
     // Logging
     logger,
+
+    // MCP utilities
+    generateMCPCommand,
+    detectServerType,
+    generateOriginalCommand,
+    prepareOSCommand,
 };

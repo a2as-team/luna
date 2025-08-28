@@ -3,9 +3,11 @@ const path = require("path");
 const fs = require("fs");
 const os = require("os");
 const { app } = require("electron");
-const { logger } = require("../utils");
+const { logger, generateMCPCommand } = require("../utils");
 const { getSettingsService } = require("./user/settings-service");
-const portfinder = require("portfinder");
+const getPortModule = require("get-port");
+const getPort = getPortModule.default || getPortModule;
+const { portNumbers } = getPortModule;
 
 const isPackaged = app.isPackaged;
 
@@ -19,6 +21,7 @@ class StreamingServerService {
         // MCP service management
         this.mcpServices = new Map();
         this.mcpConfig = null;
+        this.allocatedPorts = new Set(); // Track allocated MCP ports
         this.loadMCPConfig();
 
         if (!isPackaged) {
@@ -124,30 +127,29 @@ class StreamingServerService {
             );
             return this.mcpServices.get(serviceKey);
         }
-
-        const port = await portfinder.getPortPromise({
-            port: 49152,
-            stopPort: 65535,
+        const port = await getPort({
+            port: portNumbers(49152, 65535),
+            exclude: Array.from(this.allocatedPorts), // Exclude already allocated ports
         });
 
-        const args = [...config.args];
-        for (let i = 0; i < args.length; i++) {
-            args[i] = args[i].replace("{PORT}", port);
-        }
+        this.allocatedPorts.add(port);
+
+        const command = generateMCPCommand(config, port);
 
         const workingDir = this.getWorkingDirectory();
 
         logger.info(
             "StreamingServer",
-            `Starting MCP service '${serviceKey}' on port ${port}: ${config.command} ${args.join(" ")} in ${workingDir}`
+            `Starting MCP service '${serviceKey}' on port ${port}: ${command} in ${workingDir}`
         );
 
-        const mcpProcess = spawn(config.command, args, {
+        const mcpProcess = spawn(command, {
             cwd: workingDir,
             stdio: ["pipe", "pipe", "pipe"],
             shell: true,
             env: {
                 ...process.env,
+                ...(config.env || {}), // Include environment variables from config
                 NODE_ENV: "production",
             },
         });
@@ -201,6 +203,7 @@ class StreamingServerService {
 
         await Promise.all(stopPromises);
         this.mcpServices.clear();
+        this.allocatedPorts.clear(); // Clear all allocated ports
     }
 
     /**
@@ -217,7 +220,6 @@ class StreamingServerService {
         if (mcpProcess && !mcpProcess.killed) {
             mcpProcess.kill("SIGTERM");
 
-            // Force kill if doesn't stop gracefully
             setTimeout(() => {
                 if (!mcpProcess.killed) {
                     logger.warn("MCP", `Force killing service '${serviceKey}'`);
@@ -227,6 +229,12 @@ class StreamingServerService {
         }
 
         this.mcpServices.delete(serviceKey);
+
+        // Remove port from allocated ports
+        if (serviceInfo.port) {
+            this.allocatedPorts.delete(serviceInfo.port);
+        }
+
         logger.info("MCP", `Service '${serviceKey}' stopped`);
     }
 
@@ -384,13 +392,10 @@ class StreamingServerService {
             return;
         }
 
-        // Stop MCP services first
         await this.stopMCPServices();
 
-        // Gracefully terminate the process
         this.serverProcess.kill("SIGTERM");
 
-        // If it doesn't stop gracefully, force kill after timeout
         setTimeout(() => {
             if (this.serverProcess && !this.serverProcess.killed) {
                 logger.warn("StreamingServer", "Force killing server process");
@@ -406,7 +411,6 @@ class StreamingServerService {
     setupEventHandlers() {
         if (!this.serverProcess) return;
 
-        // Handle stdout (our explicit log_info calls)
         if (this.serverProcess.stdout) {
             this.serverProcess.stdout.on("data", (data) => {
                 const output = data.toString().trim();
@@ -455,7 +459,6 @@ class StreamingServerService {
                     // Server not ready yet, continue waiting
                 }
 
-                // Check again after a short delay
                 setTimeout(checkServer, 1000);
             };
 
@@ -470,6 +473,7 @@ class StreamingServerService {
         this.isRunning = false;
         this.serverProcess = null;
         await this.stopMCPServices();
+        this.allocatedPorts.clear(); // Clear allocated ports on cleanup
     }
 
     /**
