@@ -25,7 +25,7 @@ class StreamingService {
     private isConnected = false;
 
     // Configuration
-    private readonly serverUrl = "ws://localhost:8765";
+    private readonly serverUrl = "wss://luna-ai-server.onrender.com";
 
     // Callbacks
     public onConnectionChange: ((connected: boolean) => void) | null = null;

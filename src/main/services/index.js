@@ -29,11 +29,11 @@ async function initializeServices() {
     // Initialize overlay service
     const overlayService = getOverlayService();
 
-    // Start the streaming server
-    const serverStarted = await streamingServerService.startServer();
-    if (!serverStarted) {
-        logger.error("Services", "Failed to start streaming server");
-    }
+    // // Start the streaming server
+    // const serverStarted = await streamingServerService.startServer();
+    // if (!serverStarted) {
+    //     logger.error("Services", "Failed to start streaming server");
+    // }
 
     return {
         credentialsService,

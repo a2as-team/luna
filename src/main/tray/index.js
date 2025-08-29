@@ -1,5 +1,5 @@
 const { app, Menu, Tray } = require("electron");
-const { getAsset } = require("../utils");
+const path = require("path");
 const { getMainWindow, createMainWindow } = require("../windows/main-window");
 
 /**
@@ -8,7 +8,7 @@ const { getMainWindow, createMainWindow } = require("../windows/main-window");
  * @throws {Error} If tray creation fails.
  */
 async function createTray() {
-    const iconPath = getAsset("luna-tray.png", "images");
+    const iconPath = path.join(app.getAppPath(), "assets/images", "luna-tray.png");
     const tray = new Tray(iconPath);
     tray.setToolTip("Luna Assistant");
     tray.setContextMenu(

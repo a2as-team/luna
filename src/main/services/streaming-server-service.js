@@ -3,7 +3,12 @@ const path = require("path");
 const fs = require("fs");
 const os = require("os");
 const { app } = require("electron");
-const { logger, generateMCPCommand, getPythonExecutablePath, getServerExecutablePath } = require("../utils");
+const {
+    logger,
+    generateMCPCommand,
+    getPythonExecutablePath,
+    getServerExecutablePath,
+} = require("../utils");
 const { getSettingsService } = require("./user/settings-service");
 const getPortModule = require("get-port");
 const getPort = getPortModule.default || getPortModule;
@@ -15,8 +20,10 @@ class StreamingServerService {
     constructor() {
         this.serverProcess = null;
         this.isRunning = false;
-        this.serverPort = 8765;
-        this.serverHost = "localhost";
+
+        // Initialize server host and port from environment variables
+        this.serverHost = process.env.STREAMING_SERVER_HOST || "localhost";
+        this.serverPort = parseInt(process.env.STREAMING_SERVER_PORT) || 8765;
 
         this.mcpServices = new Map();
         this.mcpConfig = null;
@@ -243,8 +250,6 @@ class StreamingServerService {
         return mapping;
     }
 
-    
-
     /**
      * Start the Python streaming server
      */
@@ -275,7 +280,7 @@ class StreamingServerService {
                 ...process.env,
                 MCP_PORTS: mcpPortsJson,
                 GOOGLE_CLIENT_SECRETS_FILE: GOOGLE_CLIENT_SECRETS_FILE,
-                GOOGLE_TOKEN_FILE: GOOGLE_TOKEN_FILE
+                GOOGLE_TOKEN_FILE: GOOGLE_TOKEN_FILE,
             },
         };
 
@@ -283,7 +288,11 @@ class StreamingServerService {
             // In development: use the source directory
             const pythonExecutable = this.pythonExecutablePath;
 
-            this.serverProcess = spawn(pythonExecutable, ["-m", "agent"], serverOptions);
+            this.serverProcess = spawn(
+                pythonExecutable,
+                ["-m", "agent"],
+                serverOptions
+            );
         } else {
             // Production: use executable
             const serverPath = this.serverPath;
@@ -401,7 +410,7 @@ class StreamingServerService {
      * Get the server URL for WebSocket connections
      */
     getWebSocketURL() {
-        return `ws://${this.serverHost}:${this.serverPort}`;
+        return `ws://${this.serverHost}:${this.serverPort}/ws`;
     }
 }
 

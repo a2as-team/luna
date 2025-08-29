@@ -37,7 +37,7 @@ app.whenReady().then(() => {
                 // WARNING: The current Content-Security-Policy is permissive and should be
                 // tightened for production.
                 "Content-Security-Policy": [
-                    "default-src 'self' 'unsafe-inline'; connect-src 'self' file: luna-asset: ws://localhost:* wss://localhost:* https://*.picovoice.ai https://*.picovoice.net https://kmp1.picovoice.net wss://*.picovoice.ai wss://*.picovoice.net https://generativelanguage.googleapis.com https://*.googleapis.com https://api.openweathermap.org https://*.openweathermap.org; media-src 'self' blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline' http://localhost:3000 blob:; script-src-elem 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;",
+                    "default-src 'self' 'unsafe-inline'; connect-src 'self' file: luna-asset: ws://localhost:* wss://localhost:* https://*.picovoice.ai https://*.picovoice.net https://kmp1.picovoice.net wss://*.picovoice.ai wss://*.picovoice.net https://generativelanguage.googleapis.com https://*.googleapis.com https://api.openweathermap.org https://*.openweathermap.org wss://luna-ai-server.onrender.com; media-src 'self' blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline' http://localhost:3000 blob:; script-src-elem 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;",
                 ],
             },
         });
@@ -72,12 +72,10 @@ app.on("before-quit", async (event) => {
     } catch (error) {
         logger.error("Main", `Error during cleanup: ${error.message}`);
     } finally {
-        // Now actually quit - this will trigger before-quit again, but isCleaningUp will be true
         app.quit();
     }
 });
 
-// Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (require("electron-squirrel-startup")) {
     app.quit();
 }

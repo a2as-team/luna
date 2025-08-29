@@ -28,8 +28,10 @@ class StreamingService {
     private isVideoStreaming = false;
     private isMicrophoneMuted = false;
 
+    private isDev = true
+
     // Configuration
-    private readonly serverUrl = "ws://localhost:8765";
+    private readonly serverUrl = this.isDev ? "ws://localhost:8765" : "wss://luna-ai-server.onrender.com";
     private readonly sampleRate = 24000;
     private readonly frameRate = 1;
     private readonly jpegQuality = 1.0;
@@ -613,6 +615,11 @@ class StreamingService {
     private handleServerMessage(data: string) {
         try {
             const message = JSON.parse(data);
+
+            if (message.type === "ping") {
+                console.log("Ping received!");
+                this.websocket!.send(JSON.stringify({ type: "pong" , timestamp: Date.now() }));
+            }
 
             // Handle reminder requests from agent tools
             if (message.type === "reminder_request") {

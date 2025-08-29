@@ -5,8 +5,6 @@ const {
     logger,
     getScreenSources,
     getPrimaryScreenSource,
-    getKey,
-    getAsset,
 } = require("../utils");
 const { getSettingsService } = require("./user/settings-service");
 const { getReminderService } = require("./user/reminder-service");
@@ -14,6 +12,7 @@ const { getAutomationService } = require("./overlay/automation-service");
 const { getWorkspaceService } = require("./user/workspace-service");
 const { getMemoryService } = require("./user/memory-service");
 const { getStreamingServerService } = require("./streaming-server-service");
+const { getCredentialsService } = require("../services/user/credentials-service");
 
 let eventsService = null;
 
@@ -62,11 +61,10 @@ class EventsService extends EventEmitter {
         const automationService = getAutomationService();
         const workspaceService = await getWorkspaceService();
         const streamingService = getStreamingServerService();
+        const credentialsService = getCredentialsService();
 
         const invokeHandlers = {
             error: this.logError,
-            "get-key": getKey,
-            "get-asset": (type, ...args) => getAsset(args[0], type),
             "screen-capturer:get-sources": getScreenSources,
             "screen-capturer:get-primary-source": getPrimaryScreenSource,
             "get-mcp-port-mapping": () => {
@@ -77,6 +75,9 @@ class EventsService extends EventEmitter {
             },
             "get-setting": (keyName) => {
                 return settingsService.getConfig(keyName);
+            },
+            "get-key": (keyName) => {
+                return credentialsService.getCredentials(`${keyName}-key`);
             },
             "reminder:save": async (reminderData) => {
                 return await reminderService.saveReminder(reminderData);

@@ -4,11 +4,9 @@
  */
 
 const { 
-    getAsset, 
-    getKey, 
     getPythonExecutablePath,
     getServerExecutablePath
-} = require("./get-assets");
+} = require("./get-paths");
 
 const {
     getScreenSources,
@@ -20,9 +18,7 @@ const { generateMCPCommand } = require("./mcp-loader-util");
 
 // Re-export all utilities for clean imports
 module.exports = {
-    // Asset utilities
-    getAsset,
-    getKey,
+    // Program path utilities
     getPythonExecutablePath,
     getServerExecutablePath,
 

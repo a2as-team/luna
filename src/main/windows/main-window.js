@@ -1,5 +1,5 @@
 const { BrowserWindow, app } = require("electron");
-const { getAsset } = require("../utils");
+const path = require("path")
 
 let mainWindow = null;
 
@@ -41,7 +41,7 @@ function createMainWindow() {
         if (!app.isPackaged) {
             mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
         } else {
-            mainWindow.loadFile(getAsset("main/index.html"));
+            mainWindow.loadFile(path.join(app.getAppPath(), "renderer/main/index.html"));
         }
 
         mainWindow.on("closed", () => {
