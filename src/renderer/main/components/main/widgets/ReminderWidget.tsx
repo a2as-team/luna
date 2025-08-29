@@ -77,7 +77,7 @@ const ReminderWidget: React.FC<ReminderWidgetProps> = ({ editMode, onClick }) =>
             className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer"
             onClick={!editMode ? onClick : undefined}
         >
-                <h1 className="text-md text-white mb-2">Reminders</h1>
+                <h1 className="text-md text-white mb-[9px]">Reminders</h1>
 
                 {error && (
                     <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
@@ -99,8 +99,8 @@ const ReminderWidget: React.FC<ReminderWidgetProps> = ({ editMode, onClick }) =>
                                 key={reminder.id}
                                 className="border-[0.05px] border-[rgba(200,200,200,0.1)] rounded-lg p-2 shadow-sm"
                             >
-                                <div className="grid grid-cols-3 gap-4 mb-2">
-                                    <div className="col-span-1">
+                                <div className="flex gap-4 mb-2">
+                                    <div className="w-2/5">
                                         <h3 className="text-md font-semibold mb-2">
                                             {reminder.title}
                                         </h3>

@@ -7,12 +7,12 @@ import FontDropdown from "../components/main/FontDropdown";
 import ColorPicker from "../components/main/Colorpicker";
 import BackgroundImageUploader from "../components/main/BackgroundImageUploader";
 import { useFont } from "../contexts/FontContext";
+import { useOrbColors } from "../contexts/OrbColorsContext";
 
 interface ConfigurationProps {
     goBack: () => void;
 }
 
-// Tab content components - moved outside to prevent recreation on each render
 const GeneralContent: React.FC<{ enabled: boolean; setEnabled: (value: boolean) => void }> = ({ enabled, setEnabled }) => (
     <div className="flex flex-col gap-2">
         <h2 className="text-xl text-accent mt-10">General</h2>
@@ -24,22 +24,38 @@ const GeneralContent: React.FC<{ enabled: boolean; setEnabled: (value: boolean) 
             <Switch checked={enabled} onChange={setEnabled} />
         </PreferencesCard>
         <PreferencesCard
-            header="Biyoo Mu"
-            description="My cute shiwu."
+            header="Username"
+            description="What you'd like Luna to call you."
             onClick={() => console.log("General Settings Clicked")}
         />
-        <PreferencesCard
-            header="I love shiwu"
-            description="I am gonna touch u"
-            onClick={() => console.log("General Settings Clicked")}
-        />
+        <div className="h-2"/>
+        <div className="text-sm text-[rgba(76,80,90,0.5)]">About Luna</div>
+        <div className="text-sm text-[rgba(85,90,100,1)]">
+            Luna is your personal AI assistant developed by shiw x2.
+            It is designed to help you with various tasks and provide information.
+            Some features of Luna include:<br /><br />
+            - Google Suite (Gmail, Calendar, Drive) and Spotify integration<br />
+            - Reminders<br />
+            - Highly customizable UI<br />
+            - Information retrieval<br />
+            - And much more!
+        </div>
     </div>
 );
 
 const AppearanceContent: React.FC = () => {
     const { font, setFont } = useFont();
-    const [orbColor, setOrbColor] = useState("#8862E3");
-    const [orbColor2, setOrbColor2] = useState("#ddaaff");
+    const { 
+        orbPrimaryColor, 
+        orbSecondaryColor, 
+        orbTertiaryColor,
+        setOrbPrimaryColor,
+        setOrbSecondaryColor,
+        setOrbTertiaryColor,
+        saveColors,
+        hasUnsavedChanges,
+        resetColors
+    } = useOrbColors();
     
     return (
         <div className="flex flex-col gap-2">
@@ -96,40 +112,61 @@ const AppearanceContent: React.FC = () => {
                 header="Orb Colors"
                 description="Change Luna's orb colors."
             >
-            {/* colorpickers 
-            
-            <ColorPicker
-                value={orbColor}
-                onChange={(color) => {
-                    setOrbColor(color);
-                    console.log("Orb color changed to:", color);
-                }}
-                label="Primary Orb Color"
-                placeholder="Select orb color"
-            />
-            <ColorPicker
-                value={orbColor2}
-                onChange={(color) => {
-                    setOrbColor2(color);
-                    console.log("Orb color changed to:", color);
-                }}
-                label="Secondary Orb Color"
-                placeholder="Select orb color"
-            />
-            
-            */}
-            <div className="flex flex-col w-[188px] gap-3">
-                <div
-                    className="relative w-28 h-28 rounded-full flex items-center justify-center shadow-xl mx-auto"
-                    style={{
-                        background: `radial-gradient(circle, #ef4444, rgba(255,255,255,0.4))`,
-                        boxShadow: `
-                            inset 0px 0px 15px rgba(255,255,255,0.3), 
-                            inset 20px 0px 30px #d946ef,
-                            inset -10px 0px 40px #06b6d4
-                        `
-                    }}
-                ></div>
+            <div className="flex flex-col gap-3">
+                <ColorPicker
+                    value={orbPrimaryColor}
+                    onChange={setOrbPrimaryColor}
+                    label="Primary Color (Center)"
+                    placeholder="Select primary color"
+                />
+                <ColorPicker
+                    value={orbSecondaryColor}
+                    onChange={setOrbSecondaryColor}
+                    label="Secondary Color (Magenta)"
+                    placeholder="Select secondary color"
+                />
+                <ColorPicker
+                    value={orbTertiaryColor}
+                    onChange={setOrbTertiaryColor}
+                    label="Tertiary Color (Cyan)"
+                    placeholder="Select tertiary color"
+                />
+                <div className="text-sm text-[rgba(76,80,90,0.5)]">Preview</div>
+                <div className="w-full h-24 rounded-lg flex items-center justify-center">
+                    <div
+                        className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-xl"
+                        style={{
+                            background: `radial-gradient(circle, ${orbPrimaryColor}, rgba(255,255,255,0.4))`,
+                            boxShadow: `
+                                inset 0px 0px 15px rgba(255,255,255,0.3), 
+                                inset 20px 0px 30px ${orbSecondaryColor},
+                                inset -10px 0px 40px ${orbTertiaryColor},
+                                inset 0px 0px 15px rgba(255,255,255,0.3)
+                            `
+                        }}
+                    ></div>
+                </div>
+                {hasUnsavedChanges && (
+                    <div className="text-sm text-orange-500 mb-2">
+                        You have unsaved changes
+                    </div>
+                )}
+                <div className="flex gap-2">
+                    <button
+                        onClick={saveColors}
+                        disabled={!hasUnsavedChanges}
+                        className="w-full px-3 py-[10px] text-sm bg-accent text-white rounded hover:bg-accent/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        {hasUnsavedChanges ? 'Save Changes' : 'Saved'}
+                    </button>
+                    <button
+                        onClick={resetColors}
+                        className="px-3 py-2 text-sm bg-backgroundColor2 text-textColor border border-borderColor rounded hover:bg-borderColor transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        Reset
+                    </button>
+                </div>
+                
             </div>
             </PreferencesCard>
         </div>
@@ -184,7 +221,7 @@ const Configuration: React.FC<ConfigurationProps> = ({ goBack }) => {
             </div>
 
             {/* window content */}
-            <div className="flex flex-col p-8">
+            <div className="flex flex-col p-8 overflow-auto">
                 {renderContent()}
             </div>
         </div>

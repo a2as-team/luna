@@ -85,7 +85,7 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center gap-3 w-full p-2 text-left text-sm bg-backgroundColor border border-borderColor rounded text-textColor hover:bg-backgroundColor2 transition-colors"
+                className="flex items-center gap-3 w-[216px] p-2 text-left text-sm bg-backgroundColor border border-borderColor rounded text-textColor hover:bg-backgroundColor2 transition-colors"
             >
                 <div 
                     className="w-6 h-6 rounded border border-borderColor"
@@ -99,16 +99,16 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
 
             {/* Color Picker Dropdown */}
             {isOpen && (
-                <div className="absolute top-full left-0 right-0 bg-backgroundColor border border-borderColor rounded mt-1 z-50 p-4 shadow-lg w-[240px]">
+                <div className="absolute top-full left-0 right-0 bg-backgroundColor2 border border-borderColor rounded mt-1 z-50 p-4 shadow-lg bg-red">
                     {/* Preset Colors Grid */}
                     <div className="mb-4">
                         <h4 className="text-sm font-medium text-textColor mb-2">Preset Colors</h4>
-                        <div className="grid grid-cols-8 gap-2">
+                        <div className="grid grid-cols-8 gap-1">
                             {presetColors.map((color, index) => (
                                 <button
                                     key={index}
                                     onClick={() => handleColorSelect(color)}
-                                    className={`w-8 h-8 rounded border-2 transition-all hover:scale-110 ${
+                                    className={`aspect-square rounded border-2 transition-all hover:scale-110 ${
                                         value === color 
                                             ? 'border-accent shadow-md' 
                                             : 'border-borderColor hover:border-textColor'
@@ -122,14 +122,14 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
 
                     {/* Custom Color Input */}
                     {showCustomInput && (
-                        <div>
+                        <div className="">
                             <h4 className="text-sm font-medium text-textColor mb-2">Custom Color</h4>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1 w-full">
                                 <input
                                     type="color"
                                     value={customColor}
                                     onChange={handleCustomColorChange}
-                                    className="w-10 h-8 rounded border border-borderColor cursor-pointer"
+                                    className="w-8 h-8 rounded border border-borderColor cursor-pointer"
                                 />
                                 <input
                                     type="text"
@@ -142,12 +142,12 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
                                         }
                                     }}
                                     placeholder="#8862E3"
-                                    className="flex-1 px-3 py-1 text-sm bg-backgroundColor2 border border-borderColor rounded text-textColor focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
+                                    className="flex-1 px-3 py-1 text-sm w-16 bg-backgroundColor2 border border-borderColor rounded text-textColor focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
                                 />
                                 <button
                                     onClick={() => handleColorSelect(customColor)}
                                     disabled={!isValidHex(customColor)}
-                                    className="px-3 py-1 text-sm bg-accent text-white rounded hover:bg-accent/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    className="p-1 w-12 h-[30px] text-xs text-center bg-accent text-white rounded hover:bg-accent/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                 >
                                     Apply
                                 </button>

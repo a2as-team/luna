@@ -74,7 +74,7 @@ const BackgroundImageUploader: React.FC<BackgroundImageUploaderProps> = ({ class
     return (
         <div className={`flex flex-col gap-3 ${className}`}>
             {/* Preview */}
-            <div className="w-full h-24 rounded-lg overflow-hidden border border-borderColor">
+            <div className="w-[216px] h-24 rounded-lg overflow-hidden border border-borderColor">
                 <img 
                     src={currentImage} 
                     alt="Background preview" 

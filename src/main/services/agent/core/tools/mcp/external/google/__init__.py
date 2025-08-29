@@ -1,5 +1,4 @@
 # filepath: src/main/services/agent/core/tools/mcp/external/google/google_mcp.py
-from nt import environ
 import os
 import sys
 from google.adk.tools.mcp_tool.mcp_toolset import MCPToolset, StdioServerParameters, StdioConnectionParams

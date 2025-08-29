@@ -14,6 +14,7 @@ import WidgetGrid, { WidgetGridRef } from "./components/main/WidgetGrid";
 import { Button } from "./components/main/Button";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { FontProvider } from "./contexts/FontContext";
+import { OrbColorsProvider } from "./contexts/OrbColorsContext";
 
 
 function App() {
@@ -294,11 +295,13 @@ function App() {
     return (
         <ThemeProvider>
             <FontProvider>
-                <div className={`transition-all duration-1000 ease-out ${
-                    isLoaded ? 'blur-0 opacity-100' : 'blur-md opacity-0'
-                }`}>
-                    {pageComponent}
-                </div>
+                <OrbColorsProvider>
+                    <div className={`transition-all duration-1000 ease-out ${
+                        isLoaded ? 'blur-0 opacity-100' : 'blur-md opacity-0'
+                    }`}>
+                        {pageComponent}
+                    </div>
+                </OrbColorsProvider>
             </FontProvider>
         </ThemeProvider>
     );

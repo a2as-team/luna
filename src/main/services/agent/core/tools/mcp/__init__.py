@@ -9,8 +9,8 @@ async def get_mcp_tools():
     if filesystem_tools:
         mcp_servers.append(filesystem_tools)
 
-    google_mcp = await get_google_mcp()
-    if google_mcp:
-        mcp_servers.append(google_mcp)
+    # google_mcp = await get_google_mcp()
+    # if google_mcp:
+    #     mcp_servers.append(google_mcp)
 
     return mcp_servers
