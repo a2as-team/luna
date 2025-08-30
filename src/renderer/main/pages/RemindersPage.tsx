@@ -64,9 +64,11 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                 <div className="mb-4">
                     <button
                         onClick={goBack}
-                        className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600"
+                        className="p-1 my-[6px] bg-backgroundColor2 text-textColor border border-borderColor rounded hover:bg-borderColor transition-colors"
                     >
-                        Back
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
                     </button>
                 </div>
                 <h2 className="text-xl text-accent mb-4">Reminders</h2>
@@ -81,15 +83,17 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                 <div className="flex items-center gap-3">
                     <button
                         onClick={goBack}
-                        className="px-4 py-2 bg-backgroundColor2 text-textColor border border-borderColor rounded hover:bg-borderColor transition-colors"
+                        className="p-1 my-[6px] bg-backgroundColor2 text-textColor border border-borderColor rounded hover:bg-borderColor transition-colors"
                     >
-                        Back
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
                     </button>
                     
                 </div>
                 <button
                     onClick={loadReminders}
-                    className="px-4 py-2 bg-accent text-white rounded hover:opacity-80 transition-opacity"
+                    className="px-3 py-2 bg-accent text-white text-xs rounded hover:opacity-80 transition-opacity"
                 >
                     Refresh
                 </button>

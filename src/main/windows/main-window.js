@@ -14,6 +14,12 @@ function createMainWindow() {
             width: 1000,
             height: 750,
             backgroundColor: "#000000",
+            titleBarStyle: 'hidden',
+            ...(process.platform !== 'darwin' ? { titleBarOverlay: true } : {}),
+            titleBarOverlay: {
+                color: '#2f3241',
+                symbolColor: '#74b1be',
+            },
             webPreferences: {
                 preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
                 contextIsolation: true,

@@ -1,7 +1,9 @@
+/* ===== TAILWIND CSS ===== */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ===== CSS VARIABLES & THEME CONFIGURATION ===== */
 @layer base {
   :root {
     /* Light theme colors */
@@ -24,7 +26,7 @@
     --color-textColor: 210 210 220; /* Light text */
   }
   
-  /* Font classes */
+  /* Font family utility classes */
   .font-plus-jakarta {
     --font-family: 'Plus Jakarta Sans', sans-serif;
   }
@@ -46,6 +48,7 @@
   }
 }
 
+/* ===== FONT DECLARATIONS ===== */
 @font-face {
   font-family: 'Plus Jakarta Sans';
   src: url('../fonts/PlusJakartaSans-VariableFont_wght.ttf') format('truetype');
@@ -81,11 +84,104 @@
   font-display: swap;
 }
 
+/* ===== BASE STYLES ===== */
 body {
   font-family: var(--font-family);
 }
 
-/* Ensure font is applied to all text elements */
+/* ===== ELECTRON TITLEBAR ===== */
+.titlebar {
+  height: 30px;
+  /* Glassmorphism gradient background */
+  background: linear-gradient(
+    135deg,
+    rgba(var(--color-accent), 0.12) 0%,
+    rgba(var(--color-backgroundColor2), 0.08) 25%,
+    rgba(var(--color-accent), 0.06) 50%,
+    rgba(var(--color-backgroundColor), 0.1) 75%,
+    rgba(var(--color-accent), 0.08) 100%
+  );
+  
+  /* Enhanced glassmorphism effects */
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  
+  /* Subtle border gradients */
+  border-bottom: 1px solid;
+  border-color: rgba(200, 200, 200, 0.1);
+  
+  /* Subtle inner glow */
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(var(--color-accent), 0.1),
+    0 1px 10px rgba(var(--color-accent), 0.05);
+  
+  color: rgba(200,200,200,0.4);
+  font-size: small;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  app-region: drag;
+  z-index: 999999;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  
+  /* Smooth transitions */
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Hover effect for enhanced interactivity */
+.titlebar:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--color-accent), 0.18) 0%,
+    rgba(var(--color-backgroundColor2), 0.12) 25%,
+    rgba(var(--color-accent), 0.1) 50%,
+    rgba(var(--color-backgroundColor), 0.14) 75%,
+    rgba(var(--color-accent), 0.12) 100%
+  );
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 -1px 0 rgba(var(--color-accent), 0.15),
+    0 2px 15px rgba(var(--color-accent), 0.08);
+}
+
+/* Dark mode specific adjustments */
+.dark .titlebar {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--color-accent), 0.15) 0%,
+    rgba(var(--color-backgroundColor2), 0.1) 25%,
+    rgba(var(--color-accent), 0.08) 50%,
+    rgba(var(--color-backgroundColor), 0.12) 75%,
+    rgba(var(--color-accent), 0.1) 100%
+  );
+  
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 -1px 0 rgba(var(--color-accent), 0.15),
+    0 1px 10px rgba(var(--color-accent), 0.1);
+}
+
+.dark .titlebar:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--color-accent), 0.22) 0%,
+    rgba(var(--color-backgroundColor2), 0.15) 25%,
+    rgba(var(--color-accent), 0.12) 50%,
+    rgba(var(--color-backgroundColor), 0.18) 75%,
+    rgba(var(--color-accent), 0.15) 100%
+  );
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(var(--color-accent), 0.2),
+    0 2px 15px rgba(var(--color-accent), 0.15);
+}
+
+/* ===== FONT UTILITY CLASSES ===== */
 .font-plus-jakarta,
 .font-plus-jakarta * {
   font-family: 'Plus Jakarta Sans', sans-serif !important;
@@ -111,9 +207,9 @@ body {
   font-family: 'Roboto Mono', monospace !important;
 }
 
-/* React Grid Layout Customization */
+/* ===== REACT GRID LAYOUT CUSTOMIZATION ===== */
 .react-grid-placeholder {
-  background: rgba(0,0,0,0.3) !important; 
+  background: rgba(0, 0, 0, 0.3) !important; 
   border-radius: 8px !important;
 }
 
@@ -123,10 +219,95 @@ body {
   opacity: 0.8 !important;
 }
 
+/* ===== ANIMATIONS ===== */
 @keyframes wobble {
   0% { transform: rotate(0deg); }
   25% { transform: rotate(5deg); }
   75% { transform: rotate(-5deg); }
   100% { transform: rotate(0deg); }
+}
+
+/* ===== GLASSMORPHISM UTILITY CLASSES ===== */
+.glass-surface {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--color-accent), 0.08) 0%,
+    rgba(var(--color-backgroundColor2), 0.05) 50%,
+    rgba(var(--color-accent), 0.06) 100%
+  );
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid rgba(var(--color-borderColor), 0.2);
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 4px 20px rgba(var(--color-accent), 0.05);
+}
+
+.glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(var(--color-backgroundColor), 0.4) 0%,
+    rgba(var(--color-accent), 0.06) 30%,
+    rgba(var(--color-backgroundColor2), 0.3) 100%
+  );
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  border: 1px solid rgba(var(--color-borderColor), 0.15);
+  border-radius: 12px;
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 32px rgba(var(--color-accent), 0.08);
+}
+
+.glass-accent {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--color-accent), 0.15) 0%,
+    rgba(var(--color-accent), 0.08) 50%,
+    rgba(var(--color-accent), 0.12) 100%
+  );
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid rgba(var(--color-accent), 0.25);
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 6px 24px rgba(var(--color-accent), 0.12);
+}
+
+/* Dark mode glassmorphism adjustments */
+.dark .glass-surface {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--color-accent), 0.12) 0%,
+    rgba(var(--color-backgroundColor2), 0.08) 50%,
+    rgba(var(--color-accent), 0.1) 100%
+  );
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 4px 20px rgba(var(--color-accent), 0.1);
+}
+
+.dark .glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(var(--color-backgroundColor), 0.6) 0%,
+    rgba(var(--color-accent), 0.1) 30%,
+    rgba(var(--color-backgroundColor2), 0.4) 100%
+  );
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 8px 32px rgba(var(--color-accent), 0.15);
+}
+
+.dark .glass-accent {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--color-accent), 0.2) 0%,
+    rgba(var(--color-accent), 0.12) 50%,
+    rgba(var(--color-accent), 0.18) 100%
+  );
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 6px 24px rgba(var(--color-accent), 0.18);
 }
 

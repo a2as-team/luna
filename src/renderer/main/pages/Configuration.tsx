@@ -114,22 +114,22 @@ const AppearanceContent: React.FC = () => {
             >
             <div className="flex flex-col gap-3">
                 <ColorPicker
-                    value={orbPrimaryColor}
-                    onChange={setOrbPrimaryColor}
-                    label="Primary Color (Center)"
-                    placeholder="Select primary color"
-                />
-                <ColorPicker
                     value={orbSecondaryColor}
                     onChange={setOrbSecondaryColor}
-                    label="Secondary Color (Magenta)"
-                    placeholder="Select secondary color"
+                    label="Left Color"
+                    placeholder="Select left color"
+                />
+                <ColorPicker
+                    value={orbPrimaryColor}
+                    onChange={setOrbPrimaryColor}
+                    label="Center Color"
+                    placeholder="Select center color"
                 />
                 <ColorPicker
                     value={orbTertiaryColor}
                     onChange={setOrbTertiaryColor}
-                    label="Tertiary Color (Cyan)"
-                    placeholder="Select tertiary color"
+                    label="Right Color"
+                    placeholder="Select right color"
                 />
                 <div className="text-sm text-[rgba(76,80,90,0.5)]">Preview</div>
                 <div className="w-full h-24 rounded-lg flex items-center justify-center">
@@ -206,9 +206,11 @@ const Configuration: React.FC<ConfigurationProps> = ({ goBack }) => {
                 <div className="pt-8 pb-2 px-8">
                     <button
                         onClick={goBack}
-                        className="px-4 py-2 bg-backgroundColor2 text-textColor border border-borderColor rounded hover:bg-borderColor transition-colors"
+                        className="p-1 my-[6px] bg-backgroundColor2 text-textColor border border-borderColor rounded hover:bg-borderColor transition-colors"
                     >
-                        Back
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
                     </button>
                     <h2 className="text-xl text-accent">Configuration</h2>
                 </div>

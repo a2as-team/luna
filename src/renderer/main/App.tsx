@@ -159,7 +159,7 @@ function App() {
                         </div>
 
                         {/* Collapsible navbar - slides down on hover */}
-                        <div className="group fixed top-0 left-0 right-0 z-20">
+                        <div className="group fixed top-[30px] left-0 right-0 z-20">
                             {/* Hover trigger area */}
                             <div className="h-12 w-full"></div>
                             
