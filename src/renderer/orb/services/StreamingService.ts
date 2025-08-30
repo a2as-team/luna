@@ -48,10 +48,6 @@ class StreamingService {
         | null = null;
     public onVideoStateChange: ((streaming: boolean) => void) | null = null;
 
-    constructor() {
-        // No clientId needed anymore
-    }
-
     /**
      * Pre-warm the audio system for faster streaming start
      */
