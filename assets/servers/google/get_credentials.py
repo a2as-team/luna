@@ -34,7 +34,6 @@ def get_credentials():
 
         os.makedirs(os.path.dirname(TOKEN_PATH), exist_ok=True)
         
-        # Use 'w' mode to explicitly overwrite the file completely
         with open(TOKEN_PATH, 'w') as token_file:
             token_file.write(creds.to_json())
         print(f"Credentials successfully saved to '{TOKEN_PATH}'")
