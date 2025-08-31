@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Button } from "../components/main/Button";
 
 interface MemoryPageProps {
     goBack: () => void;
@@ -245,22 +246,17 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
     };
 
     return (
-        <div className="flex-1 p-6 bg-gray-50">
+        <div className="p-8 h-screen bg-backgroundColor overflow-auto">
             <div className="max-w-6xl mx-auto">
                 {/* Header */}
                 <div className="mb-6">
                     <div className="flex items-center gap-4 mb-2">
-                        <button
-                            onClick={goBack}
-                            className="px-4 py-2 bg-gray-600 text-white font-medium rounded-lg hover:bg-gray-700"
-                        >
-                            ← Back
-                        </button>
+                        <Button label="← Back" onClick={goBack} variant="back" />
                         <h1 className="text-2xl font-bold text-gray-900">
                             Memory Management
                         </h1>
                     </div>
-                    <p className="text-gray-600">
+                    <p className="text-textGlassy1">
                         Manage Luna's persistent memory and knowledge base
                     </p>
                 </div>
@@ -367,35 +363,24 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
                     {/* Search Results */}
                     {searchResults.length > 0 && (
                         <div className="mt-4">
-                            <h3 className="text-sm font-medium text-gray-700 mb-2">
+                            <h3 className="text-sm font-medium text-textGlassy1 mb-2">
                                 Search Results ({searchResults.length})
                             </h3>
                             <div className="space-y-2">
                                 {searchResults.map((memory) => (
                                     <div
                                         key={memory.id}
-                                        className="p-3 bg-green-50 border border-green-200 rounded-lg"
+                                        className="p-3 border border-borderColor rounded-lg bg-glassy"
                                     >
-                                        <p className="text-gray-900">
+                                        <p className="text-textColor">
                                             {memory.memory}
                                         </p>
-                                        <div className="mt-2 flex items-center justify-between text-sm text-gray-500">
-                                            <span
-                                                className={`font-medium ${getConfidenceColor(memory.confidence)}`}
-                                            >
-                                                Confidence:{" "}
-                                                {(
-                                                    memory.confidence * 100
-                                                ).toFixed(0)}
-                                                % (
-                                                {getConfidenceLabel(
-                                                    memory.confidence
-                                                )}
-                                                )
+                                        <div className="mt-2 flex items-center justify-between text-sm text-textGlassy2">
+                                            <span className={`font-medium ${getConfidenceColor(memory.confidence)}`}>
+                                                Confidence: {(memory.confidence * 100).toFixed(0)}% ({getConfidenceLabel(memory.confidence)})
                                             </span>
                                             <span>
-                                                Created:{" "}
-                                                {formatDate(memory.created_at)}
+                                                Created: {formatDate(memory.created_at)}
                                             </span>
                                         </div>
                                     </div>
@@ -406,8 +391,8 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
                 </div>
 
                 {/* All Memories Section */}
-                <div className="bg-white rounded-lg shadow-sm border">
-                    <div className="p-6 border-b border-gray-200">
+                <div className="rounded-lg shadow-sm border bg-glassy">
+                    <div className="p-6 border-b border-borderColor">
                         <div className="flex items-center justify-between">
                             <h2 className="text-lg font-semibold text-gray-900">
                                 All Memories ({memories.length})

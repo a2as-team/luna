@@ -67,22 +67,6 @@ const AppearanceContent: React.FC = () => {
                 description="Toggle Luna's theme."
             >
                 <ThemeToggle />
-                {/* TO BE IMPLEMENTED IN THE FUTURE (AFTER SPECIFIC COLOR CHOICES ARE DONE)
-                <div className="flex gap-2">
-                    <div className="flex flex-col p-1 w-16 h-16 rounded-lg bg-[rgba(255,255,255,0.1)] text-textColor gap-1">
-                        <div className="text-xs">
-                            Light
-                        </div>
-                        <div className="rounded-lg bg-gradient-to-br from-[#cfc4ed] to-[#efe6fa] h-full" />
-                    </div>
-                    <div className="flex flex-col p-1 w-16 h-16 rounded-lg bg-[rgba(255,255,255,0.1)] text-textColor gap-1">
-                        <div className="text-xs">
-                            Dark
-                        </div>
-                        <div className="rounded-lg bg-gradient-to-br from-[#1b1823] to-[#2b104f] h-full" />
-                    </div>
-                </div>
-                */}
             </PreferencesCard>
             <PreferencesCard
                 header="Background Image"
@@ -201,9 +185,9 @@ const Configuration: React.FC<ConfigurationProps> = ({ goBack }) => {
     
     return (
         <div className="grid grid-cols-[1fr_3fr] h-screen w-full bg-backgroundColor font-fontUrl">
-            <div className="flex flex-col bg-backgroundColor2 h-full w-full border border-borderColor">
+            <div className="flex flex-col bg-backgroundColor2 h-full w-full border border-borderColor backdrop-blur-lg">
                 {/* Sidebar */}
-                <div className="pt-8 pb-2 px-8">
+                <div className="pt-12 pb-2 px-8">
                     <button
                         onClick={goBack}
                         className="p-1 my-[6px] bg-backgroundColor2 text-textColor border border-borderColor rounded hover:bg-borderColor transition-colors"
@@ -223,7 +207,7 @@ const Configuration: React.FC<ConfigurationProps> = ({ goBack }) => {
             </div>
 
             {/* window content */}
-            <div className="flex flex-col p-8 overflow-auto">
+            <div className="flex flex-col pt-12 px-8 pb-8 overflow-auto">
                 {renderContent()}
             </div>
         </div>
