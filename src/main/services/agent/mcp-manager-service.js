@@ -208,22 +208,13 @@ class MCPManagerService {
                     `${dynamicFile}.json`
                 );
 
-                // Ensure the directory exists
+                // Ensure the directory exists (but don't create the file)
                 const dynamicDir = path.dirname(dynamicFilePath);
                 if (!fs.existsSync(dynamicDir)) {
                     fs.mkdirSync(dynamicDir, { recursive: true });
                     logger.info(
                         "MCPManager",
                         `Created directory for dynamic file: ${dynamicDir}`
-                    );
-                }
-
-                // Create empty JSON file if it doesn't exist
-                if (!fs.existsSync(dynamicFilePath)) {
-                    fs.writeFileSync(dynamicFilePath, "{}", "utf8");
-                    logger.info(
-                        "MCPManager",
-                        `Created empty dynamic file: ${dynamicFilePath}`
                     );
                 }
 
