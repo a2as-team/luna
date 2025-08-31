@@ -28,10 +28,12 @@ class StreamingService {
     private isVideoStreaming = false;
     private isMicrophoneMuted = false;
 
-    private isDev = true
+    private isDev = true;
 
     // Configuration
-    private readonly serverUrl = this.isDev ? "ws://localhost:8765" : "wss://luna-ai-server.onrender.com";
+    private readonly serverUrl = this.isDev
+        ? "ws://localhost:8765"
+        : "ws://192.168.1.23:8765";
     private readonly sampleRate = 24000;
     private readonly frameRate = 1;
     private readonly jpegQuality = 1.0;
@@ -614,7 +616,9 @@ class StreamingService {
 
             if (message.type === "ping") {
                 console.log("Ping received!");
-                this.websocket!.send(JSON.stringify({ type: "pong" , timestamp: Date.now() }));
+                this.websocket!.send(
+                    JSON.stringify({ type: "pong", timestamp: Date.now() })
+                );
             }
 
             // Handle reminder requests from agent tools
@@ -632,6 +636,12 @@ class StreamingService {
             // Handle memory requests from agent tools
             if (message.type === "memory_request") {
                 this.handleMemoryRequest(message);
+                return;
+            }
+
+            // Handle MCP requests from agent tools
+            if (message.type === "mcp_request") {
+                this.handleMCPRequest(message);
                 return;
             }
 
@@ -926,6 +936,93 @@ class StreamingService {
                     "[StreamingService] Sent memory error response back to Python:",
                     errorResponse
                 );
+            }
+        }
+    }
+
+    private async handleMCPRequest(message: any) {
+        try {
+            const { mcp_name, data, request_id } = message;
+
+            console.log(
+                "[StreamingService] Handling MCP request:",
+                mcp_name,
+                data
+            );
+
+            try {
+                const resp = await window.electron.callMCPService({
+                    mcp_name,
+                    data
+                });
+
+                console.log(
+                    "[StreamingService] callMCPService response:",
+                    resp
+                );
+
+                if (
+                    request_id &&
+                    this.websocket &&
+                    this.websocket.readyState === WebSocket.OPEN
+                ) {
+                    const successResponse = {
+                        type: "mcp_response",
+                        request_id: request_id,
+                        mcp_name: mcp_name,
+                        data: resp || {},
+                    };
+                    this.websocket.send(JSON.stringify(successResponse));
+                }
+            } catch (callError) {
+                console.error(
+                    `[StreamingService] Error calling MCP ${mcp_name} via main process:`,
+                    callError
+                );
+
+                if (
+                    request_id &&
+                    this.websocket &&
+                    this.websocket.readyState === WebSocket.OPEN
+                ) {
+                    const errorResponse = {
+                        type: "mcp_response",
+                        request_id: request_id,
+                        mcp_name: mcp_name,
+                        data: null,
+                        status: "error",
+                        message:
+                            callError instanceof Error
+                                ? callError.message
+                                : "Failed to call MCP service",
+                    };
+                    this.websocket.send(JSON.stringify(errorResponse));
+                }
+            }
+        } catch (error) {
+            console.error(
+                "[StreamingService] Error handling MCP request:",
+                error
+            );
+
+            const { request_id, mcp_name } = message;
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const errorResponse = {
+                    type: "mcp_response",
+                    request_id: request_id,
+                    mcp_name: mcp_name || "unknown",
+                    data: null,
+                    status: "error",
+                    message:
+                        error instanceof Error
+                            ? error.message
+                            : "Failed to handle MCP request",
+                };
+                this.websocket.send(JSON.stringify(errorResponse));
             }
         }
     }

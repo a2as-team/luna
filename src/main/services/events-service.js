@@ -11,8 +11,10 @@ const { getReminderService } = require("./user/reminder-service");
 const { getAutomationService } = require("./overlay/automation-service");
 const { getWorkspaceService } = require("./user/workspace-service");
 const { getMemoryService } = require("./user/memory-service");
-const { getStreamingServerService } = require("./streaming-server-service");
-const { getCredentialsService } = require("../services/user/credentials-service");
+const {
+    getCredentialsService,
+} = require("../services/user/credentials-service");
+const { getMCPManagerService } = require("./agent/mcp-manager-service");
 
 let eventsService = null;
 
@@ -60,15 +62,15 @@ class EventsService extends EventEmitter {
         const reminderService = await getReminderService();
         const automationService = getAutomationService();
         const workspaceService = await getWorkspaceService();
-        const streamingService = getStreamingServerService();
         const credentialsService = getCredentialsService();
-
+        const mcpManager = await getMCPManagerService();
+        
         const invokeHandlers = {
             error: this.logError,
             "screen-capturer:get-sources": getScreenSources,
             "screen-capturer:get-primary-source": getPrimaryScreenSource,
-            "get-mcp-port-mapping": () => {
-                return streamingService.getMCPPortMapping();
+            "call-mcp-service": async ({ mcp_name, data }) => {
+                return await mcpManager.callMCPService(mcp_name, data);
             },
             "get-all-settings": () => {
                 return settingsService.getConfig();

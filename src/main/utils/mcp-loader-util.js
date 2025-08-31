@@ -4,26 +4,6 @@
  */
 
 /**
- * Detect the type of MCP server based on configuration
- * @param {Object} config - MCP server configuration
- * @returns {string} - 'stdio', 'http', or 'sse'
- */
-function detectServerType(config) {
-    // Check for existing HTTP configuration
-    if (config.port || config.url || config.baseUrl) {
-        return "http";
-    }
-
-    // Check for SSE configuration
-    if (config.transport === "sse" || config.outputTransport === "sse") {
-        return "sse";
-    }
-
-    // Default to STDIO for basic command + args configurations
-    return "stdio";
-}
-
-/**
  * Generate the original command string from MCP config
  * @param {Object} config - MCP server configuration
  * @returns {string} - Command string for stdio parameter
@@ -42,7 +22,7 @@ function generateOriginalCommand(config) {
  * @returns {Object} - { command, args } ready for spawn()
  */
 function generateMCPCommand(mcpConfig, port) {
-    const serverType = detectServerType(mcpConfig);
+    const serverType = mcpConfig["type"];
 
     switch (serverType) {
         case "stdio":
@@ -69,16 +49,18 @@ function generateSTDIOCommand(mcpConfig, port) {
     const originalCommand = generateOriginalCommand(mcpConfig);
 
     const supergatewaArgs = [
-        "npx",
-        "-y",
-        "supergateway",
+        "supergateway", // Use local patched version instead of npx
         "--port",
         port.toString(),
         "--stdio",
         '"' + originalCommand + '"',
         "--outputTransport",
-        "streamableHttp",
+        "streamableHTTP",
     ];
+
+    if (mcpConfig.state === "stateful") {
+        supergatewaArgs.push("--stateful");
+    }
 
     return supergatewaArgs.join(" ");
 }

@@ -139,3 +139,7 @@ dev-debug.log
 .github
 chroma_db
 assets/servers/mcp.json
+
+GOOGLE_CLIENT_SECRETS.json
+*.exe
+supergateway-patched

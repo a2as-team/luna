@@ -16,7 +16,15 @@ from googleapiclient.http import MediaIoBaseUpload
 from mcp.server.fastmcp import FastMCP, Context
 from pydantic import BaseModel, Field
 
-from config import TOKEN_PATH, SCOPES
+TOKEN_PATH = os.getenv("GOOGLE_TOKEN")
+CLIENT_SECRETS_PATH = os.getenv("GOOGLE_CLIENT_SECRETS")
+
+SCOPES = [
+    'https://www.googleapis.com/auth/gmail.readonly',
+    'https://www.googleapis.com/auth/gmail.send',
+    'https://www.googleapis.com/auth/calendar.events',
+    'https://www.googleapis.com/auth/drive',
+]
 
 class EventDetails(BaseModel):
     summary: str = Field(description="The title or summary of the calendar event.")
@@ -82,12 +90,10 @@ async def credential_manager(server: FastMCP) -> AsyncIterator[Dict[str, Any]]:
         except Exception as e:
             print(f"ERROR: Failed to refresh token: {e}", file=sys.stderr)
             creds = None # Mark credentials as invalid
-            
-    # Make credentials available to all tool handlers via context
+    print("Credentials loaded successfully.", file=sys.stderr)
     yield {"creds": creds}
     print("Server shutting down.", file=sys.stderr)
 
-# Initialize the server with the lifespan manager
 server = FastMCP(
     "GsuiteMCPServer", 
     lifespan=credential_manager
@@ -120,7 +126,7 @@ def get_email_body(payload: Dict[str, Any]) -> Optional[str]:
 # --- GMAIL TOOLS ---
 
 @server.tool()
-def read_latest_gmail_email(ctx: Context) -> Dict[str, str]:
+def read_latest_gmail_email(ctx: Context = None) -> Dict[str, str]:
     """Reads the most recent email from the user's Gmail inbox."""
     creds = get_creds_from_context(ctx)
     try:
@@ -143,7 +149,7 @@ def read_latest_gmail_email(ctx: Context) -> Dict[str, str]:
         raise Exception(f"API Gmail error (HTTP {e.status_code}): {e.reason}")
 
 @server.tool()
-def read_email_by_subject(subject: str, ctx: Context) -> List[Dict[str, str]]:
+def read_email_by_subject(subject: str, ctx: Context = None) -> List[Dict[str, str]]:
     """
     Searches for emails by subject and returns the body and snippet of the most recent matches.
     
@@ -170,7 +176,7 @@ def read_email_by_subject(subject: str, ctx: Context) -> List[Dict[str, str]]:
         raise Exception(f"API Gmail error (HTTP {e.status_code}): {e.reason}")
 
 @server.tool()
-def send_email(email_content: EmailContent, ctx: Context) -> Dict[str, str]:
+def send_email(email_content: EmailContent, ctx: Context = None) -> Dict[str, str]:
     """
     Sends an email from the user's Gmail account.
 
@@ -196,7 +202,7 @@ def send_email(email_content: EmailContent, ctx: Context) -> Dict[str, str]:
 # --- CALENDAR TOOLS ---
 
 @server.tool()
-def list_calendar_events(ctx: Context, start_time: str, end_time: str, query: Optional[str] = None) -> List[ListedEvent]:
+def list_calendar_events(start_time: str, end_time: str, query: Optional[str] = None, ctx: Context = None) -> List[ListedEvent]:
     """
     Lists calendar events within a specified time range, optionally filtering by a search query.
 
@@ -240,7 +246,7 @@ def list_calendar_events(ctx: Context, start_time: str, end_time: str, query: Op
         raise Exception(f"API Calendar error (HTTP {e.status_code}): {e.reason}")
 
 @server.tool()
-def create_calendar_event(event_details: EventDetails, ctx: Context) -> Dict[str, Any]:
+def create_calendar_event(event_details: EventDetails, ctx: Context = None) -> Dict[str, Any]:
     """
     Creates a Google Calendar event from structured event details.
     
@@ -263,7 +269,7 @@ def create_calendar_event(event_details: EventDetails, ctx: Context) -> Dict[str
         raise Exception(f"API Calendar error (HTTP {e.status_code}): {e.reason}")
 
 @server.tool()
-def delete_calendar_event(event_id: str, ctx: Context) -> Dict[str, str]:
+def delete_calendar_event(event_id: str, ctx: Context = None) -> Dict[str, str]:
     """
     Deletes a calendar event by its ID. To get an event ID, first list or search for events.
 
@@ -279,7 +285,7 @@ def delete_calendar_event(event_id: str, ctx: Context) -> Dict[str, str]:
         raise Exception(f"API Calendar error (HTTP {e.status_code}): {e.reason}")
 
 @server.tool()
-def update_calendar_event(event_id: str, update_details: EventUpdateDetails, ctx: Context) -> Dict[str, Any]:
+def update_calendar_event(event_id: str, update_details: EventUpdateDetails, ctx: Context = None) -> Dict[str, Any]:
     """
     Updates an existing calendar event by its ID. Only provided fields will be updated.
 
@@ -312,7 +318,7 @@ def update_calendar_event(event_id: str, update_details: EventUpdateDetails, ctx
 # --- GOOGLE DRIVE TOOLS ---
 
 @server.tool()
-def list_drive_files(query: str, ctx: Context) -> List[ListedDriveFile]:
+def list_drive_files(query: str, ctx: Context = None) -> List[ListedDriveFile]:
     """
     Searches for files in Google Drive using a query string.
 
@@ -346,7 +352,7 @@ def list_drive_files(query: str, ctx: Context) -> List[ListedDriveFile]:
         raise Exception(f"API Drive error (HTTP {e.status_code}): {e.reason}")
 
 @server.tool()
-def create_drive_document(ctx: Context, title: str, content: Optional[str] = "") -> Dict[str, str]:
+def create_drive_document(title: str, content: Optional[str] = "", ctx: Context = None) -> Dict[str, str]:
     """
     Creates a new Google Document in the user's Drive with the given title and content.
 
@@ -369,7 +375,7 @@ def create_drive_document(ctx: Context, title: str, content: Optional[str] = "")
         raise Exception(f"API Drive error (HTTP {e.status_code}): {e.reason}")
 
 @server.tool()
-def update_drive_document(file_id: str, content: str, ctx: Context) -> Dict[str, str]:
+def update_drive_document(file_id: str, content: str, ctx: Context = None) -> Dict[str, str]:
     """
     Overwrites the content of an existing Google Document.
 
@@ -388,7 +394,7 @@ def update_drive_document(file_id: str, content: str, ctx: Context) -> Dict[str,
 
 # Dangerous. Use with caution.
 @server.tool()
-def delete_drive_file(file_id: str, ctx: Context) -> Dict[str, str]:
+def delete_drive_file(file_id: str, ctx: Context = None) -> Dict[str, str]:
     """
     Permanently deletes a file from Google Drive. This action cannot be undone.
 
@@ -404,7 +410,7 @@ def delete_drive_file(file_id: str, ctx: Context) -> Dict[str, str]:
         raise Exception(f"API Drive error (HTTP {e.status_code}): {e.reason}")
 
 @server.tool()
-def move_drive_file_to_bin(file_id: str, ctx: Context) -> Dict[str, str]:
+def move_drive_file_to_bin(file_id: str, ctx: Context = None) -> Dict[str, str]:
     """
     Moves a file to the Google Drive bin (trash). The file can be restored from the bin later.
 

@@ -9,11 +9,8 @@
         "package": "electron-forge package",
         "make": "electron-forge make",
         "publish": "electron-forge publish",
-        "lint": "echo \"No linting configured\"",
-        "build-server": "cd src/main/services/agent && pip install -r requirements.txt && pyinstaller luna-streaming-server.spec --clean",
-        "build-server-win": "cd src/main/services/agent && build-server.bat",
-        "build-server-unix": "cd src/main/services/agent && bash build-server.sh",
-        "test-server": "cd src/main/services && python -m agent.standalone_server"
+        "type-check": "tsc --noEmit -p tsconfig.json",
+        "setup": "node scripts/setup-dev-environment.js"
     },
     "keywords": [],
     "author": {
@@ -74,10 +71,14 @@
         "robotjs": "^0.6.0",
         "spotify-web-api-node": "^5.0.2",
         "styled-components": "^6.1.17",
+        "supergateway": "file:./supergateway-patched",
         "tailwindcss-animate": "^1.0.7",
         "uuid": "^11.1.0",
         "wav": "^1.0.2",
         "whisper.cpp": "^1.0.3"
+    },
+    "overrides": {
+        "type-fest": "^4.41.0"
     },
     "devDependencies": {
         "@babel/core": "^7.26.10",

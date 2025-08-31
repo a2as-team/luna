@@ -3,47 +3,23 @@ const { getCredentialsService } = require("./user/credentials-service.js");
 const { getReminderService } = require("./user/reminder-service.js");
 const { getMemoryService } = require("./user/memory-service.js");
 const { getEventsService } = require("./events-service.js");
-const { getStreamingServerService } = require("./streaming-server-service.js");
 const { getAutomationService } = require("./overlay/automation-service.js");
 const { getOverlayService } = require("./overlay");
-const { logger } = require("../utils");
+const { getMCPManagerService } = require("./agent/mcp-manager-service.js")
 
 /**
  * @description Initializes all application services.
  * @returns {Promise<Object>} A promise that resolves with an object containing all service instances.
  */
 async function initializeServices() {
-    const eventsService = await getEventsService();
-    const credentialsService = getCredentialsService();
-
+    await getEventsService();
+    getCredentialsService();
     await initializeCredentialsFromEnv();
-
-    const settingsService = getSettingsService();
-    const streamingServerService = getStreamingServerService();
-
-    const reminderService = await getReminderService();
-
-    // Initialize memory service early for agent access
-    const memoryService = await getMemoryService();
-
-    // Initialize overlay service
-    const overlayService = getOverlayService();
-
-    // // Start the streaming server
-    // const serverStarted = await streamingServerService.startServer();
-    // if (!serverStarted) {
-    //     logger.error("Services", "Failed to start streaming server");
-    // }
-
-    return {
-        credentialsService,
-        settingsService,
-        reminderService,
-        memoryService,
-        eventsService,
-        streamingServerService,
-        overlayService,
-    };
+    getSettingsService();
+    await getReminderService();
+    await getMemoryService();
+    getOverlayService();
+    await getMCPManagerService();
 }
 
 /**
@@ -79,7 +55,6 @@ module.exports = {
     getReminderService,
     getMemoryService,
     getEventsService,
-    getStreamingServerService,
     getAutomationService,
     getOverlayService,
 };

@@ -197,7 +197,10 @@ declare global {
             >;
 
             // === MCP ===
-            getMCPPortMapping: () => Promise<Record<string, number>>;
+            callMCPService: (payload: {
+                mcp_name: string;
+                data?: any;
+            }) => Promise<EventsServiceResponse<any>>;
         };
     }
 }

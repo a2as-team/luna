@@ -1,10 +1,24 @@
 {
     "mcpServers": {
         "filesystem": {
-            "name": "filesystem",
             "description": "File system operations for Luna AI",
             "command": "npx",
-            "args": ["-y", "@modelcontextprotocol/server-filesystem", "."]
+            "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+            "state": "stateless",
+            "auth": null,
+            "type": "stdio"
+        },
+        "google": {
+            "description": "Google workspace operations.",
+            "command": "mcp_server",
+            "args": [],
+            "state": "stateless",
+            "auth": {
+                "script": "get_credentials",
+                "static_files": ["GOOGLE_CLIENT_SECRETS"],
+                "dynamic_files": ["GOOGLE_TOKEN"]
+            },
+            "type": "stdio"
         }
     }
 }
