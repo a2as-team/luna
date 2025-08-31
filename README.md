@@ -60,9 +60,29 @@ cd ..
 
 # MCP Build Commands
 
-_Note: These commands are automatically executed by `npm run setup-supergateway`. Only run them manually if you need to rebuild the MCP servers._
+_Note: These commands are automatically executed by `npm run setup-supergateway`. You can also run them manually using the npm scripts below if you need to rebuild the MCP servers individually._
 
 ## Google Workspace
+
+### Build both server and auth script:
+
+```bash
+npm run build:mcp-google
+```
+
+### Build server only:
+
+```bash
+npm run build:mcp-google-server
+```
+
+### Build auth script only:
+
+```bash
+npm run build:mcp-google-auth
+```
+
+### Manual commands (if needed):
 
 ```
 # Server
