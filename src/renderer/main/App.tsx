@@ -12,12 +12,13 @@ import animationData from "../orb/public/animations/redsquare.json";
 import { Card } from "./components/main/Card";
 import WidgetGrid, { WidgetGridRef } from "./components/main/WidgetGrid";
 import { Button } from "./components/main/Button";
-import { ThemeProvider } from "./contexts/ThemeContext";
+import { ThemeProvider, useTheme } from "./contexts/ThemeContext";
 import { FontProvider } from "./contexts/FontContext";
 import { OrbColorsProvider } from "./contexts/OrbColorsContext";
 
-
-function App() {
+// Main App content component (needs to be separate to use useTheme hook)
+function AppContent() {
+    const { theme } = useTheme();
     
     const [page, setPage] = useState("");
     const [currentTime, setCurrentTime] = useState(new Date());
@@ -109,7 +110,7 @@ function App() {
             // Home page
             pageComponent = (
                 <div className="relative min-h-screen w-full bg-black overflow-x-hidden">
-                    <img src={backgroundImage} alt="Background" className="absolute inset-0 object-cover w-full h-full z-0 opacity-80" />
+                    <img src={backgroundImage} alt="Background" className="absolute inset-0 object-cover w-full h-full z-0" />
                     <div className="absolute top-[-30rem] left-1/2 transform -translate-x-1/2 w-[90rem] h-[45rem] border-[0.05px] border-[rgba(255,255,255,0.2)] rounded-b-full z-5 backdrop-blur-[2px]"></div>
                     <div className="relative z-10 tracking-tighter">
                         {/* Overlay for menu */}
@@ -123,7 +124,7 @@ function App() {
                         <div className={`fixed top-0 left-0 h-full w-80 bg-black/10 backdrop-blur-lg border-[0.05px] border-[rgba(255,255,255,0.2)] z-30 transform transition-transform duration-300 ease-in-out ${
                             menuOpen ? 'translate-x-0' : '-translate-x-full'
                         }`}>
-                            <div className="px-6 py-2">
+                            <div className="px-6 py-10">
                                 <div onClick={toggleMenu} className="flex justify-between items-center mb-8 px-1 pt-8">
                                     <h2 className="text-xl font-semibold text-white">Widget Menu</h2>
                                     <button 
@@ -223,6 +224,64 @@ function App() {
                                             if (editMode) {
                                                 setEditMode(false);
                                             }
+                                            toMemoryPage();
+                                        }} 
+                                        className="transition-colors p-1 hover:text-gray-300"
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.animation = 'wobble 0.3s ease-in-out';
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.animation = '';
+                                        }}
+                                    >
+                                        <svg 
+                                            width="18" 
+                                            height="18" 
+                                            viewBox="0 0 24 24" 
+                                            fill="none" 
+                                            stroke="currentColor" 
+                                            strokeWidth="1.5" 
+                                            strokeLinecap="round" 
+                                            strokeLinejoin="round"
+                                        >
+                                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                                        </svg>
+                                    </button>
+                                    <button 
+                                        onClick={() => {
+                                            if (editMode) {
+                                                setEditMode(false);
+                                            }
+                                            toWorkspacesPage();
+                                        }} 
+                                        className="transition-colors p-1 hover:text-gray-300"
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.animation = 'wobble 0.3s ease-in-out';
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.animation = '';
+                                        }}
+                                    >
+                                        <svg 
+                                            width="18" 
+                                            height="18" 
+                                            viewBox="0 0 24 24" 
+                                            fill="none" 
+                                            stroke="currentColor" 
+                                            strokeWidth="1.5" 
+                                            strokeLinecap="round" 
+                                            strokeLinejoin="round"
+                                        >
+                                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                                            <polyline points="9,22 9,12 15,12 15,22"/>
+                                        </svg>
+                                    </button>
+                                    <button 
+                                        onClick={() => {
+                                            if (editMode) {
+                                                setEditMode(false);
+                                            }
                                             toRemindersPage();
                                         }} 
                                         className="transition-colors p-1 hover:text-gray-300"
@@ -293,14 +352,34 @@ function App() {
     }
 
     return (
+        <div className={`transition-all duration-1000 ease-out ${
+            isLoaded ? 'blur-0 opacity-100' : 'blur-md opacity-0'
+        }`}>
+            {/* Background image - only visible in glass mode, fixed to viewport */}
+            {theme === 'glass' && (
+                <img 
+                    src={backgroundImage} 
+                    alt="Background" 
+                    className="fixed inset-0 object-cover w-screen h-screen z-0" 
+                />
+            )}
+            {/* Content container */}
+            <div className="relative min-h-screen w-full">
+                <div className="relative z-10">
+                    {pageComponent}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// Main App wrapper with providers
+function App() {
+    return (
         <ThemeProvider>
             <FontProvider>
                 <OrbColorsProvider>
-                    <div className={`transition-all duration-1000 ease-out ${
-                        isLoaded ? 'blur-0 opacity-100' : 'blur-md opacity-0'
-                    }`}>
-                        {pageComponent}
-                    </div>
+                    <AppContent />
                 </OrbColorsProvider>
             </FontProvider>
         </ThemeProvider>

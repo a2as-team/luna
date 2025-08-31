@@ -9,10 +9,12 @@
     /* Light theme colors */
     --color-backgroundColor: 255 255 255; /* White background */
     --color-backgroundColor2: 251 252 254; /* Light gray background */
-    --color-borderColor: 226 232 240; /* Light border */
+    --color-borderColor: 100 100 120; /* Light border */
     --color-accent: 136 98 227; /* Purple accent */
     --color-textColor: 90 95 110; /* Dark text */
-    
+    --color-textGlassy: 255 255 255;
+    --color-glassy: 255 255 255;
+
     /* Font variables */
     --font-family: 'Plus Jakarta Sans', sans-serif;
   }
@@ -21,9 +23,22 @@
     /* Dark theme colors */
     --color-backgroundColor: 20 20 25; /* Dark background */
     --color-backgroundColor2: 25 25 32; /* Darker background */
-    --color-borderColor: 40 40 45; /* Dark border */
+    --color-borderColor: 70 70 80; /* Dark border */
     --color-accent: 136 98 227; /* Purple accent (same) */
     --color-textColor: 210 210 220; /* Light text */
+    --color-textGlassy1: 255 255 255;
+    --color-glassy: 255 255 255;
+  }
+
+  .glass {
+    /* Glass theme colors - transparent white versions */
+    --color-backgroundColor: 255 255 255 / 0;
+    --color-backgroundColor2: 255 255 255 / 0.5;
+    --color-borderColor: 150 150 150;
+    --color-accent: 136 98 227;
+    --color-textColor: 255 255 255;
+    --color-textGlassy1: 255 255 255;
+    --color-glassy: 255 255 255;
   }
   
   /* Font family utility classes */
@@ -309,5 +324,80 @@ body {
   box-shadow: 
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 6px 24px rgba(var(--color-accent), 0.18);
+}
+
+/* Glass mode specific adjustments with proper rgba() transparency */
+.glass .glass-surface {
+  background: linear-gradient(
+    135deg,
+    rgba(136, 98, 227, 0.08) 0%,
+    rgba(255, 255, 255, 0.05) 50%,
+    rgba(136, 98, 227, 0.06) 100%
+  );
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 4px 20px rgba(136, 98, 227, 0.1);
+}
+
+.glass .glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(136, 98, 227, 0.06) 30%,
+    rgba(255, 255, 255, 0.15) 100%
+  );
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 32px rgba(136, 98, 227, 0.15);
+}
+
+.glass .glass-accent {
+  background: linear-gradient(
+    135deg,
+    rgba(136, 98, 227, 0.2) 0%,
+    rgba(136, 98, 227, 0.12) 50%,
+    rgba(136, 98, 227, 0.18) 100%
+  );
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 6px 24px rgba(136, 98, 227, 0.2);
+}
+
+/* Glass mode titlebar adjustments */
+.glass .titlebar {
+  background: linear-gradient(
+    135deg,
+    rgba(136, 98, 227, 0.15) 0%,
+    rgba(255, 255, 255, 0.1) 25%,
+    rgba(136, 98, 227, 0.08) 50%,
+    rgba(255, 255, 255, 0.12) 75%,
+    rgba(136, 98, 227, 0.1) 100%
+  );
+  
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 -1px 0 rgba(136, 98, 227, 0.2),
+    0 1px 10px rgba(136, 98, 227, 0.15);
+}
+
+.glass .titlebar:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(136, 98, 227, 0.22) 0%,
+    rgba(255, 255, 255, 0.15) 25%,
+    rgba(136, 98, 227, 0.12) 50%,
+    rgba(255, 255, 255, 0.18) 75%,
+    rgba(136, 98, 227, 0.15) 100%
+  );
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(136, 98, 227, 0.25),
+    0 2px 15px rgba(136, 98, 227, 0.2);
 }
 

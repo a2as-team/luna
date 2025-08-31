@@ -71,7 +71,7 @@
         "robotjs": "^0.6.0",
         "spotify-web-api-node": "^5.0.2",
         "styled-components": "^6.1.17",
-        "supergateway": "file:./supergateway-patched",
+        "supergateway": "file:supergateway-patched",
         "tailwindcss-animate": "^1.0.7",
         "uuid": "^11.1.0",
         "wav": "^1.0.2",

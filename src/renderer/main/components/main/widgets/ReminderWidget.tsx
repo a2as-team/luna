@@ -61,11 +61,11 @@ const ReminderWidget: React.FC<ReminderWidgetProps> = ({ editMode, onClick }) =>
         if (loading) {
             return (
                 <div 
-                    className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer"
+                    className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-glassy border border-borderColor backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer"
                     onClick={!editMode ? onClick : undefined}
                 >
                     <h1 className="text-md text-white mb-2">Reminders</h1>
-                    <div className="text-center text-[rgba(252,252,252,0.7)] flex items-center justify-center h-full">
+                    <div className="text-center text-textGlassy1 flex items-center justify-center h-full">
                         Loading reminders...
                     </div>
                 </div>
@@ -74,7 +74,7 @@ const ReminderWidget: React.FC<ReminderWidgetProps> = ({ editMode, onClick }) =>
 
     return (
         <div 
-            className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer"
+            className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-glassy border border-borderColor backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer"
             onClick={!editMode ? onClick : undefined}
         >
                 <h1 className="text-md text-white mb-[9px]">Reminders</h1>
@@ -86,18 +86,18 @@ const ReminderWidget: React.FC<ReminderWidgetProps> = ({ editMode, onClick }) =>
                 )}
 
                 {reminders.length === 0 ? (
-                    <div className="text-center text-[rgba(252,252,252,0.3)] items-start justify-center">
+                    <div className="text-center text-textGlassy2 items-start justify-center">
                         <p>No reminders found.</p>
                         <p className="text-sm mt-2">
                             Try asking Luna to create a reminder for you!
                         </p>
                     </div>
                 ) : (
-                    <div className="space-y-4 w-full text-[rgba(255,255,255,0.7)]">
+                    <div className="space-y-4 w-full text-textGlassy1">
                         {reminders.map((reminder) => (
                             <div
                                 key={reminder.id}
-                                className="border-[0.05px] border-[rgba(200,200,200,0.1)] rounded-lg p-2 shadow-sm"
+                                className="border-[0.05px] border-borderColor rounded-lg p-3 shadow-sm"
                             >
                                 <div className="flex gap-4 mb-2">
                                     <div className="w-2/5">

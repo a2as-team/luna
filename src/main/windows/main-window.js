@@ -18,14 +18,44 @@ function createMainWindow() {
             ...(process.platform !== 'darwin' ? { titleBarOverlay: true } : {}),
             titleBarOverlay: {
                 color: '#00000000',
-                symbolColor: '#FFFFFF99',
+                symbolColor: '#ffffff99',
             },
             webPreferences: {
                 preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
                 contextIsolation: true,
                 nodeIntegration: false,
+                enableRemoteModule: false,
+                webSecurity: true,
+                zoomFactor: 1.0,
             },
         });
+
+        // Enable zoom functionality for Windows
+        if (process.platform !== 'darwin') {
+            mainWindow.webContents.on('before-input-event', (event, input) => {
+                // Handle Ctrl+Plus for zoom in
+                if (input.control && (input.key === 'Plus' || input.key === '=')) {
+                    const currentZoom = mainWindow.webContents.getZoomFactor();
+                    if (currentZoom < 3.0) {
+                        mainWindow.webContents.setZoomFactor(currentZoom + 0.1);
+                    }
+                    event.preventDefault();
+                }
+                // Handle Ctrl+Minus for zoom out
+                else if (input.control && input.key === 'Minus') {
+                    const currentZoom = mainWindow.webContents.getZoomFactor();
+                    if (currentZoom > 0.3) {
+                        mainWindow.webContents.setZoomFactor(currentZoom - 0.1);
+                    }
+                    event.preventDefault();
+                }
+                // Handle Ctrl+0 for reset zoom
+                else if (input.control && input.key === '0') {
+                    mainWindow.webContents.setZoomFactor(1.0);
+                    event.preventDefault();
+                }
+            });
+        }
 
         // Resolve promise when window is ready
         mainWindow.webContents.once("did-finish-load", () => {

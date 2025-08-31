@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Button } from "../components/main/Button";
 
 interface RemindersPageProps {
     goBack: () => void;
@@ -78,18 +79,13 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
     }
 
     return (
-        <div className="p-8 min-h-screen bg-backgroundColor">
-            <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <button
-                        onClick={goBack}
-                        className="p-1 my-[6px] bg-backgroundColor2 text-textColor border border-borderColor rounded hover:bg-borderColor transition-colors"
-                    >
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                    </button>
-                    
+        <div className="p-8 h-screen bg-backgroundColor overflow-auto backdrop-blur-2xl">
+
+            {/* page buttons */}
+
+            <div className="my-4 flex items-center justify-between">
+                <div className="flex items-center gap-3 ">
+                    <Button onClick={goBack} variant="back" />
                 </div>
                 <button
                     onClick={loadReminders}
@@ -99,7 +95,8 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                 </button>
             </div>
 
-            <h2 className="text-xl text-accent mb-4">Reminders</h2>
+            {/* page heading */}
+            <h2 className="text-xl text-accent my-4">Reminders</h2>
 
             {error && (
                 <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
@@ -108,18 +105,21 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
             )}
 
             {reminders.length === 0 ? (
-                <div className="text-gray-500 text-center py-8">
+                <div className="text-textGlassy1 text-center py-8">
                     <p>No reminders found.</p>
                     <p className="text-sm mt-2">
                         Try asking Luna to create a reminder for you!
                     </p>
                 </div>
             ) : (
+
+                /* actual reminders */
+
                 <div className="space-y-4">
                     {reminders.map((reminder) => (
                         <div
                             key={reminder.id}
-                            className="border border-borderColor rounded-lg p-4 bg-backgroundColor2 shadow-sm"
+                            className="border border-borderColor rounded-lg p-4 bg-glassy shadow-sm backdrop-blur-md"
                         >
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
@@ -129,7 +129,7 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                                     <p className="text-textColor mb-2">
                                         {reminder.description}
                                     </p>
-                                    <div className="text-sm text-gray-500">
+                                    <div className="text-sm text-textGlassy1">
                                         <p>
                                             <strong>Repeat:</strong>{" "}
                                             {reminder.repeat_pattern}
@@ -152,7 +152,7 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                                     </div>
                                 </div>
                                 <div>
-                                    <div className="text-sm text-gray-500 space-y-1">
+                                    <div className="text-sm text-textGlassy2 space-y-1">
                                         <p>
                                             <strong>Trigger Time:</strong>
                                             <br />
