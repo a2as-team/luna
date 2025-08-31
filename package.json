@@ -10,7 +10,7 @@
         "make": "electron-forge make",
         "publish": "electron-forge publish",
         "type-check": "tsc --noEmit -p tsconfig.json",
-        "setup-supergateway": "node scripts/setup-dev-environment.js"
+        "setup": "node scripts/setup-dev-environment.js"
     },
     "keywords": [],
     "author": {
@@ -76,6 +76,9 @@
         "uuid": "^11.1.0",
         "wav": "^1.0.2",
         "whisper.cpp": "^1.0.3"
+    },
+    "overrides": {
+        "type-fest": "^4.41.0"
     },
     "devDependencies": {
         "@babel/core": "^7.26.10",
