@@ -15,8 +15,13 @@ SCOPES = [
 def get_credentials():
     creds = None
     if os.path.exists(TOKEN_PATH):
-        print(f"Token file '{TOKEN_PATH}' already exists. Loading credentials.")
-        creds = google.oauth2.credentials.Credentials.from_authorized_user_file(TOKEN_PATH, SCOPES) 
+        try:
+            print(f"Token file '{TOKEN_PATH}' already exists. Loading credentials.")
+            creds = google.oauth2.credentials.Credentials.from_authorized_user_file(TOKEN_PATH, SCOPES)
+        except Exception as e:
+            print(f"Failed to load existing credentials: {e}")
+            print("Will proceed with new authentication.")
+            creds = None 
 
     if not creds or not creds.valid:
         if creds and creds.expired and creds.refresh_token:
@@ -29,8 +34,9 @@ def get_credentials():
 
         os.makedirs(os.path.dirname(TOKEN_PATH), exist_ok=True)
         
-        with open(TOKEN_PATH, 'w+') as token_file:
-            token_file.write(creds.to_json()) 
+        # Use 'w' mode to explicitly overwrite the file completely
+        with open(TOKEN_PATH, 'w') as token_file:
+            token_file.write(creds.to_json())
         print(f"Credentials successfully saved to '{TOKEN_PATH}'")
     else:
         print("Credentials are valid and ready to use.")
