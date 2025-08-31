@@ -972,7 +972,11 @@ class StreamingService {
                         mcp_name: mcp_name,
                         data: resp || {},
                     };
-                    this.websocket.send(JSON.stringify(successResponse));
+
+                    if (resp != null) {
+                        console.log("Sending message.")
+                        this.websocket.send(JSON.stringify(successResponse));
+                    }
                 }
             } catch (callError) {
                 console.error(
