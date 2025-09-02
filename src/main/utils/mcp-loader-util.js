@@ -2,14 +2,19 @@
  * MCP Loader Utility
  * Handles parsing MCP server configurations and generating appropriate supergateway commands
  */
-
+const os = require("os");
 /**
  * Generate the original command string from MCP config
  * @param {Object} config - MCP server configuration
  * @returns {string} - Command string for stdio parameter
  */
 function generateOriginalCommand(config) {
-    const { command, args = [] } = config;
+    let { command, args = [] } = config;
+
+    if (os.platform() !== "win32" && !command.startsWith("./") && !command.startsWith("npx")) {
+        // On Windows, wrap the command in double quotes
+        command = "./" + command;
+    }
 
     // Join command and args into a single string for supergateway --stdio parameter
     return [command, ...args].join(" ");
