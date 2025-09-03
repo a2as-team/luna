@@ -614,13 +614,6 @@ class StreamingService {
         try {
             const message = JSON.parse(data);
 
-            if (message.type === "ping") {
-                console.log("Ping received!");
-                this.websocket!.send(
-                    JSON.stringify({ type: "pong", timestamp: Date.now() })
-                );
-            }
-
             // Handle reminder requests from agent tools
             if (message.type === "reminder_request") {
                 this.handleReminderRequest(message);
@@ -642,6 +635,12 @@ class StreamingService {
             // Handle MCP requests from agent tools
             if (message.type === "mcp_request") {
                 this.handleMCPRequest(message);
+                return;
+            }
+
+            // Handle browser automation requests from agent tools
+            if (message.type === "browser") {
+                this.handleBrowserAutomationRequest(message);
                 return;
             }
 
@@ -953,7 +952,7 @@ class StreamingService {
             try {
                 const resp = await window.electron.callMCPService({
                     mcp_name,
-                    data
+                    data,
                 });
 
                 console.log(
@@ -974,7 +973,7 @@ class StreamingService {
                     };
 
                     if (resp != null) {
-                        console.log("Sending message.")
+                        console.log("Sending message.");
                         this.websocket.send(JSON.stringify(successResponse));
                     }
                 }
@@ -1027,6 +1026,76 @@ class StreamingService {
                             : "Failed to handle MCP request",
                 };
                 this.websocket.send(JSON.stringify(errorResponse));
+            }
+        }
+    }
+
+    private async handleBrowserAutomationRequest(message: any) {
+        try {
+            const { type, action, data, request_id } =
+                message;
+
+            // Use the Electron API to handle the browser automation request
+            const result = await window.electron.handleBrowserAutomationRequest(
+                {
+                    type,
+                    action,
+                    data,
+                }
+            );
+
+            console.log(
+                "[StreamingService] Browser automation request result:",
+                result
+            );
+
+            // Send response back to Python
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const response = {
+                    type: "browser_automation_response",
+                    request_id: request_id,
+                    data: result.data || result,
+                    status: result.status || "success",
+                    message: result.message,
+                };
+                this.websocket.send(JSON.stringify(response));
+                console.log(
+                    "[StreamingService] Sent browser automation response back to Python:",
+                    response
+                );
+            }
+        } catch (error) {
+            console.error(
+                "[StreamingService] Error handling browser automation request:",
+                error
+            );
+
+            // Send error response back to Python
+            const { request_id } = message;
+            if (
+                request_id &&
+                this.websocket &&
+                this.websocket.readyState === WebSocket.OPEN
+            ) {
+                const errorResponse = {
+                    type: "browser_automation_response",
+                    request_id: request_id,
+                    data: null,
+                    status: "error",
+                    message:
+                        error instanceof Error
+                            ? error.message
+                            : "Failed to handle browser automation request",
+                };
+                this.websocket.send(JSON.stringify(errorResponse));
+                console.log(
+                    "[StreamingService] Sent browser automation error response back to Python:",
+                    errorResponse
+                );
             }
         }
     }

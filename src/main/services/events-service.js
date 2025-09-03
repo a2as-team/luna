@@ -15,6 +15,9 @@ const {
     getCredentialsService,
 } = require("../services/user/credentials-service");
 const { getMCPManagerService } = require("./agent/mcp-manager-service");
+const {
+    getBrowserAutomationManagerService,
+} = require("./agent/browser-automation-manager-service");
 
 let eventsService = null;
 
@@ -64,7 +67,9 @@ class EventsService extends EventEmitter {
         const workspaceService = await getWorkspaceService();
         const credentialsService = getCredentialsService();
         const mcpManager = await getMCPManagerService();
-        
+        const browserAutomationManager =
+            await getBrowserAutomationManagerService();
+
         const invokeHandlers = {
             error: this.logError,
             "screen-capturer:get-sources": getScreenSources,
@@ -101,7 +106,6 @@ class EventsService extends EventEmitter {
 
                 switch (action) {
                     case "create":
-                        console.log("[EVENTS SERVICE] CREATING NEW WORKSPACE");
                         return workspaceService.createWorkspace(requestData);
 
                     case "launch":
@@ -223,6 +227,9 @@ class EventsService extends EventEmitter {
                             message: `Unknown action: ${action}`,
                         };
                 }
+            },
+            "browser-automation:handle-request": async (data) => {
+                return await browserAutomationManager.handleRequest(data);
             },
         };
 

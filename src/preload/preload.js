@@ -38,6 +38,7 @@ const validChannels = {
         "reminder:delete",
         "workspace:handle-request",
         "memory:handle-request",
+        "browser-automation:handle-request",
         "hide-text-overlay",
         "show-text-overlay",
         "automation-replace-text",
@@ -226,6 +227,15 @@ contextBridge.exposeInMainWorld("electron", {
      */
     handleMemoryRequest: (data) => {
         return ipcRenderer.invoke("memory:handle-request", data);
+    },
+
+    /**
+     * @description Handle browser automation requests from agent tools
+     * @param {Object} data - Browser automation request data
+     * @returns {Promise<Object>} Result with status and data
+     */
+    handleBrowserAutomationRequest: (data) => {
+        return ipcRenderer.invoke("browser-automation:handle-request", data);
     },
 
     // Text overlay methods
