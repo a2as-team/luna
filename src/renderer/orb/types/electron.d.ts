@@ -148,6 +148,16 @@ type WorkspaceRequestData =
     | { action: "clear_all" }
     | { action: "stats" };
 
+// Browser automation request types
+type BrowserAutomationRequestData = {
+    type: "browser";
+    action: "get" | "save" | "live_url";
+    data?: {
+        context_id?: string;
+        live_url?: string;
+    };
+};
+
 declare global {
     interface Window {
         electron: {
@@ -201,6 +211,17 @@ declare global {
                 mcp_name: string;
                 data?: any;
             }) => Promise<EventsServiceResponse<any>>;
+
+            // === BROWSER AUTOMATION ===
+            handleBrowserAutomationRequest: (
+                data: BrowserAutomationRequestData
+            ) => Promise<
+                EventsServiceResponse<{
+                    context_id?: string;
+                    live_url?: string;
+                    window_opened?: boolean;
+                }>
+            >;
         };
     }
 }

@@ -22,7 +22,7 @@ CLIENT_SECRETS_PATH = os.getenv("GOOGLE_CLIENT_SECRETS")
 SCOPES = [
     'https://www.googleapis.com/auth/gmail.readonly',
     'https://www.googleapis.com/auth/gmail.send',
-    'https://www.googleapis.com/auth/calendar.events',
+    'https://www.googleapis.com/auth/calendar',
     'https://www.googleapis.com/auth/drive',
 ]
 
@@ -204,7 +204,7 @@ def send_email(email_content: EmailContent, ctx: Context = None) -> Dict[str, st
 @server.tool()
 def list_calendar_events(start_time: str, end_time: str, query: Optional[str] = None, ctx: Context = None) -> List[ListedEvent]:
     """
-    Lists calendar events within a specified time range, optionally filtering by a search query.
+    Lists calendar events within a specified time range from ALL user calendars, optionally filtering by a search query.
 
     Args:
         start_time: The start of the time range in ISO 8601 format (e.g., '2025-07-05T00:00:00Z').
@@ -214,22 +214,40 @@ def list_calendar_events(start_time: str, end_time: str, query: Optional[str] = 
     creds = get_creds_from_context(ctx)
     try:
         calendar_service = googleapiclient.discovery.build('calendar', 'v3', credentials=creds)
-        events_result = calendar_service.events().list(
-            calendarId='primary', 
-            timeMin=start_time, 
-            timeMax=end_time,
-            q=query, # TODO: study it
-            maxResults=20,  # Limit results to a reasonable number
-            singleEvents=True, 
-            orderBy='startTime'
-        ).execute()
         
-        events = events_result.get('items', [])
-        if not events:
+        # Get all calendars the user has access to
+        calendar_list = calendar_service.calendarList().list().execute()
+        calendars = calendar_list.get('items', [])
+        
+        all_events = []
+        
+        # Query events from each calendar
+        for calendar in calendars:
+            calendar_id = calendar['id']
+            try:
+                events_result = calendar_service.events().list(
+                    calendarId=calendar_id,
+                    timeMin=start_time, 
+                    timeMax=end_time,
+                    q=query,
+                    singleEvents=True, 
+                    orderBy='startTime'
+                ).execute()
+                
+                events = events_result.get('items', [])
+                all_events.extend(events)
+                
+            except HttpError as calendar_error:
+                # Log error but continue with other calendars
+                print(f"Warning: Failed to query calendar '{calendar.get('summary', calendar_id)}': {calendar_error}", file=sys.stderr)
+                continue
+        
+        if not all_events:
             return []
 
+        # Convert to ListedEvent objects
         listed_events = []
-        for event in events:
+        for event in all_events:
             # Handle all-day events which have 'date' instead of 'dateTime'
             start = event['start'].get('dateTime', event['start'].get('date'))
             end = event['end'].get('dateTime', event['end'].get('date'))
@@ -241,7 +259,13 @@ def list_calendar_events(start_time: str, end_time: str, query: Optional[str] = 
                     end_time=end
                 )
             )
-        return listed_events
+        
+        # Sort by start time to maintain chronological order
+        listed_events.sort(key=lambda x: x.start_time)
+        
+        # Apply maxResults limit to the final combined list
+        return listed_events[:20]
+        
     except HttpError as e:
         raise Exception(f"API Calendar error (HTTP {e.status_code}): {e.reason}")
 
