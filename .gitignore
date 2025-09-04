@@ -143,3 +143,7 @@ assets/servers/mcp.json
 GOOGLE_CLIENT_SECRETS.json
 *.exe
 supergateway-patched
+
+# Mac/Linux executables
+assets/servers/google/get_credentials
+assets/servers/google/mcp_server
