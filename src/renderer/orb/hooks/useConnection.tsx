@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import StreamingService from "../services/StreamingService";
+import { AuthService } from "../../main/services/AuthService";
 
 export interface ConnectionState {
     isSpeaking: boolean;
@@ -28,9 +29,30 @@ export const useConnection = (): UseConnectionReturn => {
     });
 
     const streamingRef = useRef<StreamingService | null>(null);
+    const authServiceRef = useRef<AuthService | null>(null);
 
     useEffect(() => {
-        streamingRef.current = new StreamingService();
+        // Initialize AuthService if not already done
+        if (!authServiceRef.current) {
+            authServiceRef.current = new AuthService();
+        }
+
+        const handleAuthenticationRequired = async (): Promise<void> => {
+            // Try to refresh the token
+            if (authServiceRef.current) {
+                try {
+                    await authServiceRef.current.refreshToken();
+                } catch (error) {
+                    console.error("Token refresh failed:", error);
+                    throw error;
+                }
+            }
+        };
+
+        streamingRef.current = new StreamingService(
+            authServiceRef.current,
+            handleAuthenticationRequired
+        );
 
         // Handle agent speaking state changes
         streamingRef.current.onAgentStateChange = (

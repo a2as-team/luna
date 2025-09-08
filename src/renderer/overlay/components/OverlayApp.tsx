@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import OverlayContainer from "./OverlayContainer";
 import StreamingService from "../services/StreamingService";
+import { AuthService } from "../../main/services/AuthService";
 
 interface OverlayAppProps {}
 
@@ -11,7 +12,21 @@ const OverlayApp: React.FC<OverlayAppProps> = () => {
         x: 0,
         y: 0,
     });
-    const [overlayService] = useState(() => new StreamingService());
+
+    const [overlayService] = useState(() => {
+        const authService = new AuthService();
+
+        const handleAuthenticationRequired = async (): Promise<void> => {
+            try {
+                await authService.refreshToken();
+            } catch (error) {
+                console.error("Token refresh failed:", error);
+                throw error;
+            }
+        };
+
+        return new StreamingService(authService, handleAuthenticationRequired);
+    });
 
     useEffect(() => {
         const handleShowOverlay = (data: {

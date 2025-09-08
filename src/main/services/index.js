@@ -1,11 +1,12 @@
 const { getSettingsService } = require("./user/settings-service.js");
 const { getCredentialsService } = require("./user/credentials-service.js");
+const { getAuthService } = require("./user/auth-service.js");
 const { getReminderService } = require("./user/reminder-service.js");
 const { getMemoryService } = require("./user/memory-service.js");
 const { getEventsService } = require("./events-service.js");
 const { getAutomationService } = require("./overlay/automation-service.js");
 const { getOverlayService } = require("./overlay");
-const { getMCPManagerService } = require("./agent/mcp-manager-service.js")
+const { getMCPManagerService } = require("./agent/mcp-manager-service.js");
 
 /**
  * @description Initializes all application services.
@@ -51,6 +52,7 @@ async function initializeCredentialsFromEnv() {
 module.exports = {
     initializeServices,
     getCredentialsService,
+    getAuthService,
     getSettingsService,
     getReminderService,
     getMemoryService,

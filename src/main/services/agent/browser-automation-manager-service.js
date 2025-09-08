@@ -19,7 +19,6 @@ class BrowserAutomationManagerService {
      */
     async initialize() {
         logger.info("BrowserAutomationManagerService", "Initialized");
-        logger.info(this.handleGetContext());
     }
 
     /**

@@ -32,11 +32,6 @@ function createOverlayWindow() {
         // Set window level to float above all other windows
         overlayWindow.setAlwaysOnTop(true, "floating");
 
-        // Only open DevTools in development
-        if (!app.isPackaged) {
-            overlayWindow.webContents.openDevTools({ mode: "detach" });
-        }
-
         // Resolve promise when window is ready
         overlayWindow.webContents.once("did-finish-load", () => {
             resolve(overlayWindow);

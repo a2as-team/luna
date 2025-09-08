@@ -28,6 +28,36 @@ declare module "*.svg" {
 
 // === CORE TYPES ===
 
+// Authentication types
+interface User {
+    id: number;
+    username: string;
+    tier: string;
+    email?: string;
+    is_active: boolean;
+    created_at: string;
+}
+
+interface AuthResponse {
+    access_token: string;
+    token_type: string;
+    user_id: number;
+    username: string;
+    tier: string;
+}
+
+interface LoginCredentials {
+    username: string;
+    password: string;
+}
+
+interface RegisterData {
+    username: string;
+    password: string;
+    email?: string;
+    tier?: "free" | "premium" | "enterprise";
+}
+
 // Memory types
 interface Memory {
     id: string;
@@ -167,6 +197,13 @@ declare global {
 
             // === REMINDERS ===
             getAllReminders: () => Promise<Reminder[]>;
+
+            // === AUTHENTICATION ===
+            authRegister: (userData: RegisterData) => Promise<AuthResponse>;
+            authLogin: (credentials: LoginCredentials) => Promise<AuthResponse>;
+            authGetCurrentUser: (token: string) => Promise<User>;
+            authRefreshToken: (token: string) => Promise<AuthResponse>;
+            authCheckTokenRefresh: (token: string) => Promise<boolean>;
 
             // === WORKSPACES ===
             handleWorkspaceRequest: (data: WorkspaceRequestData) => Promise<
