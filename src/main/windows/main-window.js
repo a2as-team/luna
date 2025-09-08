@@ -30,6 +30,10 @@ function createMainWindow() {
             },
         });
 
+        if (!app.isPackaged) {
+            mainWindow.webContents.openDevTools({ mode: "detach" });
+        }
+
         // Enable zoom functionality for Windows
         if (process.platform !== 'darwin') {
             mainWindow.webContents.on('before-input-event', (event, input) => {
