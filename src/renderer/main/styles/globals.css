@@ -34,8 +34,8 @@
     /* Glass theme colors - transparent white versions */
     --color-backgroundColor: 255 255 255 / 0;
     --color-backgroundColor2: 255 255 255 / 0.5;
-    --color-borderColor: 150 150 150;
-    --color-accent: 136 98 227;
+    --color-borderColor: 255 255 255;
+    --color-accent: 220 215 230;
     --color-textColor: 255 255 255;
     --color-textGlassy1: 255 255 255;
     --color-glassy: 255 255 255;
@@ -234,6 +234,24 @@ body {
   opacity: 0.8 !important;
 }
 
+/* ===== REACT RESIZABLE HANDLE CUSTOMIZATION ===== */
+.react-resizable-handle {
+  opacity: 0.8 !important;
+}
+
+.react-resizable-handle:hover {
+  opacity: 1 !important;
+}
+
+.react-resizable-handle-se {
+  border: none !important;
+}
+
+.react-resizable-handle-se::after {
+  border-right: 2px solid white !important;
+  border-bottom: 2px solid white !important;
+}
+
 /* ===== ANIMATIONS ===== */
 @keyframes wobble {
   0% { transform: rotate(0deg); }
@@ -399,5 +417,31 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
     inset 0 -1px 0 rgba(136, 98, 227, 0.25),
     0 2px 15px rgba(136, 98, 227, 0.2);
+}
+
+/* ===== PLACEHOLDER TEXT STYLING ===== */
+::placeholder {
+  color: rgba(255, 255, 255, 0.3) !important;
+  opacity: 1 !important;
+}
+
+::-webkit-input-placeholder {
+  color: rgba(255, 255, 255, 0.3) !important;
+  opacity: 1 !important;
+}
+
+::-moz-placeholder {
+  color: rgba(255, 255, 255, 0.3) !important;
+  opacity: 1 !important;
+}
+
+:-ms-input-placeholder {
+  color: rgba(255, 255, 255, 0.3) !important;
+  opacity: 1 !important;
+}
+
+:-moz-placeholder {
+  color: rgba(255, 255, 255, 0.3) !important;
+  opacity: 1 !important;
 }
 

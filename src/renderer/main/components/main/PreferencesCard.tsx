@@ -12,7 +12,7 @@ interface CardProps {
 
 const PreferencesCard: React.FC<CardProps> = ({header, description, children, onClick, disabled, loading, variant}) => {
     return (
-        <div className="flex flex-row bg-backgroundColor2 border border-borderColor p-3 rounded-[12px] backdrop-blur-lg">   
+        <div className="flex flex-row bg-glassy border border-borderColor p-3 rounded-[12px]">   
                 <div className="flex flex-col w-full justify-start items-start gap-1">
                     <div className="text-sm text-semibold text-accent">
                         {header}

@@ -19,7 +19,7 @@ module.exports = {
                 textColor: "rgb(var(--color-textColor) / <alpha-value>)",
                 glassy: "rgb(var(--color-glassy) / 0.04)",
                 textGlassy1: "rgb(var(--color-textGlassy) / 0.7)",
-                textGlassy2: "rgb(var(--color-textGlassy) / 0.3)",
+                textGlassy2: "rgb(var(--color-textGlassy) / 0.5)",
             },
         },
     },

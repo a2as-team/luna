@@ -121,7 +121,7 @@ function AppContent() {
                         )}
                         
                         {/* Collapsible sidebar menu */}
-                        <div className={`fixed top-0 left-0 h-full w-80 bg-black/10 backdrop-blur-lg border-[0.05px] border-[rgba(255,255,255,0.2)] z-30 transform transition-transform duration-300 ease-in-out ${
+                        <div className={`fixed top-0 left-0 h-full w-80 bg-white/1 backdrop-blur-lg border-[0.05px] border-[rgba(255,255,255,0.2)] z-30 transform transition-transform duration-300 ease-in-out ${
                             menuOpen ? 'translate-x-0' : '-translate-x-full'
                         }`}>
                             <div className="px-6 py-10">
@@ -273,8 +273,9 @@ function AppContent() {
                                             strokeLinecap="round" 
                                             strokeLinejoin="round"
                                         >
-                                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                                            <polyline points="9,22 9,12 15,12 15,22"/>
+                                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                                            <line x1="8" y1="21" x2="16" y2="21"/>
+                                            <line x1="12" y1="17" x2="12" y2="21"/>
                                         </svg>
                                     </button>
                                     <button 

@@ -58,7 +58,7 @@ const FontDropdown: React.FC<FontDropdownProps> = ({
                 <span className="pt-1 float-right text-xs">▼</span>
             </button>
             {open && (
-                <ul className="absolute top-full text-sm left-0 right-0 bg-backgroundColor border border-borderColor rounded mt-1 z-50 max-h-60 overflow-y-auto">
+                <ul className="absolute top-full text-sm left-0 right-0 bg-backgroundColor backdrop-blur-lg border border-borderColor rounded mt-1 z-50 max-h-60 overflow-y-auto">
                     {options.map(opt => (
                         <li
                             key={opt.value}

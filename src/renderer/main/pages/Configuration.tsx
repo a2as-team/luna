@@ -17,20 +17,13 @@ const GeneralContent: React.FC<{ enabled: boolean; setEnabled: (value: boolean) 
     <div className="flex flex-col gap-2">
         <h2 className="text-xl text-accent mt-10">General</h2>
         <PreferencesCard
-            header="General Settings"
-            description="Configure general application settings."
-            onClick={() => console.log("General Settings Clicked")}
-        >
-            <Switch checked={enabled} onChange={setEnabled} />
-        </PreferencesCard>
-        <PreferencesCard
             header="Username"
             description="What you'd like Luna to call you."
             onClick={() => console.log("General Settings Clicked")}
         />
         <div className="h-2"/>
-        <div className="text-sm text-[rgba(76,80,90,0.5)]">About Luna</div>
-        <div className="text-sm text-[rgba(85,90,100,1)]">
+        <div className="text-sm text-textColor">About Luna</div>
+        <div className="text-sm text-textColor">
             Luna is your personal AI assistant developed by shiw x2.
             It is designed to help you with various tasks and provide information.
             Some features of Luna include:<br /><br />
@@ -61,7 +54,7 @@ const AppearanceContent: React.FC = () => {
         <div className="flex flex-col gap-2">
             <h2 className="text-xl text-accent mt-10">Appearance</h2>
             {/* main ui subheading */}
-            <div className="text-sm text-[rgba(76,80,90,0.5)]">Main Interface</div>
+            <div className="text-sm text-[rgba(255,255,255,0.5)]">Main Interface</div>
             <PreferencesCard
                 header="Theme"
                 description="Toggle Luna's theme."
@@ -91,7 +84,7 @@ const AppearanceContent: React.FC = () => {
                 />
             </PreferencesCard>
             <div className="h-2"/>
-            <div className="text-sm text-[rgba(76,80,90,0.5)]">Orb Interface</div>
+            <div className="text-sm text-[rgba(255,255,255,0.5)]">Orb Interface</div>
             <PreferencesCard
                 header="Orb Colors"
                 description="Change Luna's orb colors."
@@ -184,8 +177,8 @@ const Configuration: React.FC<ConfigurationProps> = ({ goBack }) => {
     };
     
     return (
-        <div className="grid grid-cols-[1fr_3fr] h-screen w-full bg-backgroundColor font-fontUrl">
-            <div className="flex flex-col bg-backgroundColor2 h-full w-full border border-borderColor backdrop-blur-lg">
+        <div className="grid grid-cols-[1fr_3fr] h-screen w-full bg-backgroundColor font-fontUrl backdrop-blur-md">
+            <div className="flex flex-col bg-[rgba(255,255,255,0.04)] h-full w-full border border-borderColor backdrop-blur-lg">
                 {/* Sidebar */}
                 <div className="pt-12 pb-2 px-8">
                     <button

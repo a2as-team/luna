@@ -234,9 +234,9 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
     };
 
     const getConfidenceColor = (confidence: number) => {
-        if (confidence >= 0.7) return "text-green-600";
-        if (confidence >= 0.4) return "text-yellow-600";
-        return "text-red-600";
+        if (confidence >= 0.7) return "text-green-300";
+        if (confidence >= 0.4) return "text-yellow-300";
+        return "text-red-500";
     };
 
     const getConfidenceLabel = (confidence: number) => {
@@ -246,98 +246,117 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
     };
 
     return (
-        <div className="p-8 h-screen bg-backgroundColor overflow-auto">
-            <div className="max-w-6xl mx-auto">
-                {/* Header */}
-                <div className="mb-6">
-                    <div className="flex items-center gap-4 mb-2">
-                        <Button label="← Back" onClick={goBack} variant="back" />
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            Memory Management
-                        </h1>
-                    </div>
-                    <p className="text-textGlassy1">
-                        Manage Luna's persistent memory and knowledge base
-                    </p>
+        <div className="p-8 h-screen bg-backgroundColor overflow-auto backdrop-blur-2xl">
+            {/* Header */}
+            <div className="my-4 flex items-center justify-between">
+                <div className="flex items-center gap-3 ">
+                    <Button onClick={goBack} variant="back" />
                 </div>
+                <button
+                    onClick={fetchMemories}
+                    className="px-3 py-2 bg-accent text-white text-xs rounded hover:opacity-80 transition-opacity"
+                >
+                    Refresh
+                </button>
+            </div>
 
-                {/* Error Display */}
-                {error && (
-                    <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-                        <p className="text-red-800">{error}</p>
+            <h2 className="text-xl text-accent my-4">Memory Management</h2>
+            <p className="text-textColor">
+                Manage Luna's persistent memory and knowledge base
+            </p>
+
+            {/* Error Display */}
+            {error && (
+                <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
+                    {error}
+                    <button
+                        onClick={() => setError(null)}
+                        className="ml-2 text-red-500 hover:text-red-700"
+                    >
+                        ×
+                    </button>
+                </div>
+            )}
+
+            {/* Stats Section */}
+            {stats && (
+                <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="border border-borderColor rounded-lg p-4 bg-glassy shadow-sm backdrop-blur-md">
+                        <h3 className="text-sm font-medium text-textColor">
+                            Total Memories
+                        </h3>
+                        <p className="text-2xl font-bold text-accent">
+                            {stats.total}
+                        </p>
+                    </div>
+                    <div className="border border-borderColor rounded-lg p-4 bg-glassy shadow-sm backdrop-blur-md">
+                        <h3 className="text-sm font-medium text-textColor">
+                            Avg Confidence
+                        </h3>
+                        <p className="text-2xl font-bold text-accent">
+                            {(stats.averageConfidence || 0).toFixed(2)}
+                        </p>
+                    </div>
+                    <div className="border border-borderColor rounded-lg p-4 bg-glassy shadow-sm backdrop-blur-md">
+                        <h3 className="text-sm font-medium text-textColor">
+                            High Confidence
+                        </h3>
+                        <p className="text-2xl font-bold text-green-500">
+                            {stats.highConfidenceCount}
+                        </p>
+                    </div>
+                    <div className="border border-borderColor rounded-lg p-4 bg-glassy shadow-sm backdrop-blur-md">
+                        <h3 className="text-sm font-medium text-textColor">
+                            Low Confidence
+                        </h3>
+                        <p className="text-2xl font-bold text-red-500">
+                            {stats.lowConfidenceCount}
+                        </p>
+                    </div>
+                </div>
+            )}
+
+            {/* Add New Memory Section */}
+            <div className="flex flex-col gap-4 my-4">
+                <div className="border border-borderColor rounded-lg p-4 bg-glassy shadow-sm backdrop-blur-md">
+                    <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-lg font-semibold text-accent">
+                            Add New Memory
+                        </h2>
                         <button
-                            onClick={() => setError(null)}
-                            className="mt-2 text-sm text-red-600 hover:text-red-800"
+                            onClick={handleSaveMemory}
+                            disabled={!newMemoryText.trim() || isSaving}
+                            className="transition-colors p-1 text-accent hover:text-accent/80 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            Dismiss
+                            <svg 
+                                width="18" 
+                                height="18" 
+                                viewBox="0 0 24 24" 
+                                fill="none" 
+                                stroke="currentColor" 
+                                strokeWidth="1.5" 
+                                strokeLinecap="round" 
+                                strokeLinejoin="round"
+                            >
+                                <path d="M12 5v14"/>
+                                <path d="M5 12h14"/>
+                            </svg>
                         </button>
                     </div>
-                )}
-
-                {/* Stats Section */}
-                {stats && (
-                    <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <div className="bg-white p-4 rounded-lg shadow-sm border">
-                            <h3 className="text-sm font-medium text-gray-500">
-                                Total Memories
-                            </h3>
-                            <p className="text-2xl font-bold text-gray-900">
-                                {stats.total}
-                            </p>
-                        </div>
-                        <div className="bg-white p-4 rounded-lg shadow-sm border">
-                            <h3 className="text-sm font-medium text-gray-500">
-                                Avg Confidence
-                            </h3>
-                            <p className="text-2xl font-bold text-gray-900">
-                                {(stats.averageConfidence || 0).toFixed(2)}
-                            </p>
-                        </div>
-                        <div className="bg-white p-4 rounded-lg shadow-sm border">
-                            <h3 className="text-sm font-medium text-gray-500">
-                                High Confidence
-                            </h3>
-                            <p className="text-2xl font-bold text-green-600">
-                                {stats.highConfidenceCount}
-                            </p>
-                        </div>
-                        <div className="bg-white p-4 rounded-lg shadow-sm border">
-                            <h3 className="text-sm font-medium text-gray-500">
-                                Low Confidence
-                            </h3>
-                            <p className="text-2xl font-bold text-red-600">
-                                {stats.lowConfidenceCount}
-                            </p>
-                        </div>
-                    </div>
-                )}
-
-                {/* Add New Memory Section */}
-                <div className="mb-6 bg-white p-6 rounded-lg shadow-sm border">
-                    <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                        Add New Memory
-                    </h2>
                     <div className="flex gap-4">
                         <textarea
                             value={newMemoryText}
                             onChange={(e) => setNewMemoryText(e.target.value)}
                             placeholder="Enter new memory or fact to save..."
-                            className="flex-1 p-3 border border-gray-300 rounded-lg resize-none"
+                            className="flex-1 p-3 border border-borderColor rounded-lg bg-backgroundColor text-textColor resize-none focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
                             rows={3}
                         />
-                        <button
-                            onClick={handleSaveMemory}
-                            disabled={!newMemoryText.trim() || isSaving}
-                            className="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {isSaving ? "Saving..." : "Save Memory"}
-                        </button>
                     </div>
                 </div>
 
                 {/* Search Section */}
-                <div className="mb-6 bg-white p-6 rounded-lg shadow-sm border">
-                    <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                <div className="border border-borderColor rounded-lg p-4 bg-glassy shadow-sm backdrop-blur-md">
+                    <h2 className="text-lg font-semibold text-accent mb-4">
                         Search Memories
                     </h2>
                     <div className="flex gap-4">
@@ -349,21 +368,33 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
                                 e.key === "Enter" && handleSearch()
                             }
                             placeholder="Search memories..."
-                            className="flex-1 p-3 border border-gray-300 rounded-lg"
+                            className="flex-1 p-3 border border-borderColor rounded-lg bg-backgroundColor text-textColor resize-none focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
                         />
                         <button
                             onClick={handleSearch}
                             disabled={isSearching}
-                            className="px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 disabled:opacity-50"
+                            className="transition-colors p-3 text-white disabled:opacity-50"
                         >
-                            {isSearching ? "Searching..." : "Search"}
+                            <svg 
+                                width="20" 
+                                height="20" 
+                                viewBox="0 0 24 24" 
+                                fill="none" 
+                                stroke="currentColor" 
+                                strokeWidth="2" 
+                                strokeLinecap="round" 
+                                strokeLinejoin="round"
+                            >
+                                <circle cx="11" cy="11" r="8"/>
+                                <path d="m21 21-4.35-4.35"/>
+                            </svg>
                         </button>
                     </div>
 
                     {/* Search Results */}
                     {searchResults.length > 0 && (
                         <div className="mt-4">
-                            <h3 className="text-sm font-medium text-textGlassy1 mb-2">
+                            <h3 className="text-sm font-medium text-textColor mb-2">
                                 Search Results ({searchResults.length})
                             </h3>
                             <div className="space-y-2">
@@ -390,134 +421,134 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
                     )}
                 </div>
 
-                {/* All Memories Section */}
-                <div className="rounded-lg shadow-sm border bg-glassy">
-                    <div className="p-6 border-b border-borderColor">
-                        <div className="flex items-center justify-between">
-                            <h2 className="text-lg font-semibold text-gray-900">
-                                All Memories ({memories.length})
-                            </h2>
-                            <div className="flex gap-2">
-                                <button
-                                    onClick={fetchMemories}
-                                    disabled={loading}
-                                    className="px-4 py-2 bg-gray-600 text-white font-medium rounded-lg hover:bg-gray-700 disabled:opacity-50"
-                                >
-                                    {loading ? "Loading..." : "Refresh"}
-                                </button>
-                                <button
-                                    onClick={handleClearAll}
-                                    className="px-4 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700"
-                                >
-                                    Clear All
-                                </button>
-                            </div>
+            </div>
+
+            {/* All Memories Section */}
+            <div className="border border-borderColor rounded-lg shadow-sm bg-glassy backdrop-blur-md">
+                <div className="p-6 border-b border-borderColor">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-lg font-semibold text-accent">
+                            All Memories ({memories.length})
+                        </h2>
+                        <div className="flex gap-2">
+                            <button
+                                onClick={fetchMemories}
+                                disabled={loading}
+                                className="px-4 py-2 bg-backgroundColor2 text-textColor border border-borderColor rounded hover:bg-borderColor transition-colors disabled:opacity-50"
+                            >
+                                {loading ? "Loading..." : "Refresh"}
+                            </button>
+                            <button
+                                onClick={handleClearAll}
+                                className="px-4 py-2 bg-red-500 text-white font-medium rounded hover:bg-red-600 transition-colors"
+                            >
+                                Clear All
+                            </button>
                         </div>
                     </div>
+                </div>
 
-                    <div className="p-6">
-                        {loading ? (
-                            <div className="text-center py-8">
-                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-                                <p className="mt-2 text-gray-600">
-                                    Loading memories...
-                                </p>
-                            </div>
-                        ) : memories.length === 0 ? (
-                            <div className="text-center py-8">
-                                <p className="text-gray-500">
-                                    No memories found. Add some memories above
-                                    to get started.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="space-y-4">
-                                {memories.map((memory) => (
-                                    <div
-                                        key={memory.id}
-                                        className="p-4 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
-                                    >
-                                        <p className="text-gray-900 mb-3">
-                                            {memory.memory}
-                                        </p>
+                <div className="p-6">
+                    {loading ? (
+                        <div className="text-center py-8">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent mx-auto"></div>
+                            <p className="mt-2 text-textColor">
+                                Loading memories...
+                            </p>
+                        </div>
+                    ) : memories.length === 0 ? (
+                        <div className="text-center py-8">
+                            <p className="text-textGlassy2">
+                                No memories found. Add some memories above
+                                to get started.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {memories.map((memory) => (
+                                <div
+                                    key={memory.id}
+                                    className="p-4 border border-borderColor rounded-lg hover:border-borderColor transition-colors"
+                                >
+                                    <p className="text-textColor mb-3">
+                                        {memory.memory}
+                                    </p>
 
-                                        <div className="flex items-center justify-between text-sm text-gray-500 mb-3">
-                                            <div className="flex items-center gap-4">
-                                                <span
-                                                    className={`font-medium ${getConfidenceColor(memory.confidence)}`}
-                                                >
-                                                    Confidence:{" "}
-                                                    {(
-                                                        memory.confidence * 100
-                                                    ).toFixed(0)}
-                                                    % (
-                                                    {getConfidenceLabel(
-                                                        memory.confidence
-                                                    )}
-                                                    )
-                                                </span>
-                                                <span>
-                                                    Confidence:{" "}
-                                                    {(
-                                                        memory.confidence * 100
-                                                    ).toFixed(1)}
-                                                    %
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center gap-4">
-                                                <span>
-                                                    Created:{" "}
-                                                    {formatDate(
-                                                        memory.created_at
-                                                    )}
-                                                </span>
-                                                <span>
-                                                    Last:{" "}
-                                                    {formatDate(
-                                                        memory.last_updated
-                                                    )}
-                                                </span>
-                                            </div>
+                                    <div className="flex items-center justify-between text-sm text-textGlassy2 mb-3">
+                                        <div className="flex items-center gap-4">
+                                            <span
+                                                className={`font-medium ${getConfidenceColor(memory.confidence)}`}
+                                            >
+                                                Confidence:{" "}
+                                                {(
+                                                    memory.confidence * 100
+                                                ).toFixed(0)}
+                                                % (
+                                                {getConfidenceLabel(
+                                                    memory.confidence
+                                                )}
+                                                )
+                                            </span>
                                         </div>
-
-                                        <div className="flex items-center gap-2">
-                                            <button
-                                                onClick={() =>
-                                                    handleReinforceMemory(
-                                                        memory.id
-                                                    )
-                                                }
-                                                className="px-3 py-1 bg-green-100 text-green-700 text-sm font-medium rounded hover:bg-green-200"
-                                            >
-                                                Reinforce (+)
-                                            </button>
-                                            <button
-                                                onClick={() =>
-                                                    handleWeakenMemory(
-                                                        memory.id
-                                                    )
-                                                }
-                                                className="px-3 py-1 bg-yellow-100 text-yellow-700 text-sm font-medium rounded hover:bg-yellow-200"
-                                            >
-                                                Weaken (-)
-                                            </button>
-                                            <button
-                                                onClick={() =>
-                                                    handleDeleteMemory(
-                                                        memory.id
-                                                    )
-                                                }
-                                                className="px-3 py-1 bg-red-100 text-red-700 text-sm font-medium rounded hover:bg-red-200"
-                                            >
-                                                Delete
-                                            </button>
+                                        <div className="flex items-center gap-4">
+                                            <span>
+                                                Created:{" "}
+                                                {formatDate(
+                                                    memory.created_at
+                                                )}
+                                            </span>
+                                            <span>
+                                                Last:{" "}
+                                                {formatDate(
+                                                    memory.last_updated
+                                                )}
+                                            </span>
                                         </div>
                                     </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={() =>
+                                                handleReinforceMemory(
+                                                    memory.id
+                                                )
+                                            }
+                                            className="px-3 py-1 bg-[rgba(72,187,120,0.1)] text-green-300 text-sm font-medium rounded hover:bg-[rgba(72,187,120,0.2)] transition-colors"
+                                        >
+                                            Reinforce (+)
+                                        </button>
+                                        <button
+                                            onClick={() =>
+                                                handleWeakenMemory(
+                                                    memory.id
+                                                )
+                                            }
+                                            className="px-3 py-1 bg-[rgba(245,158,11,0.1)] text-yellow-300 text-sm font-medium rounded hover:bg-[rgba(245,158,11,0.2)] transition-colors"
+                                        >
+                                            Weaken (-)
+                                        </button>
+                                        <button
+                                            onClick={() =>
+                                                handleDeleteMemory(
+                                                    memory.id
+                                                )
+                                            }
+                                            className="px-3 py-1 bg-[rgba(239,68,68,0.1)] text-red-500 text-sm font-medium rounded hover:bg-[rgba(239,68,68,0.2)] transition-colors"
+                                        >
+                                            Delete
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
+            </div>
+
+            <div className="mt-8 text-center">
+                <p className="text-sm text-textGlassy2">
+                    Total memories: {memories.length}
+                </p>
             </div>
         </div>
     );
