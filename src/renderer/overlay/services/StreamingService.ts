@@ -3,6 +3,8 @@
  * Based on orb StreamingService but optimized for text-based overlay functionality
  */
 
+import { AuthService } from "../../main/services/AuthService";
+
 // Text overlay specific interfaces
 export interface TextOverlayMessage {
     type: "text_action";
@@ -20,6 +22,10 @@ export interface StreamResponse {
 }
 
 class StreamingService {
+    // Authentication
+    private authService: AuthService;
+    private onAuthenticationRequired?: () => Promise<void>;
+
     // WebSocket
     private websocket: WebSocket | null = null;
     private isConnected = false;
@@ -40,8 +46,12 @@ class StreamingService {
     private currentAction: string | null = null;
     private collectedText = "";
 
-    constructor() {
-        // No initialization needed
+    constructor(
+        authService: AuthService,
+        onAuthenticationRequired?: () => Promise<void>
+    ) {
+        this.authService = authService;
+        this.onAuthenticationRequired = onAuthenticationRequired;
     }
 
     async connect(): Promise<void> {
@@ -49,9 +59,19 @@ class StreamingService {
             return;
         }
 
+        // Check authentication before connecting
+        const token = this.authService.getToken();
+        if (!token) {
+            throw new Error(
+                "Authentication required - no valid token available"
+            );
+        }
+
         return new Promise((resolve, reject) => {
             try {
-                this.websocket = new WebSocket(`${this.serverUrl}/ws`);
+                // Include token as query parameter for WebSocket authentication
+                const wsUrl = `${this.serverUrl}/ws?token=${encodeURIComponent(token)}`;
+                this.websocket = new WebSocket(wsUrl);
 
                 this.websocket.onopen = () => {
                     this.isConnected = true;
@@ -71,8 +91,11 @@ class StreamingService {
                     this.onDisconnectedCallback?.();
                 };
 
-                this.websocket.onerror = (error) => {
+                this.websocket.onerror = async (error) => {
                     this.isConnected = false;
+                    console.error("[OverlayStreaming] WebSocket error:", error);
+                    // May indicate token is invalid - trigger refresh
+                    await this.handleAuthenticationError();
                     if (this.onError) {
                         this.onError("WebSocket connection error");
                     }
@@ -82,6 +105,29 @@ class StreamingService {
                 reject(error);
             }
         });
+    }
+
+    private async handleAuthenticationError(): Promise<void> {
+        console.log(
+            "[OverlayStreaming] Handling authentication error - attempting token refresh"
+        );
+
+        if (this.onAuthenticationRequired) {
+            try {
+                await this.onAuthenticationRequired();
+                console.log(
+                    "[OverlayStreaming] Authentication refreshed successfully"
+                );
+            } catch (error: any) {
+                console.error(
+                    "[OverlayStreaming] Authentication refresh failed:",
+                    error
+                );
+                if (this.onError) {
+                    this.onError("Authentication failed - please log in again");
+                }
+            }
+        }
     }
 
     disconnect(): void {

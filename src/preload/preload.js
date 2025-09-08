@@ -26,6 +26,11 @@ const validChannels = {
         "get-key",
         "get-asset",
         "call-mcp-service",
+        "auth:register",
+        "auth:login",
+        "auth:get-current-user",
+        "auth:refresh-token",
+        "auth:check-token-refresh",
         "screen-capturer:get-sources",
         "screen-capturer:get-primary-source",
         "screen-capturer:start-capture",
@@ -207,6 +212,58 @@ contextBridge.exposeInMainWorld("electron", {
      */
     deleteReminder: (id) => {
         return ipcRenderer.invoke("reminder:delete", id);
+    },
+
+    // Authentication methods
+    /**
+     * @description Register a new user account
+     * @param {Object} userData - Registration information
+     * @param {string} userData.username - Username for the account
+     * @param {string} userData.password - Password for the account
+     * @param {string} [userData.email] - Optional email address
+     * @param {string} [userData.tier] - Account tier (free, premium, enterprise)
+     * @returns {Promise<Object>} Authentication response with token
+     */
+    authRegister: (userData) => {
+        return ipcRenderer.invoke("auth:register", userData);
+    },
+
+    /**
+     * @description Login with existing credentials
+     * @param {Object} credentials - Username and password
+     * @param {string} credentials.username - Username for login
+     * @param {string} credentials.password - Password for login
+     * @returns {Promise<Object>} Authentication response with token
+     */
+    authLogin: (credentials) => {
+        return ipcRenderer.invoke("auth:login", credentials);
+    },
+
+    /**
+     * @description Get current authenticated user information
+     * @param {string} token - JWT token for authentication
+     * @returns {Promise<Object>} User data from server
+     */
+    authGetCurrentUser: (token) => {
+        return ipcRenderer.invoke("auth:get-current-user", token);
+    },
+
+    /**
+     * @description Refresh the current JWT token
+     * @param {string} token - Current JWT token
+     * @returns {Promise<Object>} New authentication response with refreshed token
+     */
+    authRefreshToken: (token) => {
+        return ipcRenderer.invoke("auth:refresh-token", token);
+    },
+
+    /**
+     * @description Check if token needs refreshing
+     * @param {string} token - Current JWT token
+     * @returns {Promise<boolean>} True if token should be refreshed
+     */
+    authCheckTokenRefresh: (token) => {
+        return ipcRenderer.invoke("auth:check-token-refresh", token);
     },
 
     // Workspace methods

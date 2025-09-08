@@ -2,11 +2,17 @@
  * StreamingService - Handles both audio and video streaming to Luna AI agent
  * Combines functionality from AudioWorkletStreaming and VideoStreamingService
  */
+
+import { AuthService } from "../../main/services/AuthService";
+
 class StreamingService {
     // WebSocket
     private websocket: WebSocket | null = null;
     private isConnected = false;
     private isStreaming = false;
+
+    // Authentication
+    private authService: AuthService;
 
     // Audio components
     private audioContext: AudioContext | null = null;
@@ -49,6 +55,15 @@ class StreamingService {
         | ((state: "listening" | "processing" | "speaking") => void)
         | null = null;
     public onVideoStateChange: ((streaming: boolean) => void) | null = null;
+    public onAuthenticationRequired: (() => Promise<void>) | null = null;
+
+    constructor(
+        authService: AuthService,
+        onAuthenticationRequired?: () => Promise<void>
+    ) {
+        this.authService = authService;
+        this.onAuthenticationRequired = onAuthenticationRequired || null;
+    }
 
     /**
      * Pre-warm the audio system for faster streaming start
@@ -377,6 +392,14 @@ class StreamingService {
             return;
         }
 
+        // Check authentication before starting
+        const token = this.authService.getToken();
+        if (!token) {
+            throw new Error(
+                "Authentication required - no valid token available"
+            );
+        }
+
         try {
             // Initialize audio if needed
             if (!this.audioContext) {
@@ -555,9 +578,40 @@ class StreamingService {
         }
     }
 
+    private async handleAuthenticationError(): Promise<void> {
+        console.log(
+            "[UnifiedStreaming] Handling authentication error - attempting token refresh"
+        );
+
+        if (this.onAuthenticationRequired) {
+            try {
+                await this.onAuthenticationRequired();
+                console.log(
+                    "[UnifiedStreaming] Authentication refreshed successfully"
+                );
+            } catch (error: any) {
+                console.error(
+                    "[UnifiedStreaming] Authentication refresh failed:",
+                    error
+                );
+                if (this.onError) {
+                    this.onError("Authentication failed - please log in again");
+                }
+            }
+        }
+    }
+
     private async connectWebSocket(initialMessage?: string): Promise<void> {
         return new Promise(async (resolve, reject) => {
-            const wsUrl = `${this.serverUrl}/ws`;
+            const token = this.authService.getToken();
+
+            if (!token) {
+                reject(new Error("No authentication token available"));
+                return;
+            }
+
+            // Include token as query parameter for WebSocket authentication
+            const wsUrl = `${this.serverUrl}/ws?token=${encodeURIComponent(token)}`;
 
             this.websocket = new WebSocket(wsUrl);
 
@@ -602,8 +656,10 @@ class StreamingService {
                 if (this.onConnectionChange) this.onConnectionChange(false);
             };
 
-            this.websocket.onerror = (error) => {
+            this.websocket.onerror = async (error) => {
                 console.error("[UnifiedStreaming] WebSocket error:", error);
+                // May indicate token is invalid - trigger refresh
+                await this.handleAuthenticationError();
                 if (this.onError) this.onError("WebSocket connection error");
                 reject(error);
             };
@@ -1032,8 +1088,7 @@ class StreamingService {
 
     private async handleBrowserAutomationRequest(message: any) {
         try {
-            const { type, action, data, request_id } =
-                message;
+            const { type, action, data, request_id } = message;
 
             // Use the Electron API to handle the browser automation request
             const result = await window.electron.handleBrowserAutomationRequest(

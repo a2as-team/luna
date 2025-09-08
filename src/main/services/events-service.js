@@ -14,6 +14,7 @@ const { getMemoryService } = require("./user/memory-service");
 const {
     getCredentialsService,
 } = require("../services/user/credentials-service");
+const { getAuthService } = require("./user/auth-service");
 const { getMCPManagerService } = require("./agent/mcp-manager-service");
 const {
     getBrowserAutomationManagerService,
@@ -66,6 +67,7 @@ class EventsService extends EventEmitter {
         const automationService = getAutomationService();
         const workspaceService = await getWorkspaceService();
         const credentialsService = getCredentialsService();
+        const authService = getAuthService();
         const mcpManager = await getMCPManagerService();
         const browserAutomationManager =
             await getBrowserAutomationManagerService();
@@ -85,6 +87,21 @@ class EventsService extends EventEmitter {
             },
             "get-key": (keyName) => {
                 return credentialsService.getCredentials(`${keyName}-key`);
+            },
+            "auth:register": async (userData) => {
+                return await authService.register(userData);
+            },
+            "auth:login": async (credentials) => {
+                return await authService.login(credentials);
+            },
+            "auth:get-current-user": async (token) => {
+                return await authService.getCurrentUser(token);
+            },
+            "auth:refresh-token": async (token) => {
+                return await authService.refreshToken(token);
+            },
+            "auth:check-token-refresh": async (token) => {
+                return await authService.checkTokenRefresh(token);
             },
             "reminder:save": async (reminderData) => {
                 return await reminderService.saveReminder(reminderData);
