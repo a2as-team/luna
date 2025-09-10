@@ -101,194 +101,196 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
-                <div className="p-6">
-                    <h2 className="text-2xl font-bold text-white mb-6 text-center">
-                        Luna AI Authentication
-                    </h2>
+        <div className="fixed inset-0 bg-[rgb(20,10,30)] bg-opacity-40 flex items-center justify-center z-50 backdrop-blur-lg overflow-hidden">
+            <div className="flex flex-col items-center justify-center aspect-square border border-borderColor rounded-full w-full max-w-[1000px] mx-4 p-36">
+                <div className="flex flex-col items-center justify-center aspect-square border border-borderColor rounded-full w-full max-w-[1000px] mx-4 p-16">
+                    <div className="flex flex-col">
+                        <h2 className="text-2xl font-bold text-white mb-6 text-center">
+                            Luna AI Authentication
+                        </h2>
 
-                    {/* Tab buttons */}
-                    <div className="flex mb-6 bg-gray-700 rounded-lg p-1">
-                        <button
-                            onClick={() => switchMode("login")}
-                            className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
-                                mode === "login"
-                                    ? "bg-blue-600 text-white"
-                                    : "text-gray-300 hover:text-white"
-                            }`}
-                        >
-                            Login
-                        </button>
-                        <button
-                            onClick={() => switchMode("register")}
-                            className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
-                                mode === "register"
-                                    ? "bg-blue-600 text-white"
-                                    : "text-gray-300 hover:text-white"
-                            }`}
-                        >
-                            Register
-                        </button>
-                    </div>
-
-                    {/* Error messages */}
-                    {error && (
-                        <div className="mb-4 p-3 bg-red-600 bg-opacity-20 border border-red-500 rounded-md">
-                            <p className="text-red-400 text-sm">{error}</p>
+                        {/* Tab buttons */}
+                        <div className="flex mb-6 bg-glassy rounded-lg p-1">
+                            <button
+                                onClick={() => switchMode("login")}
+                                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+                                    mode === "login"
+                                        ? "bg-blue-600 text-white"
+                                        : "text-gray-300 hover:text-white"
+                                }`}
+                            >
+                                Login
+                            </button>
+                            <button
+                                onClick={() => switchMode("register")}
+                                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+                                    mode === "register"
+                                        ? "bg-blue-600 text-white"
+                                        : "text-gray-300 hover:text-white"
+                                }`}
+                            >
+                                Register
+                            </button>
                         </div>
-                    )}
 
-                    {/* Login Form */}
-                    {mode === "login" && (
-                        <form onSubmit={handleLogin} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Username
-                                </label>
-                                <input
-                                    type="text"
-                                    value={loginForm.username}
-                                    onChange={(e) =>
-                                        setLoginForm((prev) => ({
-                                            ...prev,
-                                            username: e.target.value,
-                                        }))
-                                    }
-                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                    placeholder="Enter username"
-                                    required
-                                    disabled={loading}
-                                />
+                        {/* Error messages */}
+                        {error && (
+                            <div className="mb-4 p-3 bg-red-600 bg-opacity-20 border border-red-500 rounded-md">
+                                <p className="text-red-400 text-sm">{error}</p>
                             </div>
+                        )}
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Password
-                                </label>
-                                <input
-                                    type="password"
-                                    value={loginForm.password}
-                                    onChange={(e) =>
-                                        setLoginForm((prev) => ({
-                                            ...prev,
-                                            password: e.target.value,
-                                        }))
-                                    }
-                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                    placeholder="Enter password"
-                                    required
+                        {/* Login Form */}
+                        {mode === "login" && (
+                            <form onSubmit={handleLogin} className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                                        Username
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={loginForm.username}
+                                        onChange={(e) =>
+                                            setLoginForm((prev) => ({
+                                                ...prev,
+                                                username: e.target.value,
+                                            }))
+                                        }
+                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        placeholder="Enter username"
+                                        required
+                                        disabled={loading}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                                        Password
+                                    </label>
+                                    <input
+                                        type="password"
+                                        value={loginForm.password}
+                                        onChange={(e) =>
+                                            setLoginForm((prev) => ({
+                                                ...prev,
+                                                password: e.target.value,
+                                            }))
+                                        }
+                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        placeholder="Enter password"
+                                        required
+                                        disabled={loading}
+                                    />
+                                </div>
+
+                                <button
+                                    type="submit"
                                     disabled={loading}
-                                />
-                            </div>
-
-                            <button
-                                type="submit"
-                                disabled={loading}
-                                className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 text-white font-medium rounded-md transition-colors"
-                            >
-                                {loading ? "Logging in..." : "Login"}
-                            </button>
-                        </form>
-                    )}
-
-                    {/* Register Form */}
-                    {mode === "register" && (
-                        <form onSubmit={handleRegister} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Username
-                                </label>
-                                <input
-                                    type="text"
-                                    value={registerForm.username}
-                                    onChange={(e) =>
-                                        setRegisterForm((prev) => ({
-                                            ...prev,
-                                            username: e.target.value,
-                                        }))
-                                    }
-                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                    placeholder="Choose username"
-                                    required
-                                    disabled={loading}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Email (optional)
-                                </label>
-                                <input
-                                    type="email"
-                                    value={registerForm.email}
-                                    onChange={(e) =>
-                                        setRegisterForm((prev) => ({
-                                            ...prev,
-                                            email: e.target.value,
-                                        }))
-                                    }
-                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                    placeholder="Enter email"
-                                    disabled={loading}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Password
-                                </label>
-                                <input
-                                    type="password"
-                                    value={registerForm.password}
-                                    onChange={(e) =>
-                                        setRegisterForm((prev) => ({
-                                            ...prev,
-                                            password: e.target.value,
-                                        }))
-                                    }
-                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                    placeholder="Choose password"
-                                    required
-                                    disabled={loading}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Tier
-                                </label>
-                                <select
-                                    value={registerForm.tier}
-                                    onChange={(e) =>
-                                        setRegisterForm((prev) => ({
-                                            ...prev,
-                                            tier: e.target.value as
-                                                | "free"
-                                                | "premium"
-                                                | "enterprise",
-                                        }))
-                                    }
-                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                    disabled={loading}
+                                    className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 text-white font-medium rounded-md transition-colors"
                                 >
-                                    <option value="free">Free</option>
-                                    <option value="premium">Premium</option>
-                                    <option value="enterprise">
-                                        Enterprise
-                                    </option>
-                                </select>
-                            </div>
+                                    {loading ? "Logging in..." : "Login"}
+                                </button>
+                            </form>
+                        )}
 
-                            <button
-                                type="submit"
-                                disabled={loading}
-                                className="w-full py-2 px-4 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white font-medium rounded-md transition-colors"
-                            >
-                                {loading ? "Creating account..." : "Register"}
-                            </button>
-                        </form>
-                    )}
+                        {/* Register Form */}
+                        {mode === "register" && (
+                            <form onSubmit={handleRegister} className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                                        Username
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={registerForm.username}
+                                        onChange={(e) =>
+                                            setRegisterForm((prev) => ({
+                                                ...prev,
+                                                username: e.target.value,
+                                            }))
+                                        }
+                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        placeholder="Choose username"
+                                        required
+                                        disabled={loading}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                                        Email (optional)
+                                    </label>
+                                    <input
+                                        type="email"
+                                        value={registerForm.email}
+                                        onChange={(e) =>
+                                            setRegisterForm((prev) => ({
+                                                ...prev,
+                                                email: e.target.value,
+                                            }))
+                                        }
+                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        placeholder="Enter email"
+                                        disabled={loading}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                                        Password
+                                    </label>
+                                    <input
+                                        type="password"
+                                        value={registerForm.password}
+                                        onChange={(e) =>
+                                            setRegisterForm((prev) => ({
+                                                ...prev,
+                                                password: e.target.value,
+                                            }))
+                                        }
+                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        placeholder="Choose password"
+                                        required
+                                        disabled={loading}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                                        Tier
+                                    </label>
+                                    <select
+                                        value={registerForm.tier}
+                                        onChange={(e) =>
+                                            setRegisterForm((prev) => ({
+                                                ...prev,
+                                                tier: e.target.value as
+                                                    | "free"
+                                                    | "premium"
+                                                    | "enterprise",
+                                            }))
+                                        }
+                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        disabled={loading}
+                                    >
+                                        <option value="free">Free</option>
+                                        <option value="premium">Premium</option>
+                                        <option value="enterprise">
+                                            Enterprise
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    disabled={loading}
+                                    className="w-full py-2 px-4 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white font-medium rounded-md transition-colors"
+                                >
+                                    {loading ? "Creating account..." : "Register"}
+                                </button>
+                            </form>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>

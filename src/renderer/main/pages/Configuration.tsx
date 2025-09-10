@@ -11,11 +11,25 @@ import { useOrbColors } from "../contexts/OrbColorsContext";
 
 interface ConfigurationProps {
     goBack: () => void;
+    userInfoComponent?: React.ReactNode;
 }
 
-const GeneralContent: React.FC<{ enabled: boolean; setEnabled: (value: boolean) => void }> = ({ enabled, setEnabled }) => (
+const GeneralContent: React.FC<{ 
+    enabled: boolean; 
+    setEnabled: (value: boolean) => void;
+    userInfoComponent?: React.ReactNode;
+}> = ({ enabled, setEnabled, userInfoComponent }) => (
     <div className="flex flex-col gap-2">
         <h2 className="text-xl text-accent mt-10">General</h2>
+        
+        {/* User Info Section */}
+        {userInfoComponent && (
+            <>
+                {userInfoComponent}
+                <div className="h-4"/>
+            </>
+        )}
+        
         <PreferencesCard
             header="Username"
             description="What you'd like Luna to call you."
@@ -158,7 +172,7 @@ const VoiceContent: React.FC = () => (
     </div>
 );
 
-const Configuration: React.FC<ConfigurationProps> = ({ goBack }) => {
+const Configuration: React.FC<ConfigurationProps> = ({ goBack, userInfoComponent }) => {
     const [enabled, setEnabled] = useState(false);
     const [windowType, setWindowType] = useState("general");
 
@@ -166,13 +180,13 @@ const Configuration: React.FC<ConfigurationProps> = ({ goBack }) => {
     const renderContent = () => {
         switch (windowType) {
             case "general":
-                return <GeneralContent enabled={enabled} setEnabled={setEnabled} />;
+                return <GeneralContent enabled={enabled} setEnabled={setEnabled} userInfoComponent={userInfoComponent} />;
             case "appearance":
                 return <AppearanceContent />;
             case "voice":
                 return <VoiceContent />;
             default:
-                return <GeneralContent enabled={enabled} setEnabled={setEnabled} />;
+                return <GeneralContent enabled={enabled} setEnabled={setEnabled} userInfoComponent={userInfoComponent} />;
         }
     };
     
