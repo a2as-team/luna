@@ -35,16 +35,13 @@ export interface RegisterData {
 }
 
 /**
- * AuthService class handles all authentication operations
- * including login, register, token management, and auto-refresh
+ * AuthService class handles authentication operations for renderer processes
+ * Token management is centralized in the main process
  * HTTP requests are made through the main process via IPC to avoid CORS issues
  */
 export class AuthService {
-    private token: string | null = null;
-    private refreshTimer: NodeJS.Timeout | null = null;
-
     constructor() {
-        // Initialize service - will load stored token if available
+        // Token management is handled by main process
     }
 
     /**
@@ -55,7 +52,8 @@ export class AuthService {
     async register(userData: RegisterData): Promise<AuthResponse> {
         try {
             const authData = await window.electron.authRegister(userData);
-            this.setToken(authData.access_token);
+            console.log(authData);
+            // Token is automatically stored in main process
             return authData;
         } catch (error: any) {
             // Clean up the error message by removing IPC prefix
@@ -72,7 +70,8 @@ export class AuthService {
     async login(credentials: LoginCredentials): Promise<AuthResponse> {
         try {
             const authData = await window.electron.authLogin(credentials);
-            this.setToken(authData.access_token);
+            console.log(authData);
+            // Token is automatically stored in main process
             return authData;
         } catch (error: any) {
             // Clean up the error message by removing IPC prefix
@@ -86,12 +85,13 @@ export class AuthService {
      * @returns User data from server
      */
     async getCurrentUser(): Promise<User> {
-        if (!this.token) {
+        const token = await window.electron.authGetToken();
+        if (!token) {
             throw new Error("No authentication token available");
         }
 
         try {
-            return await window.electron.authGetCurrentUser(this.token);
+            return await window.electron.authGetCurrentUser(token);
         } catch (error: any) {
             // Clean up the error message by removing IPC prefix
             const cleanMessage = this.cleanErrorMessage(error.message);
@@ -102,10 +102,8 @@ export class AuthService {
     /**
      * Logout and clear all authentication data
      */
-    logout(): void {
-        this.token = null;
-        this.clearRefreshTimer();
-        this.clearTokenFromStorage();
+    async logout(): Promise<void> {
+        await window.electron.authClearToken();
     }
 
     /**
@@ -113,19 +111,20 @@ export class AuthService {
      * @returns True if refresh successful, false otherwise
      */
     async refreshToken(): Promise<boolean> {
-        if (!this.token) {
+        const token = await window.electron.authGetToken();
+        if (!token) {
             return false;
         }
 
         try {
-            const authData = await window.electron.authRefreshToken(this.token);
-            this.setToken(authData.access_token);
+            await window.electron.authRefreshToken(token);
+            // Token is automatically updated in main process
             console.log("Token refreshed successfully");
             return true;
         } catch (error: any) {
             const cleanMessage = this.cleanErrorMessage(error.message);
             console.error("Token refresh failed:", cleanMessage);
-            this.logout();
+            await this.logout();
             return false;
         }
     }
@@ -135,12 +134,13 @@ export class AuthService {
      * @returns True if token should be refreshed
      */
     async checkTokenRefresh(): Promise<boolean> {
-        if (!this.token) {
+        const token = await window.electron.authGetToken();
+        if (!token) {
             return false;
         }
 
         try {
-            return await window.electron.authCheckTokenRefresh(this.token);
+            return await window.electron.authCheckTokenRefresh(token);
         } catch (error: any) {
             const cleanMessage = this.cleanErrorMessage(error.message);
             console.error("Error checking token refresh:", cleanMessage);
@@ -149,30 +149,26 @@ export class AuthService {
     }
 
     /**
-     * Get the current authentication token
+     * Get the current authentication token from main process
      * @returns Current JWT token or null if not authenticated
      */
-    getToken(): string | null {
-        return this.token;
+    async getToken(): Promise<string | null> {
+        return await window.electron.authGetToken();
     }
 
     /**
      * Check if user is currently authenticated
      * @returns True if authenticated with valid token
      */
-    isAuthenticated(): boolean {
-        return this.token !== null;
+    async isAuthenticated(): Promise<boolean> {
+        return await window.electron.authIsAuthenticated();
     }
 
     /**
-     * Initialize service and load stored token
+     * Initialize service - no longer needed as tokens are managed by main process
      */
     initialize(): void {
-        const storedToken = this.loadTokenFromStorage();
-        if (storedToken) {
-            this.token = storedToken;
-            this.startTokenRefreshTimer();
-        }
+        // Token management is handled by main process
     }
 
     /**
@@ -180,17 +176,11 @@ export class AuthService {
      * Should be called on app startup
      */
     async initializeAndRefresh(): Promise<void> {
-        this.initialize();
-
-        if (this.isAuthenticated()) {
-            // Check immediately on startup
-            if (await this.checkTokenRefresh()) {
-                await this.refreshToken();
-            }
-        }
+        // Token management and refresh is handled by main process
+        // This method is kept for backward compatibility
     }
 
-    // Private methods for internal token management
+    // Private helper methods
 
     /**
      * Clean error messages by removing IPC prefixes
@@ -204,79 +194,6 @@ export class AuthService {
             ""
         );
         return cleanMessage || errorMessage; // Fallback to original if no match
-    }
-
-    /**
-     * Set the authentication token and start refresh timer
-     * @param token JWT token to store
-     */
-    private setToken(token: string): void {
-        this.token = token;
-        this.saveTokenToStorage(token);
-        this.startTokenRefreshTimer();
-    }
-
-    /**
-     * Save token to secure storage
-     * @param token Token to save
-     */
-    private saveTokenToStorage(token: string): void {
-        // Use Electron's secure storage (keytar recommended)
-        // For development, localStorage is acceptable
-        if (typeof window !== "undefined") {
-            localStorage.setItem("luna_auth_token", token);
-        }
-        // TODO: Implement keytar for production
-    }
-
-    /**
-     * Load token from secure storage
-     * @returns Stored token or null if not found
-     */
-    private loadTokenFromStorage(): string | null {
-        if (typeof window !== "undefined") {
-            return localStorage.getItem("luna_auth_token");
-        }
-        return null;
-        // TODO: Load from keytar for production
-    }
-
-    /**
-     * Clear token from secure storage
-     */
-    private clearTokenFromStorage(): void {
-        if (typeof window !== "undefined") {
-            localStorage.removeItem("luna_auth_token");
-        }
-        // TODO: Clear from keytar for production
-    }
-
-    /**
-     * Start automatic token refresh timer
-     */
-    private startTokenRefreshTimer(): void {
-        this.clearRefreshTimer();
-
-        // Check every 30 minutes
-        this.refreshTimer = setInterval(
-            async () => {
-                if (await this.checkTokenRefresh()) {
-                    console.log("Token expiring soon, refreshing...");
-                    await this.refreshToken();
-                }
-            },
-            30 * 60 * 1000
-        ); // 30 minutes
-    }
-
-    /**
-     * Clear the refresh timer
-     */
-    private clearRefreshTimer(): void {
-        if (this.refreshTimer) {
-            clearInterval(this.refreshTimer);
-            this.refreshTimer = null;
-        }
     }
 }
 

@@ -5,10 +5,13 @@ const { logger } = require("../../utils");
  * @description Main process authentication service for Luna AI
  * Handles JWT-based authentication with the Luna AI server
  * All HTTP requests are made from the main process to avoid CORS issues
+ * Centralized token storage for all renderer windows
  */
 class AuthService {
     constructor() {
         this.baseUrl = "http://localhost:8765/auth";
+        this.token = null;
+        this.refreshTimer = null;
     }
 
     /**
@@ -164,6 +167,11 @@ class AuthService {
             `User registered successfully: ${JSON.stringify(responseData)}`
         );
 
+        // Store token automatically after successful registration
+        if (responseData.access_token) {
+            this.setToken(responseData.access_token);
+        }
+
         return responseData;
     }
 
@@ -198,6 +206,12 @@ class AuthService {
             "AuthService",
             `User logged in successfully: ${credentials.username}`
         );
+
+        // Store token automatically after successful login
+        if (responseData.access_token) {
+            this.setToken(responseData.access_token);
+        }
+
         return responseData;
     }
 
@@ -286,6 +300,75 @@ class AuthService {
         }
 
         return needsRefresh;
+    }
+
+    /**
+     * @description Get the current authentication token
+     * @returns {string|null} Current JWT token or null if not authenticated
+     */
+    getToken() {
+        return this.token;
+    }
+
+    /**
+     * @description Set the authentication token and start refresh timer
+     * @param {string} token JWT token to store
+     */
+    setToken(token) {
+        this.token = token;
+        this.startTokenRefreshTimer();
+        logger.info("AuthService", "Token stored and refresh timer started");
+    }
+
+    /**
+     * @description Clear the authentication token and stop refresh timer
+     */
+    clearToken() {
+        this.token = null;
+        this.clearRefreshTimer();
+        logger.info("AuthService", "Token cleared and refresh timer stopped");
+    }
+
+    /**
+     * @description Check if user is currently authenticated
+     * @returns {boolean} True if authenticated with valid token
+     */
+    isAuthenticated() {
+        return this.token !== null;
+    }
+
+    /**
+     * @description Start automatic token refresh timer
+     * @private
+     */
+    startTokenRefreshTimer() {
+        this.clearRefreshTimer();
+
+        // Check every 30 minutes
+        this.refreshTimer = setInterval(
+            async () => {
+                if (this.token && (await this.checkTokenRefresh(this.token))) {
+                    logger.info(
+                        "AuthService",
+                        "Token expiring soon, refreshing..."
+                    );
+                    const authData = await this.refreshToken(this.token);
+                    this.setToken(authData.access_token);
+                }
+            },
+            30 * 60 * 1000
+        ); // 30 minutes
+    }
+
+    /**
+     * @description Clear the refresh timer
+     * @private
+     */
+    clearRefreshTimer() {
+        if (this.refreshTimer) {
+            clearInterval(this.refreshTimer);
+            this.refreshTimer = null;
+        }
     }
 }
 

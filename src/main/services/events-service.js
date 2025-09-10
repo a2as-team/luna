@@ -103,6 +103,15 @@ class EventsService extends EventEmitter {
             "auth:check-token-refresh": async (token) => {
                 return await authService.checkTokenRefresh(token);
             },
+            "auth:get-token": () => {
+                return authService.getToken();
+            },
+            "auth:clear-token": () => {
+                return authService.clearToken();
+            },
+            "auth:is-authenticated": () => {
+                return authService.isAuthenticated();
+            },
             "reminder:save": async (reminderData) => {
                 return await reminderService.saveReminder(reminderData);
             },

@@ -110,6 +110,9 @@ declare global {
             authGetCurrentUser: (token: string) => Promise<User>;
             authRefreshToken: (token: string) => Promise<AuthResponse>;
             authCheckTokenRefresh: (token: string) => Promise<boolean>;
+            authGetToken: () => Promise<string | null>;
+            authClearToken: () => Promise<void>;
+            authIsAuthenticated: () => Promise<boolean>;
         };
     }
 }

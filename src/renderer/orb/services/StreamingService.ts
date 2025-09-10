@@ -393,7 +393,8 @@ class StreamingService {
         }
 
         // Check authentication before starting
-        const token = this.authService.getToken();
+        const token = await this.authService.getToken();
+
         if (!token) {
             throw new Error(
                 "Authentication required - no valid token available"
@@ -603,7 +604,7 @@ class StreamingService {
 
     private async connectWebSocket(initialMessage?: string): Promise<void> {
         return new Promise(async (resolve, reject) => {
-            const token = this.authService.getToken();
+            const token = await this.authService.getToken();
 
             if (!token) {
                 reject(new Error("No authentication token available"));

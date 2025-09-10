@@ -60,7 +60,7 @@ class StreamingService {
         }
 
         // Check authentication before connecting
-        const token = this.authService.getToken();
+        const token = await this.authService.getToken();
         if (!token) {
             throw new Error(
                 "Authentication required - no valid token available"
