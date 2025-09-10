@@ -157,8 +157,8 @@ function AppContent() {
         // The flag prevents the modal from reopening due to race condition
     };
 
-    const handleLogout = () => {
-        logout();
+    const handleLogout = async () => {
+        await logout();
         setAuthModalOpen(true);
     };
 

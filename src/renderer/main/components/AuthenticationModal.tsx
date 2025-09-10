@@ -216,24 +216,25 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                                     />
                                 </div>
 
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                                        Email (optional)
-                                    </label>
-                                    <input
-                                        type="email"
-                                        value={registerForm.email}
-                                        onChange={(e) =>
-                                            setRegisterForm((prev) => ({
-                                                ...prev,
-                                                email: e.target.value,
-                                            }))
-                                        }
-                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                        placeholder="Enter email"
-                                        disabled={loading}
-                                    />
-                                </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-300 mb-2">
+                                    Email
+                                </label>
+                                <input
+                                    type="email"
+                                    value={registerForm.email}
+                                    onChange={(e) =>
+                                        setRegisterForm((prev) => ({
+                                            ...prev,
+                                            email: e.target.value,
+                                        }))
+                                    }
+                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    placeholder="Enter email"
+                                    required
+                                    disabled={loading}
+                                />
+                            </div>
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-300 mb-2">

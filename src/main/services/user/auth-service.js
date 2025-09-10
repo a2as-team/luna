@@ -5,10 +5,13 @@ const { logger } = require("../../utils");
  * @description Main process authentication service for Luna AI
  * Handles JWT-based authentication with the Luna AI server
  * All HTTP requests are made from the main process to avoid CORS issues
+ * Centralized token storage for all renderer windows
  */
 class AuthService {
     constructor() {
         this.baseUrl = "http://localhost:8765/auth";
+        this.token = null;
+        this.refreshTimer = null;
     }
 
     /**
@@ -136,44 +139,40 @@ class AuthService {
      * @returns {Promise<Object>} Authentication response with token
      */
     async register(userData) {
-        try {
-            const response = await fetch(`${this.baseUrl}/register`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    username: userData.username,
-                    password: userData.password,
-                    email: userData.email,
-                    tier: userData.tier || "free",
-                }),
-            });
+        const response = await fetch(`${this.baseUrl}/register`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                username: userData.username,
+                password: userData.password,
+                email: userData.email,
+                tier: userData.tier || "free",
+            }),
+        });
 
-            const responseData = await response.json();
+        const responseData = await response.json();
 
-            // Check for errors - either HTTP error status OR Pydantic validation errors in response
-            if (
-                !response.ok ||
-                (responseData.detail && Array.isArray(responseData.detail))
-            ) {
-                const errorMessage = this.parseServerError(responseData);
-                throw new Error(errorMessage);
-            }
-
-            logger.info(
-                "AuthService",
-                `User registered successfully: ${JSON.stringify(responseData)}`
-            );
-
-            return responseData;
-        } catch (error) {
-            logger.error(
-                "AuthService",
-                `Registration failed: ${error.message}`
-            );
-            throw error;
+        if (
+            !response.ok ||
+            (responseData.detail && Array.isArray(responseData.detail))
+        ) {
+            const errorMessage = this.parseServerError(responseData);
+            throw new Error(errorMessage);
         }
+
+        logger.info(
+            "AuthService",
+            `User registered successfully: ${JSON.stringify(responseData)}`
+        );
+
+        // Store token automatically after successful registration
+        if (responseData.access_token) {
+            this.setToken(responseData.access_token);
+        }
+
+        return responseData;
     }
 
     /**
@@ -184,35 +183,36 @@ class AuthService {
      * @returns {Promise<Object>} Authentication response with token
      */
     async login(credentials) {
-        try {
-            const response = await fetch(`${this.baseUrl}/login`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(credentials),
-            });
+        const response = await fetch(`${this.baseUrl}/login`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(credentials),
+        });
 
-            const responseData = await response.json();
+        const responseData = await response.json();
 
-            // Check for errors - either HTTP error status OR Pydantic validation errors in response
-            if (
-                !response.ok ||
-                (responseData.detail && Array.isArray(responseData.detail))
-            ) {
-                const errorMessage = this.parseServerError(responseData);
-                throw new Error(errorMessage);
-            }
-
-            logger.info(
-                "AuthService",
-                `User logged in successfully: ${credentials.username}`
-            );
-            return responseData;
-        } catch (error) {
-            logger.error("AuthService", `Login failed: ${error.message}`);
-            throw error;
+        // Check for errors - either HTTP error status OR Pydantic validation errors in response
+        if (
+            !response.ok ||
+            (responseData.detail && Array.isArray(responseData.detail))
+        ) {
+            const errorMessage = this.parseServerError(responseData);
+            throw new Error(errorMessage);
         }
+
+        logger.info(
+            "AuthService",
+            `User logged in successfully: ${credentials.username}`
+        );
+
+        // Store token automatically after successful login
+        if (responseData.access_token) {
+            this.setToken(responseData.access_token);
+        }
+
+        return responseData;
     }
 
     /**
@@ -221,36 +221,28 @@ class AuthService {
      * @returns {Promise<Object>} User data from server
      */
     async getCurrentUser(token) {
-        try {
-            const response = await fetch(`${this.baseUrl}/me`, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
+        const response = await fetch(`${this.baseUrl}/me`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
 
-            const responseData = await response.json();
+        const responseData = await response.json();
 
-            // Check for errors - either HTTP error status OR Pydantic validation errors in response
-            if (
-                !response.ok ||
-                (responseData.detail && Array.isArray(responseData.detail))
-            ) {
-                const errorMessage = this.parseServerError(responseData);
-                throw new Error(errorMessage);
-            }
-
-            logger.info(
-                "AuthService",
-                `Retrieved user info for user ID: ${responseData.id}`
-            );
-            return responseData;
-        } catch (error) {
-            logger.error(
-                "AuthService",
-                `Failed to get user info: ${error.message}`
-            );
-            throw error;
+        // Check for errors - either HTTP error status OR Pydantic validation errors in response
+        if (
+            !response.ok ||
+            (responseData.detail && Array.isArray(responseData.detail))
+        ) {
+            const errorMessage = this.parseServerError(responseData);
+            throw new Error(errorMessage);
         }
+
+        logger.info(
+            "AuthService",
+            `Retrieved user info for user ID: ${responseData.id}`
+        );
+        return responseData;
     }
 
     /**
@@ -259,37 +251,29 @@ class AuthService {
      * @returns {Promise<Object>} New authentication response with refreshed token
      */
     async refreshToken(token) {
-        try {
-            const response = await fetch(`${this.baseUrl}/refresh`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    token: token,
-                }),
-            });
+        const response = await fetch(`${this.baseUrl}/refresh`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                token: token,
+            }),
+        });
 
-            const responseData = await response.json();
+        const responseData = await response.json();
 
-            // Check for errors - either HTTP error status OR Pydantic validation errors in response
-            if (
-                !response.ok ||
-                (responseData.detail && Array.isArray(responseData.detail))
-            ) {
-                const errorMessage = this.parseServerError(responseData);
-                throw new Error(errorMessage);
-            }
-
-            logger.info("AuthService", "Token refreshed successfully");
-            return responseData;
-        } catch (error) {
-            logger.error(
-                "AuthService",
-                `Token refresh failed: ${error.message}`
-            );
-            throw error;
+        // Check for errors - either HTTP error status OR Pydantic validation errors in response
+        if (
+            !response.ok ||
+            (responseData.detail && Array.isArray(responseData.detail))
+        ) {
+            const errorMessage = this.parseServerError(responseData);
+            throw new Error(errorMessage);
         }
+
+        logger.info("AuthService", "Token refreshed successfully");
+        return responseData;
     }
 
     /**
@@ -298,31 +282,92 @@ class AuthService {
      * @returns {Promise<boolean>} True if token should be refreshed
      */
     async checkTokenRefresh(token) {
-        try {
-            const response = await fetch(`${this.baseUrl}/check-refresh`, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
+        const response = await fetch(`${this.baseUrl}/check-refresh`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
 
-            if (!response.ok) {
-                return false;
-            }
+        if (!response.ok) {
+            return false;
+        }
 
-            const result = await response.json();
-            const needsRefresh = result.needs_refresh || false;
+        const result = await response.json();
+        const needsRefresh = result.needs_refresh || false;
 
-            if (needsRefresh) {
-                logger.info("AuthService", "Token needs refresh");
-            }
+        if (needsRefresh) {
+            logger.info("AuthService", "Token needs refresh");
+        }
 
-            return needsRefresh;
-        } catch (error) {
-            logger.error(
-                "AuthService",
-                `Error checking token refresh: ${error.message}`
-            );
-            return true; // Assume refresh needed on error
+        return needsRefresh;
+    }
+
+    /**
+     * @description Get the current authentication token
+     * @returns {string|null} Current JWT token or null if not authenticated
+     */
+    getToken() {
+        return this.token;
+    }
+
+    /**
+     * @description Set the authentication token and start refresh timer
+     * @param {string} token JWT token to store
+     */
+    setToken(token) {
+        this.token = token;
+        this.startTokenRefreshTimer();
+        logger.info("AuthService", "Token stored and refresh timer started");
+    }
+
+    /**
+     * @description Clear the authentication token and stop refresh timer
+     */
+    clearToken() {
+        this.token = null;
+        this.clearRefreshTimer();
+        logger.info("AuthService", "Token cleared and refresh timer stopped");
+    }
+
+    /**
+     * @description Check if user is currently authenticated
+     * @returns {boolean} True if authenticated with valid token
+     */
+    isAuthenticated() {
+        return this.token !== null;
+    }
+
+    /**
+     * @description Start automatic token refresh timer
+     * @private
+     */
+    startTokenRefreshTimer() {
+        this.clearRefreshTimer();
+
+        // Check every 30 minutes
+        this.refreshTimer = setInterval(
+            async () => {
+                if (this.token && (await this.checkTokenRefresh(this.token))) {
+                    logger.info(
+                        "AuthService",
+                        "Token expiring soon, refreshing..."
+                    );
+                    const authData = await this.refreshToken(this.token);
+                    this.setToken(authData.access_token);
+                }
+            },
+            30 * 60 * 1000
+        ); // 30 minutes
+    }
+
+    /**
+     * @description Clear the refresh timer
+     * @private
+     */
+    clearRefreshTimer() {
+        if (this.refreshTimer) {
+            clearInterval(this.refreshTimer);
+            this.refreshTimer = null;
         }
     }
 }

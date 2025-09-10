@@ -24,7 +24,7 @@ interface UseAuthReturn {
         email?: string;
         tier?: string;
     }) => Promise<void>;
-    logout: () => void;
+    logout: () => Promise<void>;
     refreshToken: () => Promise<boolean>;
     isAuthenticated: boolean;
 }
@@ -32,6 +32,7 @@ interface UseAuthReturn {
 export const useAuth = (): UseAuthReturn => {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
     const authServiceRef = useRef<AuthService | null>(null);
 
     // Initialize AuthService once
@@ -52,7 +53,10 @@ export const useAuth = (): UseAuthReturn => {
             // Initialize and check for existing auth
             await authService.initializeAndRefresh();
 
-            if (authService.isAuthenticated()) {
+            const authenticated = await authService.isAuthenticated();
+            setIsAuthenticated(authenticated);
+
+            if (authenticated) {
                 const currentUser = await authService.getCurrentUser();
                 setUser(currentUser);
             }
@@ -72,6 +76,7 @@ export const useAuth = (): UseAuthReturn => {
         const authData = await authService.login(credentials);
         const currentUser = await authService.getCurrentUser();
         setUser(currentUser);
+        setIsAuthenticated(true);
     };
 
     const register = async (userData: {
@@ -87,11 +92,13 @@ export const useAuth = (): UseAuthReturn => {
         });
         const currentUser = await authService.getCurrentUser();
         setUser(currentUser);
+        setIsAuthenticated(true);
     };
 
-    const logout = (): void => {
-        authService.logout();
+    const logout = async (): Promise<void> => {
+        await authService.logout();
         setUser(null);
+        setIsAuthenticated(false);
     };
 
     const refreshToken = async (): Promise<boolean> => {
@@ -99,10 +106,12 @@ export const useAuth = (): UseAuthReturn => {
             const success = await authService.refreshToken();
             if (!success) {
                 setUser(null);
+                setIsAuthenticated(false);
             }
             return success;
         } catch (error) {
             setUser(null);
+            setIsAuthenticated(false);
             return false;
         }
     };
@@ -115,6 +124,6 @@ export const useAuth = (): UseAuthReturn => {
         register,
         logout,
         refreshToken,
-        isAuthenticated: authService.isAuthenticated(),
+        isAuthenticated,
     };
 };

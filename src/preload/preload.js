@@ -31,6 +31,9 @@ const validChannels = {
         "auth:get-current-user",
         "auth:refresh-token",
         "auth:check-token-refresh",
+        "auth:get-token",
+        "auth:clear-token",
+        "auth:is-authenticated",
         "screen-capturer:get-sources",
         "screen-capturer:get-primary-source",
         "screen-capturer:start-capture",
@@ -264,6 +267,30 @@ contextBridge.exposeInMainWorld("electron", {
      */
     authCheckTokenRefresh: (token) => {
         return ipcRenderer.invoke("auth:check-token-refresh", token);
+    },
+
+    /**
+     * @description Get the current authentication token from main process
+     * @returns {Promise<string|null>} Current JWT token or null if not authenticated
+     */
+    authGetToken: () => {
+        return ipcRenderer.invoke("auth:get-token");
+    },
+
+    /**
+     * @description Clear the authentication token in main process
+     * @returns {Promise<void>}
+     */
+    authClearToken: () => {
+        return ipcRenderer.invoke("auth:clear-token");
+    },
+
+    /**
+     * @description Check if user is currently authenticated in main process
+     * @returns {Promise<boolean>} True if authenticated with valid token
+     */
+    authIsAuthenticated: () => {
+        return ipcRenderer.invoke("auth:is-authenticated");
     },
 
     // Workspace methods
