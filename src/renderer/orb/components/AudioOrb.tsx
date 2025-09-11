@@ -44,11 +44,10 @@ const AudioOrb: React.FC<AudioOrbProps> = ({
 
         return `rgba(${r}, ${g}, ${b}, ${opacity})`;
     };
-
     const color2dark = darkenColor(color2, 20);
     const color3dark = darkenColor(color3, 20);
     const smallOrbShadow = darkenColor(color3, 20, 0.2);
-    const borderGlow = '#ffffff';
+    const borderGlow = 'rgba(255,255,255,0.5)';
 
     const [open, setOpen] = useState(false);
     const orbRef = useRef<HTMLDivElement | null>(null);
@@ -413,7 +412,7 @@ const AudioOrb: React.FC<AudioOrbProps> = ({
             ref={orbRef}
             className="relative w-28 h-28 rounded-full cursor-pointer flex items-center justify-center shadow-xl"
             style={{
-            background: `radial-gradient(circle, ${color1}, rgba(255,255,255,0.4))`,
+            background: `radial-gradient(circle, ${color1}, ${borderGlow})`,
             boxShadow: isSpeaking? 
                 //SPEAKING PART
                 `

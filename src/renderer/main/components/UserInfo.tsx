@@ -1,4 +1,5 @@
 import React from "react";
+import { PreferencesCard } from "./main/PreferencesCard";
 
 interface User {
     id: number;
@@ -16,34 +17,40 @@ interface UserInfoProps {
 
 const UserInfo: React.FC<UserInfoProps> = ({ user, onLogout }) => {
     return (
-        <div className="bg-gray-800 rounded-lg p-4 mb-4">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h3 className="text-lg font-semibold text-white">
-                        {user.username}
-                    </h3>
-                    <p className="text-sm text-gray-400">{user.tier} tier</p>
-                    {user.email && (
-                        <p className="text-sm text-gray-400">{user.email}</p>
-                    )}
+        <div className="flex flex-col gap-2">
+            <PreferencesCard
+                header="User Account"
+                description={`Logged in as ${user.username} (${user.tier} tier)`}
+            >
+                <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
+                        <div
+                            className={`w-2 h-2 rounded-full ${user.is_active ? "bg-green-500" : "bg-red-500"}`}
+                        ></div>
+                        <span className="text-xs text-textColor">
+                            {user.is_active ? "Active" : "Inactive"}
+                        </span>
+                    </div>
+                    <button
+                        onClick={onLogout}
+                        className="px-3 py-1.5 bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-600/30 rounded-md text-xs font-medium transition-colors"
+                    >
+                        Logout
+                    </button>
                 </div>
-                <div className="flex items-center space-x-2">
-                    <div
-                        className={`w-2 h-2 rounded-full ${user.is_active ? "bg-green-500" : "bg-red-500"}`}
-                    ></div>
-                    <span className="text-sm text-gray-400">
-                        {user.is_active ? "Active" : "Inactive"}
-                    </span>
-                </div>
-            </div>
-            <div className="mt-4 flex justify-end">
-                <button
-                    onClick={onLogout}
-                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md text-sm font-medium transition-colors"
-                >
-                    Logout
-                </button>
-            </div>
+            </PreferencesCard>
+            
+            {user.email && (
+                <PreferencesCard
+                    header="Email"
+                    description={user.email}
+                />
+            )}
+            
+            <PreferencesCard
+                header="Account Created"
+                description={new Date(user.created_at).toLocaleDateString()}
+            />
         </div>
     );
 };

@@ -99,7 +99,7 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
 
             {/* Color Picker Dropdown */}
             {isOpen && (
-                <div className="absolute top-full left-0 right-0 bg-backgroundColor2 border border-borderColor rounded mt-1 z-50 p-4 shadow-lg bg-red">
+                <div className="absolute top-full left-0 right-0 bg-backgroundColor2 border border-borderColor rounded mt-1 z-50 p-4 shadow-lg bg-red backdrop-blur-md">
                     {/* Preset Colors Grid */}
                     <div className="mb-4">
                         <h4 className="text-sm font-medium text-textColor mb-2">Preset Colors</h4>

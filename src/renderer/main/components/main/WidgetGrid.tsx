@@ -168,7 +168,7 @@ const WidgetGrid = forwardRef<WidgetGridRef, WidgetGridProps>(({ editMode, setEd
         if (w.type === "weather") content = <WeatherWidget editMode={editMode} />;
 
         return (
-        <div key={w.i} className="relative">
+        <div key={w.i} className="relative select-none">
             {editMode && (
             <div className="absolute -top-2 -left-2 z-20 pointer-events-auto">
                 <WidgetDeleteButton onClick={() => deleteWidget(w.i)} />
@@ -196,6 +196,7 @@ const WidgetGrid = forwardRef<WidgetGridRef, WidgetGridProps>(({ editMode, setEd
                 preventCollision={true}
                 margin={[8, 8]}
                 containerPadding={[16, 16]}
+                resizeHandles={["se"]}
             >
             {widgets.map(renderWidget)}
             </GridLayout>

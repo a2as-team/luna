@@ -28,7 +28,8 @@ const TextWidget: React.FC<TextWidgetProps> = ({ editMode, variant, username }) 
                     ? 'bg-[rgba(255,255,255,0.05)]'
                     : 'bg-transparent'
             }`}>
-                {username ? `${timeOfDay}, ${username}.` : `Good ${timeOfDay}.`}
+                Good Afternoon!
+                {/*username ? `${timeOfDay}, ${username}.` : `Good ${timeOfDay}.`*/}
             </div>
         )
     }
