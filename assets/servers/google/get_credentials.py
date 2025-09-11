@@ -25,8 +25,15 @@ def get_credentials():
 
     if not creds or not creds.valid:
         if creds and creds.expired and creds.refresh_token:
-            print("Credentials have expired. Refreshing...")
-            creds.refresh(Request())
+            print("Credentials have expired. Attempting to refresh...")
+            try:
+                creds.refresh(Request())
+                print("Credentials successfully refreshed.")
+            except Exception as e:
+                print(f"Failed to refresh credentials: {e}")
+                print("Starting new authorization flow...")
+                flow = InstalledAppFlow.from_client_secrets_file(CLIENT_SECRETS_PATH, SCOPES)
+                creds = flow.run_local_server(port=0, prompt='consent')
         else:
             print("No valid credentials found. Starting authorization flow...")
             flow = InstalledAppFlow.from_client_secrets_file(CLIENT_SECRETS_PATH, SCOPES) # This can be static.

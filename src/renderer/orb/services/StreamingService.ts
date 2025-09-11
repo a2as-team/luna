@@ -39,7 +39,7 @@ class StreamingService {
     // Configuration
     private readonly serverUrl = this.isDev
         ? "ws://localhost:8765"
-        : "ws://192.168.1.23:8765";
+        : "wss://luna-ai-server-e32wusaf5a-uc.a.run.app/ws";
     private readonly sampleRate = 24000;
     private readonly frameRate = 1;
     private readonly jpegQuality = 1.0;

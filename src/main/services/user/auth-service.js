@@ -9,7 +9,8 @@ const { logger } = require("../../utils");
  */
 class AuthService {
     constructor() {
-        this.baseUrl = "http://localhost:8765/auth";
+        this.baseUrl =
+            "https://luna-ai-server-e32wusaf5a-uc.a.run.app/auth";
         this.token = null;
         this.refreshTimer = null;
     }
