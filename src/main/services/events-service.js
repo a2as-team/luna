@@ -15,6 +15,7 @@ const {
     getCredentialsService,
 } = require("../services/user/credentials-service");
 const { getAuthService } = require("./user/auth-service");
+const { getWeatherService } = require("./user/weather-service");
 const { getMCPManagerService } = require("./agent/mcp-manager-service");
 const {
     getBrowserAutomationManagerService,
@@ -67,7 +68,8 @@ class EventsService extends EventEmitter {
         const automationService = getAutomationService();
         const workspaceService = await getWorkspaceService();
         const credentialsService = getCredentialsService();
-        const authService = getAuthService();
+        const authService = await getAuthService(); // Now async
+        const weatherService = getWeatherService();
         const mcpManager = await getMCPManagerService();
         const browserAutomationManager =
             await getBrowserAutomationManagerService();
@@ -106,11 +108,14 @@ class EventsService extends EventEmitter {
             "auth:get-token": () => {
                 return authService.getToken();
             },
-            "auth:clear-token": () => {
-                return authService.clearToken();
+            "auth:clear-token": async () => {
+                return await authService.clearToken();
             },
             "auth:is-authenticated": () => {
                 return authService.isAuthenticated();
+            },
+            "weather:fetch": async (city) => {
+                return await weatherService.getWeatherData(city);
             },
             "reminder:save": async (reminderData) => {
                 return await reminderService.saveReminder(reminderData);

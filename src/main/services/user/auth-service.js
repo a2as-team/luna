@@ -1,4 +1,5 @@
 const { logger } = require("../../utils");
+const { getCredentialsService } = require("./credentials-service");
 
 /**
  * @class AuthService
@@ -12,6 +13,68 @@ class AuthService {
         this.baseUrl = "https://luna-ai-server-e32wusaf5a-uc.a.run.app/auth";
         this.token = null;
         this.refreshTimer = null;
+        this.credentialsService = getCredentialsService();
+        this.TOKEN_KEY = "auth-token"; // Key for storing token in keychain
+    }
+
+    /**
+     * @description Persist token to secure keychain storage
+     * @param {string} token JWT token to persist
+     * @private
+     */
+    async persistToken(token) {
+        await this.credentialsService.setCredentials(this.TOKEN_KEY, token);
+    }
+
+    /**
+     * @description Load persisted token from secure keychain storage
+     * @returns {Promise<string|null>} Persisted token or null if not found
+     * @private
+     */
+    async loadPersistedToken() {
+        return await this.credentialsService.getCredentials(this.TOKEN_KEY);
+    }
+
+    /**
+     * @description Clear persisted token from secure keychain storage
+     * @private
+     */
+    async clearPersistedToken() {
+        await this.credentialsService.deleteCredentials(this.TOKEN_KEY);
+    }
+
+    /**
+     * @description Initialize AuthService and restore any persisted tokens
+     * @returns {Promise<void>}
+     */
+    async initialize() {
+        try {
+            const persistedToken = await this.loadPersistedToken();
+            if (persistedToken) {
+                // Verify token is still valid before setting it
+                try {
+                    await this.getCurrentUser(persistedToken);
+                    this.token = persistedToken;
+                    this.startTokenRefreshTimer();
+                    logger.info(
+                        "AuthService",
+                        "Restored valid token from keychain"
+                    );
+                } catch (error) {
+                    // Token is invalid, clear it
+                    await this.clearPersistedToken();
+                    logger.info(
+                        "AuthService",
+                        `Cleared invalid persisted token: ${error.message}`
+                    );
+                }
+            }
+        } catch (error) {
+            logger.error(
+                "AuthService",
+                `Failed to initialize token: ${error.message}`
+            );
+        }
     }
 
     /**
@@ -169,7 +232,7 @@ class AuthService {
 
         // Store token automatically after successful registration
         if (responseData.access_token) {
-            this.setToken(responseData.access_token);
+            await this.setToken(responseData.access_token);
         }
 
         return responseData;
@@ -209,7 +272,7 @@ class AuthService {
 
         // Store token automatically after successful login
         if (responseData.access_token) {
-            this.setToken(responseData.access_token);
+            await this.setToken(responseData.access_token);
         }
 
         return responseData;
@@ -314,19 +377,21 @@ class AuthService {
      * @description Set the authentication token and start refresh timer
      * @param {string} token JWT token to store
      */
-    setToken(token) {
+    async setToken(token) {
         this.token = token;
+        await this.persistToken(token);
         this.startTokenRefreshTimer();
-        logger.info("AuthService", "Token stored and refresh timer started");
+        logger.info("AuthService", "Token stored and persisted securely");
     }
 
     /**
      * @description Clear the authentication token and stop refresh timer
      */
-    clearToken() {
+    async clearToken() {
         this.token = null;
+        await this.clearPersistedToken();
         this.clearRefreshTimer();
-        logger.info("AuthService", "Token cleared and refresh timer stopped");
+        logger.info("AuthService", "Token cleared from memory and keychain");
     }
 
     /**
@@ -353,7 +418,7 @@ class AuthService {
                         "Token expiring soon, refreshing..."
                     );
                     const authData = await this.refreshToken(this.token);
-                    this.setToken(authData.access_token);
+                    await this.setToken(authData.access_token);
                 }
             },
             30 * 60 * 1000
@@ -376,11 +441,12 @@ let authService = null;
 
 /**
  * @description Get the singleton auth service instance
- * @returns {AuthService} The auth service instance
+ * @returns {Promise<AuthService>} The auth service instance
  */
-function getAuthService() {
+async function getAuthService() {
     if (!authService) {
         authService = new AuthService();
+        await authService.initialize(); // Initialize and restore any persisted tokens
     }
     return authService;
 }

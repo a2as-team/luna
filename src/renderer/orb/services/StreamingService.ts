@@ -34,12 +34,12 @@ class StreamingService {
     private isVideoStreaming = false;
     private isMicrophoneMuted = false;
 
-    private isDev = true;
+    private isDev = process.env.IS_DEV === "true";
 
     // Configuration
     private readonly serverUrl = this.isDev
         ? "ws://localhost:8765"
-        : "wss://luna-ai-server-e32wusaf5a-uc.a.run.app/ws";
+        : "wss://luna-ai-server-e32wusaf5a-uc.a.run.app";
     private readonly sampleRate = 24000;
     private readonly frameRate = 1;
     private readonly jpegQuality = 1.0;
@@ -81,6 +81,46 @@ class StreamingService {
             console.warn("Pre-warming failed:", error);
             return false;
         }
+    }
+
+    /**
+     * Connect to the WebSocket server without starting a session
+     * This should be called on app launch for persistent connection
+     */
+    async connect(): Promise<void> {
+        if (this.isConnected) {
+            console.log("[UnifiedStreaming] Already connected to server");
+            return;
+        }
+
+        // Check authentication before connecting
+        const token = await this.authService.getToken();
+        if (!token) {
+            throw new Error(
+                "Authentication required - no valid token available"
+            );
+        }
+
+        try {
+            await this.connectWebSocket();
+            console.log("[UnifiedStreaming] Connected to server");
+        } catch (error) {
+            console.error("[UnifiedStreaming] Failed to connect:", error);
+            throw error;
+        }
+    }
+
+    /**
+     * Disconnect from the WebSocket server
+     */
+    async disconnect(): Promise<void> {
+        if (this.websocket) {
+            this.websocket.close();
+            this.websocket = null;
+        }
+        this.isConnected = false;
+        if (this.onConnectionChange) this.onConnectionChange(false);
+        console.log("[UnifiedStreaming] Disconnected from server");
     }
 
     /**
@@ -392,9 +432,13 @@ class StreamingService {
             return;
         }
 
-        // Check authentication before starting
-        const token = await this.authService.getToken();
+        // Check if we're connected to the server
+        if (!this.isConnected) {
+            throw new Error("Not connected to server - call connect() first");
+        }
 
+        // Check authentication
+        const token = await this.authService.getToken();
         if (!token) {
             throw new Error(
                 "Authentication required - no valid token available"
@@ -410,8 +454,8 @@ class StreamingService {
                 }
             }
 
-            // Connect to WebSocket
-            await this.connectWebSocket(initialMessage);
+            // Start the voice session
+            await this.startSession(initialMessage);
 
             // Clear any leftover audio
             if (this.playerNode) {
@@ -437,6 +481,39 @@ class StreamingService {
             if (this.onError) {
                 this.onError(`Failed to start streaming: ${error}`);
             }
+            throw error;
+        }
+    }
+
+    /**
+     * Start a voice session with the server
+     * Assumes WebSocket is already connected
+     */
+    async startSession(initialMessage?: string): Promise<void> {
+        if (!this.isConnected || !this.websocket) {
+            throw new Error("Not connected to server");
+        }
+
+        try {
+            // Fetch memories before starting the session
+            console.log(
+                "[UnifiedStreaming] Fetching memories for session initialization..."
+            );
+            const memories = await this.fetchMemoriesForSession();
+
+            // Send start_session message with memories
+            const sessionMessage = {
+                type: "start_voice_session",
+                initial_message: initialMessage || null,
+                memories: memories,
+            };
+
+            console.log(
+                `[UnifiedStreaming] Starting voice session with ${memories.length} memories`
+            );
+            this.websocket.send(JSON.stringify(sessionMessage));
+        } catch (error) {
+            console.error("[UnifiedStreaming] Error starting session:", error);
             throw error;
         }
     }
@@ -602,7 +679,7 @@ class StreamingService {
         }
     }
 
-    private async connectWebSocket(initialMessage?: string): Promise<void> {
+    private async connectWebSocket(): Promise<void> {
         return new Promise(async (resolve, reject) => {
             const token = await this.authService.getToken();
 
@@ -616,36 +693,11 @@ class StreamingService {
 
             this.websocket = new WebSocket(wsUrl);
 
-            this.websocket.onopen = async () => {
-                try {
-                    // Fetch memories before starting the session
-                    console.log(
-                        "[UnifiedStreaming] Fetching memories for session initialization..."
-                    );
-                    const memories = await this.fetchMemoriesForSession();
-
-                    // Send start_session message with memories
-                    const sessionMessage = {
-                        type: "start_voice_session",
-                        initial_message: initialMessage || null,
-                        memories: memories,
-                    };
-
-                    console.log(
-                        `[UnifiedStreaming] Starting voice session with ${memories.length} memories`
-                    );
-                    this.websocket!.send(JSON.stringify(sessionMessage));
-
-                    this.isConnected = true;
-                    if (this.onConnectionChange) this.onConnectionChange(true);
-                    resolve();
-                } catch (error) {
-                    console.error(
-                        "[UnifiedStreaming] Error preparing session:",
-                        error
-                    );
-                    reject(error);
-                }
+            this.websocket.onopen = () => {
+                console.log("[UnifiedStreaming] WebSocket connected");
+                this.isConnected = true;
+                if (this.onConnectionChange) this.onConnectionChange(true);
+                resolve();
             };
 
             this.websocket.onmessage = (event) => {
@@ -653,6 +705,7 @@ class StreamingService {
             };
 
             this.websocket.onclose = () => {
+                console.log("[UnifiedStreaming] WebSocket disconnected");
                 this.isConnected = false;
                 if (this.onConnectionChange) this.onConnectionChange(false);
             };

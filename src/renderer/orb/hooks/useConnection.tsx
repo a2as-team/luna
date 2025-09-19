@@ -93,14 +93,50 @@ export const useConnection = (): UseConnectionReturn => {
             });
         };
 
+        // Connect to server on initialization
+        const connectToServer = async () => {
+            try {
+                console.log(
+                    "[useConnection] Connecting to server on app launch..."
+                );
+                await streamingRef.current!.connect();
+                console.log("[useConnection] Successfully connected to server");
+            } catch (error) {
+                console.error(
+                    "[useConnection] Failed to connect to server:",
+                    error
+                );
+                // Don't throw error here, let wake word detection handle connection retry
+            }
+        };
+
+        connectToServer();
+
         return () => {
             streamingRef.current?.stopStreaming();
+            streamingRef.current?.disconnect();
         };
     }, []);
 
     const startListening = async (initialMessage?: string): Promise<void> => {
         if (!streamingRef.current) {
             throw new Error("Streaming service not initialized");
+        }
+
+        // If not connected, try to connect first
+        if (!streamingRef.current.getIsConnected()) {
+            console.log(
+                "[useConnection] Not connected, attempting to connect..."
+            );
+            try {
+                await streamingRef.current.connect();
+            } catch (error) {
+                console.error(
+                    "[useConnection] Failed to connect before starting session:",
+                    error
+                );
+                throw error;
+            }
         }
 
         await streamingRef.current.startStreaming(initialMessage);

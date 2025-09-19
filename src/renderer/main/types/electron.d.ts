@@ -58,6 +58,19 @@ interface RegisterData {
     tier?: "free" | "premium" | "enterprise";
 }
 
+// Weather types
+interface WeatherData {
+    temp: number;
+    condition: string;
+    description: string;
+    icon: string;
+    humidity: number;
+    pressure: number;
+    feelsLike: number;
+    city: string;
+    country: string;
+}
+
 // Memory types
 interface Memory {
     id: string;
@@ -207,6 +220,9 @@ declare global {
             authGetToken: () => Promise<string | null>;
             authClearToken: () => Promise<void>;
             authIsAuthenticated: () => Promise<boolean>;
+
+            // === WEATHER ===
+            fetchWeather: (city: string) => Promise<WeatherData>;
 
             // === WORKSPACES ===
             handleWorkspaceRequest: (data: WorkspaceRequestData) => Promise<

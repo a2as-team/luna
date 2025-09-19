@@ -74,6 +74,7 @@ export const useAuth = (): UseAuthReturn => {
         password: string;
     }): Promise<void> => {
         const authData = await authService.login(credentials);
+        console.log("login method called")
         const currentUser = await authService.getCurrentUser();
         setUser(currentUser);
         setIsAuthenticated(true);

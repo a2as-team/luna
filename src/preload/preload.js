@@ -293,6 +293,15 @@ contextBridge.exposeInMainWorld("electron", {
         return ipcRenderer.invoke("auth:is-authenticated");
     },
 
+    /**
+     * @description Fetch weather data for a specific city
+     * @param {string} city - City name to fetch weather for
+     * @returns {Promise<Object>} Weather data
+     */
+    fetchWeather: (city) => {
+        return ipcRenderer.invoke("weather:fetch", city);
+    },
+
     // Workspace methods
     /**
      * @description Handle workspace requests from agent tools

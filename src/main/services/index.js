@@ -1,6 +1,7 @@
 const { getSettingsService } = require("./user/settings-service.js");
 const { getCredentialsService } = require("./user/credentials-service.js");
 const { getAuthService } = require("./user/auth-service.js");
+const { getWeatherService } = require("./user/weather-service.js");
 const { getReminderService } = require("./user/reminder-service.js");
 const { getMemoryService } = require("./user/memory-service.js");
 const { getEventsService } = require("./events-service.js");
@@ -17,6 +18,7 @@ async function initializeServices() {
     getCredentialsService();
     await initializeCredentialsFromEnv();
     getSettingsService();
+    await getAuthService(); // Initialize auth service and restore any persisted tokens
     await getReminderService();
     await getMemoryService();
     getOverlayService();
@@ -53,6 +55,7 @@ module.exports = {
     initializeServices,
     getCredentialsService,
     getAuthService,
+    getWeatherService,
     getSettingsService,
     getReminderService,
     getMemoryService,
