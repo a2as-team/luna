@@ -34,7 +34,7 @@ class StreamingService {
     private isVideoStreaming = false;
     private isMicrophoneMuted = false;
 
-    private isDev = process.env.IS_DEV === "true";
+    private isDev = true;
 
     // Configuration
     private readonly serverUrl = this.isDev
