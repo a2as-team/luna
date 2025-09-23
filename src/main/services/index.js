@@ -34,13 +34,6 @@ async function initializeCredentialsFromEnv() {
 
     // Define a map of credential keys to environment variable names
     const credentialsToStore = {
-        "discord-client-id": process.env.DISCORD_CLIENT_ID,
-        "discord-client-secret": process.env.DISCORD_CLIENT_SECRET,
-        "notion-client-id": process.env.NOTION_CLIENT_ID,
-        "notion-client-secret": process.env.NOTION_CLIENT_SECRET,
-        "weather-api-key": process.env.WEATHERAPI_KEY,
-        "weather-widget-api-key": process.env.REACT_APP_OPENWEATHER_API_KEY,
-        "gemini-key": process.env.GEMINI_API_KEY,
         "picovoice-key": process.env.PICOVOICE_ACCESS_KEY,
     };
 

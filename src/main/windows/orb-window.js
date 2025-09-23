@@ -36,7 +36,9 @@ async function createOrbWindow() {
         orbWindow.setAlwaysOnTop(true, "floating");
 
         if (!app.isPackaged) {
-            orbWindow.webContents.openDevTools({ mode: "detach" });
+                orbWindow.webContents.once("did-finish-load", () => {
+                orbWindow.webContents.openDevTools({ mode: "detach" });
+            });
         }
 
         orbWindow.webContents.once("did-finish-load", () => {

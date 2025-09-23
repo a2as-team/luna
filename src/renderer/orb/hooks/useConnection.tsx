@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import StreamingService from "../services/StreamingService";
 import { AuthService } from "../../main/services/AuthService";
 
@@ -8,6 +8,7 @@ export interface ConnectionState {
     isSharingScreen: boolean;
     audioData: Float32Array | null;
     isConnected: boolean;
+    isConnectedToSession: boolean;
 }
 
 interface UseConnectionReturn {
@@ -17,6 +18,8 @@ interface UseConnectionReturn {
     toggleMute: () => void;
     toggleScreenShare: () => Promise<void>;
     sendMessage: (type: string, data?: any) => void;
+    retryConnection: () => Promise<void>;
+    disconnect: () => Promise<void>;
 }
 
 export const useConnection = (): UseConnectionReturn => {
@@ -26,6 +29,7 @@ export const useConnection = (): UseConnectionReturn => {
         isSharingScreen: true, // TODO: Make this dynamic based on user configuration
         audioData: null,
         isConnected: false,
+        isConnectedToSession: false,
     });
 
     const streamingRef = useRef<StreamingService | null>(null);
@@ -80,6 +84,14 @@ export const useConnection = (): UseConnectionReturn => {
             }));
         };
 
+        // Handle session state changes
+        streamingRef.current.onSessionStateChange = (inSession: boolean) => {
+            setConnectionState((prev) => ({
+                ...prev,
+                isConnectedToSession: inSession,
+            }));
+        };
+
         // Error handling - stop everything on error
         streamingRef.current.onError = (error: string) => {
             console.error("Streaming error:", error);
@@ -90,12 +102,23 @@ export const useConnection = (): UseConnectionReturn => {
                 isSharingScreen: true, // TODO: Make this dynamic based on user configuration
                 audioData: null,
                 isConnected: false,
+                isConnectedToSession: false,
             });
         };
 
-        // Connect to server on initialization
+        // Connect to server on initialization - only if authenticated
         const connectToServer = async () => {
             try {
+                // Check if we have a valid authentication token before connecting
+                const isAuthenticated =
+                    await authServiceRef.current!.isAuthenticated();
+                if (!isAuthenticated) {
+                    console.log(
+                        "[useConnection] No valid authentication, skipping server connection"
+                    );
+                    return;
+                }
+
                 console.log(
                     "[useConnection] Connecting to server on app launch..."
                 );
@@ -147,6 +170,7 @@ export const useConnection = (): UseConnectionReturn => {
             isSpeaking: false,
             isMuted: false, // Default to unmuted when session starts
             isConnected: true,
+            isConnectedToSession: true,
         }));
     };
 
@@ -164,6 +188,7 @@ export const useConnection = (): UseConnectionReturn => {
             isSharingScreen: true, // TODO: Make this dynamic based on user configuration
             audioData: null,
             isConnected: false,
+            isConnectedToSession: false,
         });
     };
 
@@ -199,6 +224,62 @@ export const useConnection = (): UseConnectionReturn => {
         streamingRef.current.sendToServer(type, data);
     };
 
+    const retryConnection = useCallback(async () => {
+        try {
+            const isAuthenticated =
+                await authServiceRef.current!.isAuthenticated();
+            if (!isAuthenticated) {
+                console.log(
+                    "[useConnection] Cannot retry connection - not authenticated"
+                );
+                return;
+            }
+
+            console.log("[useConnection] Retrying server connection...");
+            await streamingRef.current!.connect();
+            console.log("[useConnection] Successfully connected to server");
+        } catch (error) {
+            console.error(
+                "[useConnection] Failed to retry connection to server:",
+                error
+            );
+        }
+    }, []);
+
+    const disconnect = useCallback(async () => {
+        try {
+            console.log(
+                "[useConnection] Disconnecting from server due to logout..."
+            );
+
+            // Stop any active session first
+            if (connectionState.isConnectedToSession) {
+                await stopListening();
+            }
+
+            // Disconnect from the WebSocket server
+            if (streamingRef.current) {
+                await streamingRef.current.disconnect();
+            }
+
+            // Update connection state
+            setConnectionState((prev) => ({
+                ...prev,
+                isConnected: false,
+                isConnectedToSession: false,
+            }));
+
+            console.log(
+                "[useConnection] Successfully disconnected from server"
+            );
+        } catch (error) {
+            console.error(
+                "[useConnection] Failed to disconnect from server:",
+                error
+            );
+        }
+    }, [connectionState.isConnectedToSession, stopListening]);
+
     return {
         connectionState,
         startListening,
@@ -206,5 +287,7 @@ export const useConnection = (): UseConnectionReturn => {
         toggleMute,
         toggleScreenShare,
         sendMessage,
+        retryConnection,
+        disconnect,
     };
 };

@@ -10,13 +10,21 @@ const { contextBridge, ipcRenderer } = require("electron");
  * @type {{send: string[], receive: string[], invoke: string[]}}
  */
 const validChannels = {
-    send: ["show-orb", "hide-orb", "update-setting"],
+    send: [
+        "show-orb",
+        "hide-orb",
+        "update-setting",
+        "notify-auth-success",
+        "notify-logout",
+    ],
 
     receive: [
         "error",
         "start-proactive-session",
         "show-text-overlay",
         "hide-text-overlay",
+        "auth-success",
+        "auth-logout",
     ],
 
     invoke: [
@@ -291,6 +299,20 @@ contextBridge.exposeInMainWorld("electron", {
      */
     authIsAuthenticated: () => {
         return ipcRenderer.invoke("auth:is-authenticated");
+    },
+
+    /**
+     * @description Notify that authentication was successful (triggers orb reconnection)
+     */
+    notifyAuthSuccess: () => {
+        return ipcRenderer.send("notify-auth-success");
+    },
+
+    /**
+     * @description Notify that user logged out (triggers orb disconnection)
+     */
+    notifyLogout: () => {
+        return ipcRenderer.send("notify-logout");
     },
 
     /**

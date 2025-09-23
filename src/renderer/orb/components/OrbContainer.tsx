@@ -10,30 +10,37 @@ import AudioOrb from "./AudioOrb";
 const hexToRgba = (hex: string, alpha: number = 1): string => {
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
     if (!result) return `rgba(255, 255, 255, ${alpha})`;
-    
+
     const r = parseInt(result[1], 16);
     const g = parseInt(result[2], 16);
     const b = parseInt(result[3], 16);
-    
+
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
 const OrbContainer: React.FC = () => {
     const { key: accessKey } = useKey("picovoice");
     const { keywordDetection } = useKeywordDetection(accessKey);
-    
+
     // State for orb colors - initialize with localStorage values immediately
     const [orbColors, setOrbColors] = useState(() => {
-        const primary = localStorage.getItem('luna-orb-primary-color') || "#8862E3";
-        const secondary = localStorage.getItem('luna-orb-secondary-color') || "#ff00ff";
-        const tertiary = localStorage.getItem('luna-orb-tertiary-color') || "#00ffff";
-        
-        console.log('🎨 Orb colors loaded from localStorage:', { primary, secondary, tertiary });
-        
+        const primary =
+            localStorage.getItem("luna-orb-primary-color") || "#8862E3";
+        const secondary =
+            localStorage.getItem("luna-orb-secondary-color") || "#ff00ff";
+        const tertiary =
+            localStorage.getItem("luna-orb-tertiary-color") || "#00ffff";
+
+        console.log("🎨 Orb colors loaded from localStorage:", {
+            primary,
+            secondary,
+            tertiary,
+        });
+
         return {
             primary,
             secondary,
-            tertiary
+            tertiary,
         };
     });
 
@@ -41,35 +48,41 @@ const OrbContainer: React.FC = () => {
     useEffect(() => {
         // Listen for storage changes to update colors in real-time
         const handleStorageChange = (e: StorageEvent) => {
-            console.log('🔄 Storage change detected:', e.key, e.newValue);
-            if (e.key === 'luna-orb-primary-color' && e.newValue) {
-                setOrbColors(prev => ({ ...prev, primary: e.newValue! }));
-            } else if (e.key === 'luna-orb-secondary-color' && e.newValue) {
-                setOrbColors(prev => ({ ...prev, secondary: e.newValue! }));
-            } else if (e.key === 'luna-orb-tertiary-color' && e.newValue) {
-                setOrbColors(prev => ({ ...prev, tertiary: e.newValue! }));
+            console.log("🔄 Storage change detected:", e.key, e.newValue);
+            if (e.key === "luna-orb-primary-color" && e.newValue) {
+                setOrbColors((prev) => ({ ...prev, primary: e.newValue! }));
+            } else if (e.key === "luna-orb-secondary-color" && e.newValue) {
+                setOrbColors((prev) => ({ ...prev, secondary: e.newValue! }));
+            } else if (e.key === "luna-orb-tertiary-color" && e.newValue) {
+                setOrbColors((prev) => ({ ...prev, tertiary: e.newValue! }));
             }
         };
 
         // Listen for custom events (for same-window updates)
         const handleCustomColorChange = (e: CustomEvent) => {
-            console.log('🎨 Custom color change detected:', e.detail);
+            console.log("🎨 Custom color change detected:", e.detail);
             const { type, color } = e.detail;
-            if (type === 'primary') {
-                setOrbColors(prev => ({ ...prev, primary: color }));
-            } else if (type === 'secondary') {
-                setOrbColors(prev => ({ ...prev, secondary: color }));
-            } else if (type === 'tertiary') {
-                setOrbColors(prev => ({ ...prev, tertiary: color }));
+            if (type === "primary") {
+                setOrbColors((prev) => ({ ...prev, primary: color }));
+            } else if (type === "secondary") {
+                setOrbColors((prev) => ({ ...prev, secondary: color }));
+            } else if (type === "tertiary") {
+                setOrbColors((prev) => ({ ...prev, tertiary: color }));
             }
         };
 
-        window.addEventListener('storage', handleStorageChange);
-        window.addEventListener('luna-orb-colors-changed', handleCustomColorChange as EventListener);
+        window.addEventListener("storage", handleStorageChange);
+        window.addEventListener(
+            "luna-orb-colors-changed",
+            handleCustomColorChange as EventListener
+        );
 
         return () => {
-            window.removeEventListener('storage', handleStorageChange);
-            window.removeEventListener('luna-orb-colors-changed', handleCustomColorChange as EventListener);
+            window.removeEventListener("storage", handleStorageChange);
+            window.removeEventListener(
+                "luna-orb-colors-changed",
+                handleCustomColorChange as EventListener
+            );
         };
     }, []);
 
@@ -80,14 +93,22 @@ const OrbContainer: React.FC = () => {
         toggleMute,
         toggleScreenShare,
         sendMessage,
+        retryConnection,
+        disconnect,
     } = useConnection();
 
-    const { isSpeaking, isMuted, isSharingScreen, audioData, isConnected } =
-        connectionState;
+    const {
+        isSpeaking,
+        isMuted,
+        isSharingScreen,
+        audioData,
+        isConnected,
+        isConnectedToSession,
+    } = connectionState;
 
     useEffect(() => {
         const handleWakeWord = async () => {
-            if (keywordDetection && !isConnected) {
+            if (keywordDetection && !isConnectedToSession) {
                 console.log("🎤 Wake word detected");
 
                 try {
@@ -108,8 +129,8 @@ const OrbContainer: React.FC = () => {
             console.log("🔔 Proactive session triggered:", data);
 
             try {
-                // Check if we already have an active WebSocket session
-                if (isConnected) {
+                // Check if we already have an active streaming session
+                if (isConnectedToSession) {
                     console.log(
                         "📡 Session already active, sending reminder to existing session"
                     );
@@ -143,7 +164,38 @@ const OrbContainer: React.FC = () => {
         );
 
         return cleanup;
-    }, [isConnected, startListening, sendMessage]);
+    }, [isConnectedToSession, startListening, sendMessage]);
+
+    // Handle authentication success events to retry server connection
+    useEffect(() => {
+        const handleAuthSuccess = async () => {
+            console.log(
+                "🔐 Authentication success detected, retrying server connection..."
+            );
+            await retryConnection();
+        };
+
+        // Listen for authentication success events from main process
+        const cleanup = window.electron.receive(
+            "auth-success",
+            handleAuthSuccess
+        );
+
+        return cleanup;
+    }, [retryConnection]);
+
+    // Handle logout events to disconnect from server
+    useEffect(() => {
+        const handleLogout = async () => {
+            console.log("🔒 Logout detected, disconnecting from server...");
+            await disconnect();
+        };
+
+        // Listen for logout events from main process
+        const cleanup = window.electron.receive("auth-logout", handleLogout);
+
+        return cleanup;
+    }, [disconnect]);
 
     const stopSession = async () => {
         try {

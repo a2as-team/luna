@@ -282,6 +282,8 @@ class EventsService extends EventEmitter {
                 const settingsService = getSettingsService();
                 settingsService.setConfig(key, value);
             },
+            "notify-auth-success": this.handleAuthSuccess.bind(this),
+            "notify-logout": this.handleLogout.bind(this),
         };
 
         for (const [name, handler] of Object.entries(commandHandlers)) {
@@ -332,6 +334,34 @@ class EventsService extends EventEmitter {
         const orbWindow = getOrbWindow();
         if (orbWindow && orbWindow.isVisible()) {
             orbWindow.hide();
+        }
+    }
+
+    /**
+     * @description Handle authentication success by notifying the orb window to retry server connection
+     */
+    handleAuthSuccess() {
+        try {
+            console.log(
+                "[EVENTS] Authentication success, notifying orb window to retry connection"
+            );
+            this.sendToRenderer("orb", "auth-success", {});
+        } catch (error) {
+            console.error("[EVENTS] Failed to handle auth success:", error);
+        }
+    }
+
+    /**
+     * @description Handle logout by notifying the orb window to disconnect from server
+     */
+    handleLogout() {
+        try {
+            console.log(
+                "[EVENTS] Logout detected, notifying orb window to disconnect"
+            );
+            this.sendToRenderer("orb", "auth-logout", {});
+        } catch (error) {
+            console.error("[EVENTS] Failed to handle logout:", error);
         }
     }
 

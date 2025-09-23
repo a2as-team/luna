@@ -46,6 +46,7 @@ class StreamingService {
 
     // Callbacks
     public onConnectionChange: ((connected: boolean) => void) | null = null;
+    public onSessionStateChange: ((inSession: boolean) => void) | null = null;
     public onStreamingStart: (() => void) | null = null;
     public onStreamingStop: (() => void) | null = null;
     public onError: ((error: string) => void) | null = null;
@@ -470,6 +471,7 @@ class StreamingService {
             }
 
             if (this.onStreamingStart) this.onStreamingStart();
+            if (this.onSessionStateChange) this.onSessionStateChange(true);
             if (this.onAgentStateChange) this.onAgentStateChange("listening");
 
             console.log("[UnifiedStreaming] Started streaming");
@@ -526,10 +528,9 @@ class StreamingService {
         // Stop video capture
         this.stopVideoCapture();
 
-        // Close WebSocket
-        if (this.websocket) {
-            this.websocket.close();
-            this.websocket = null;
+        // Send stop session message to server before closing WebSocket
+        if (this.websocket && this.websocket.readyState === WebSocket.OPEN) {
+            this.websocket.send(JSON.stringify({ type: "stop_voice_session" }));
         }
 
         // Clean up audio resources
@@ -572,8 +573,8 @@ class StreamingService {
             this.audioContext = null;
         }
 
-        this.isConnected = false;
-        if (this.onConnectionChange) this.onConnectionChange(false);
+        // Keep WebSocket connected, just end the session
+        if (this.onSessionStateChange) this.onSessionStateChange(false);
         if (this.onStreamingStop) this.onStreamingStop();
 
         console.log("[UnifiedStreaming] Stopped streaming");
@@ -1348,6 +1349,10 @@ class StreamingService {
     // Getters
     getIsConnected(): boolean {
         return this.isConnected;
+    }
+
+    getIsInSession(): boolean {
+        return this.isStreaming;
     }
 
     getIsStreaming(): boolean {

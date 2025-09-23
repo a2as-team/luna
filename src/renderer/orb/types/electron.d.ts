@@ -192,9 +192,16 @@ declare global {
     interface Window {
         electron: {
             // === IPC COMMUNICATION ===
-            send: (channel: "show-orb" | "hide-orb", ...args: any[]) => void;
+            send: (
+                channel: "show-orb" | "hide-orb" | "notify-auth-success",
+                ...args: any[]
+            ) => void;
             receive: (
-                channel: "error" | "start-proactive-session",
+                channel:
+                    | "error"
+                    | "start-proactive-session"
+                    | "auth-success"
+                    | "auth-logout",
                 func: (...args: any[]) => void
             ) => void;
 

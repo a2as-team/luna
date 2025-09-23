@@ -220,6 +220,8 @@ declare global {
             authGetToken: () => Promise<string | null>;
             authClearToken: () => Promise<void>;
             authIsAuthenticated: () => Promise<boolean>;
+            notifyAuthSuccess: () => void;
+            notifyLogout: () => void;
 
             // === WEATHER ===
             fetchWeather: (city: string) => Promise<WeatherData>;

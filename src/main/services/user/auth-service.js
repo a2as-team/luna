@@ -10,7 +10,8 @@ const { getCredentialsService } = require("./credentials-service");
  */
 class AuthService {
     constructor() {
-        this.baseUrl = "https://luna-ai-server-e32wusaf5a-uc.a.run.app/auth";
+        this.isDev = true;
+        this.baseUrl = this.isDev ? "http://localhost:8765/auth" : "https://luna-ai-server-e32wusaf5a-uc.a.run.app/auth";
         this.token = null;
         this.refreshTimer = null;
         this.credentialsService = getCredentialsService();

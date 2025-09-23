@@ -63,10 +63,6 @@ function generateSTDIOCommand(mcpConfig, port) {
         "streamableHTTP",
     ];
 
-    if (mcpConfig.state === "stateful") {
-        supergatewaArgs.push("--stateful");
-    }
-
     return supergatewaArgs.join(" ");
 }
 

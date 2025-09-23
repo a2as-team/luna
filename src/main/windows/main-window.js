@@ -1,5 +1,5 @@
 const { BrowserWindow, app } = require("electron");
-const path = require("path")
+const path = require("path");
 
 let mainWindow = null;
 
@@ -14,11 +14,11 @@ function createMainWindow() {
             width: 1000,
             height: 750,
             backgroundColor: "#000000",
-            titleBarStyle: 'hidden',
-            ...(process.platform !== 'darwin' ? { titleBarOverlay: true } : {}),
+            titleBarStyle: "hidden",
+            ...(process.platform !== "darwin" ? { titleBarOverlay: true } : {}),
             titleBarOverlay: {
-                color: '#00000000',
-                symbolColor: '#ffffff99',
+                color: "#00000000",
+                symbolColor: "#ffffff99",
             },
             webPreferences: {
                 preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
@@ -31,14 +31,19 @@ function createMainWindow() {
         });
 
         if (!app.isPackaged) {
-            mainWindow.webContents.openDevTools({ mode: "detach" });
+            mainWindow.webContents.once("did-finish-load", () => {
+                mainWindow.webContents.openDevTools({ mode: "detach" });
+            });
         }
 
         // Enable zoom functionality for Windows
-        if (process.platform !== 'darwin') {
-            mainWindow.webContents.on('before-input-event', (event, input) => {
+        if (process.platform !== "darwin") {
+            mainWindow.webContents.on("before-input-event", (event, input) => {
                 // Handle Ctrl+Plus for zoom in
-                if (input.control && (input.key === 'Plus' || input.key === '=')) {
+                if (
+                    input.control &&
+                    (input.key === "Plus" || input.key === "=")
+                ) {
                     const currentZoom = mainWindow.webContents.getZoomFactor();
                     if (currentZoom < 3.0) {
                         mainWindow.webContents.setZoomFactor(currentZoom + 0.1);
@@ -46,7 +51,7 @@ function createMainWindow() {
                     event.preventDefault();
                 }
                 // Handle Ctrl+Minus for zoom out
-                else if (input.control && input.key === 'Minus') {
+                else if (input.control && input.key === "Minus") {
                     const currentZoom = mainWindow.webContents.getZoomFactor();
                     if (currentZoom > 0.3) {
                         mainWindow.webContents.setZoomFactor(currentZoom - 0.1);
@@ -54,7 +59,7 @@ function createMainWindow() {
                     event.preventDefault();
                 }
                 // Handle Ctrl+0 for reset zoom
-                else if (input.control && input.key === '0') {
+                else if (input.control && input.key === "0") {
                     mainWindow.webContents.setZoomFactor(1.0);
                     event.preventDefault();
                 }
@@ -81,7 +86,9 @@ function createMainWindow() {
         if (!app.isPackaged) {
             mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
         } else {
-            mainWindow.loadFile(path.join(app.getAppPath(), "renderer/main/index.html"));
+            mainWindow.loadFile(
+                path.join(app.getAppPath(), "renderer/main/index.html")
+            );
         }
 
         mainWindow.on("closed", () => {
