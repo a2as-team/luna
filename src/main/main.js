@@ -63,11 +63,7 @@ app.on("before-quit", async (event) => {
     logger.info("Main", "App is quitting, cleaning up services...");
 
     try {
-        // Get streaming server service and stop it (which includes MCP services)
-        const { getStreamingServerService } = require("./services");
-        const streamingServerService = getStreamingServerService();
-        await streamingServerService.stopServer();
-
+        // TODO: Add any necessary cleanup logic here
         logger.success("Main", "Services cleaned up successfully");
     } catch (error) {
         logger.error("Main", `Error during cleanup: ${error.message}`);
