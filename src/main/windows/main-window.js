@@ -1,5 +1,4 @@
-const { BrowserWindow, app } = require("electron");
-const path = require("path");
+const { BrowserWindow } = require("electron");
 
 let mainWindow = null;
 
@@ -30,11 +29,9 @@ function createMainWindow() {
             },
         });
 
-        if (!app.isPackaged) {
-            mainWindow.webContents.once("did-finish-load", () => {
-                mainWindow.webContents.openDevTools({ mode: "detach" });
-            });
-        }
+        mainWindow.webContents.once("did-finish-load", () => {
+            mainWindow.webContents.openDevTools({ mode: "detach" });
+        });
 
         // Enable zoom functionality for Windows
         if (process.platform !== "darwin") {
@@ -71,6 +68,12 @@ function createMainWindow() {
             resolve(mainWindow);
         });
 
+        mainWindow.webContents.on("crashed", (event, killed) => {
+            console.error(
+                `[MainWindow] Renderer process crashed. Killed: ${killed}`
+            );
+        });
+
         // Reject promise if there's an error
         mainWindow.webContents.on(
             "did-fail-load",
@@ -83,13 +86,8 @@ function createMainWindow() {
             }
         );
 
-        if (!app.isPackaged) {
-            mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
-        } else {
-            mainWindow.loadFile(
-                path.join(app.getAppPath(), "renderer/main/index.html")
-            );
-        }
+        // Always use webpack entry - it handles both dev and production URLs
+        mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
 
         mainWindow.on("closed", () => {
             mainWindow = null;

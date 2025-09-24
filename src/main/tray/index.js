@@ -1,6 +1,7 @@
 const { app, Menu, Tray } = require("electron");
 const path = require("path");
 const { getMainWindow, createMainWindow } = require("../windows/main-window");
+const { getResourcesPath } = require("../utils");
 
 /**
  * @description Creates the system tray icon and menu.
@@ -8,8 +9,14 @@ const { getMainWindow, createMainWindow } = require("../windows/main-window");
  * @throws {Error} If tray creation fails.
  */
 async function createTray() {
-    const iconPath = path.join(app.getAppPath(), "assets/images", "luna-tray.png");
+    const iconPath = path.join(
+        getResourcesPath(),
+        "assets",
+        "images",
+        "luna-tray.png"
+    );
     const tray = new Tray(iconPath);
+
     tray.setToolTip("Luna Assistant");
     tray.setContextMenu(
         Menu.buildFromTemplate([

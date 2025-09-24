@@ -1,6 +1,5 @@
 const path = require("path");
-const fs = require("fs");
-const { app } = require("electron")
+const { app } = require("electron");
 
 /**
  * Get the correct Python executable path or use direct executable
@@ -16,25 +15,26 @@ function getPythonExecutablePath() {
 }
 
 /**
- * Get the correct path to the streaming server script or executable
- * Uses agent module in development, executable in production
+ * Get the correct path to resources directory
+ * In development: use app directory
+ * In production: use app.asar.unpacked directory
  */
-function getServerExecutablePath() {
-    const resourcesPath = process.resourcesPath || path.join(process.cwd(), "resources");
-
-    const executablePath = path.join(
-        resourcesPath,
-        "app.asar.unpacked",
-        "__main__.exe"
-    );
-
-    if (fs.existsSync(executablePath)) {
-        return executablePath;
+function getResourcesPath() {
+    if (!app.isPackaged) {
+        return path.join(process.cwd());
+    } else {
+        // In production, assets are unpacked from ASAR
+        return path.join(process.resourcesPath, "app.asar.unpacked");
     }
+}
 
-    throw new Error(
-        `No streaming server executable found. Checked: ${executablePath}`
-    );
+/**
+ * Get the path to MCP server executables and config files
+ * @param {string} relativePath - Relative path within assets/servers
+ */
+function getMCPResourcePath(relativePath = "") {
+    const resourcesPath = getResourcesPath();
+    return path.join(resourcesPath, "assets", "servers", relativePath);
 }
 
 function getWindowPath(windowName) {
@@ -46,9 +46,9 @@ function getWindowPath(windowName) {
     }
 }
 
-
 module.exports = {
     getPythonExecutablePath,
-    getServerExecutablePath,
-    getWindowPath
+    getResourcesPath,
+    getMCPResourcePath,
+    getWindowPath,
 };

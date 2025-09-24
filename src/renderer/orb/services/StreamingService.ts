@@ -9,6 +9,7 @@ class StreamingService {
     // WebSocket
     private websocket: WebSocket | null = null;
     private isConnected = false;
+    private isServerInitialized = false;
     private isStreaming = false;
 
     // Authentication
@@ -104,7 +105,11 @@ class StreamingService {
 
         try {
             await this.connectWebSocket();
-            console.log("[UnifiedStreaming] Connected to server");
+
+            // Wait for server initialization before starting audio
+            console.log(
+                "[UnifiedStreaming] Connected to server, waiting for initialization..."
+            );
         } catch (error) {
             console.error("[UnifiedStreaming] Failed to connect:", error);
             throw error;
@@ -120,8 +125,36 @@ class StreamingService {
             this.websocket = null;
         }
         this.isConnected = false;
+        this.isServerInitialized = false;
+
+        // Clean up continuous audio streaming
+        await this.stopContinuousAudio();
+
         if (this.onConnectionChange) this.onConnectionChange(false);
         console.log("[UnifiedStreaming] Disconnected from server");
+    }
+
+    /**
+     * Stop continuous audio streaming
+     */
+    private async stopContinuousAudio(): Promise<void> {
+        // Clean up audio resources but keep them available for reconnection
+        if (this.recorderNode) {
+            this.recorderNode.disconnect();
+            this.recorderNode = null;
+        }
+        if (this.micSource) {
+            this.micSource.disconnect();
+            this.micSource = null;
+        }
+        if (this.mediaStream) {
+            this.mediaStream.getTracks().forEach((track) => track.stop());
+            this.mediaStream = null;
+        }
+        if (this.audioContext && this.audioContext.state !== "closed") {
+            await this.audioContext.close();
+            this.audioContext = null;
+        }
     }
 
     /**
@@ -384,8 +417,11 @@ class StreamingService {
             "recorder-processor"
         );
         this.recorderNode.port.onmessage = (event) => {
-            if (event.data.type === "audioData" && this.isStreaming) {
-                this.sendAudioToAgent(event.data.data);
+            if (event.data.type === "audioData") {
+                // Only send audio to server after server initialization
+                if (this.isConnected && this.isServerInitialized) {
+                    this.sendAudioToServer(event.data.data);
+                }
             }
         };
 
@@ -724,6 +760,50 @@ class StreamingService {
     private handleServerMessage(data: string) {
         try {
             const message = JSON.parse(data);
+
+            // Handle server initialization
+            if (message.type === "initialized") {
+                console.log(
+                    "🚀 Server initialized, starting audio streaming..."
+                );
+                this.isServerInitialized = true;
+
+                // Now initialize audio for continuous streaming
+                this.initializeAudio()
+                    .then((success) => {
+                        if (success) {
+                            console.log(
+                                "[UnifiedStreaming] Audio streaming started after server initialization"
+                            );
+                        } else {
+                            console.error(
+                                "[UnifiedStreaming] Failed to initialize audio after server initialization"
+                            );
+                        }
+                    })
+                    .catch((error) => {
+                        console.error(
+                            "[UnifiedStreaming] Error initializing audio:",
+                            error
+                        );
+                    });
+
+                return;
+            }
+
+            // Handle voice session started events from server
+            if (message.type === "voice_session_started") {
+                console.log("🎤 Voice session started by server:", message);
+
+                // Dispatch event for components to handle
+                window.dispatchEvent(
+                    new CustomEvent("voiceSessionStarted", {
+                        detail: message,
+                    })
+                );
+
+                return;
+            }
 
             // Handle reminder requests from agent tools
             if (message.type === "reminder_request") {
@@ -1210,7 +1290,7 @@ class StreamingService {
         }
     }
 
-    private sendAudioToAgent(audioData: Int16Array) {
+    private sendAudioToServer(audioData: Int16Array) {
         if (!this.websocket || this.websocket.readyState !== WebSocket.OPEN) {
             return;
         }
@@ -1229,6 +1309,7 @@ class StreamingService {
             }
             const base64Data = btoa(binaryString);
 
+            // Always send as "audio" - server handles wake word vs session routing
             const message = {
                 type: "audio",
                 mime_type: "audio/pcm",
@@ -1247,7 +1328,7 @@ class StreamingService {
                 this.onInputAudioData(float32Data);
             }
         } catch (error) {
-            console.error("[UnifiedStreaming] Error sending audio:", error);
+            console.error("[StreamingService] Error sending audio:", error);
         }
     }
 

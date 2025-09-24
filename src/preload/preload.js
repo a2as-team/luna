@@ -108,7 +108,9 @@ contextBridge.exposeInMainWorld("electron", {
      * @param {string} source - The source of the error.
      */
     reportError: (error, source) => {
-        return ipcRenderer.invoke("error", { error, source });
+        const errorMessage =
+            error instanceof Error ? error.message : String(error);
+        return ipcRenderer.invoke("error", errorMessage, source);
     },
 
     /**
@@ -407,5 +409,6 @@ contextBridge.exposeInMainWorld("electron", {
 });
 
 function reportError(error) {
-    return ipcRenderer.invoke("error", { error, source: "preload" });
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    return ipcRenderer.invoke("error", errorMessage, "preload");
 }

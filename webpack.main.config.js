@@ -14,35 +14,27 @@ module.exports = {
         new CopyWebpackPlugin({
             patterns: [
                 {
-                    from: "src/main/services/agent/",
-                    to: "agent/",
+                    // Copy MCP server executables and configuration files
+                    from: "assets/servers/",
+                    to: "assets/servers/",
                     filter: (resourcePath) => {
-                        // Only copy Python files and __pycache__ directories
+                        // Include executables, JSON configs, and other static files
+                        // Exclude Python source files, venv, and __pycache__
                         return (
-                            resourcePath.endsWith(".py") ||
-                            resourcePath.includes("__pycache__")
+                            resourcePath.endsWith(".exe") ||
+                            resourcePath.endsWith(".json") ||
+                            resourcePath.endsWith(".dll") ||
+                            (!resourcePath.includes("__pycache__") &&
+                                !resourcePath.includes(".venv") &&
+                                !resourcePath.endsWith(".py") &&
+                                !resourcePath.endsWith(".pyc") &&
+                                !resourcePath.endsWith("requirements.txt"))
                         );
                     },
                 },
                 {
-                    // Copy the Python executable if it exists
-                    from: "src/main/services/agent/dist/luna-streaming-server.exe",
-                    to: "luna-streaming-server.exe",
-                    noErrorOnMissing: true,
-                },
-                {
-                    from: "requirements.txt",
-                    to: "requirements.txt",
-                },
-                {
                     from: ".env",
                     to: ".env",
-                    noErrorOnMissing: true,
-                },
-                {
-                    // Copy assets folder for MCP config and other static assets
-                    from: "assets/",
-                    to: "assets/",
                     noErrorOnMissing: true,
                 },
             ],
@@ -57,7 +49,6 @@ module.exports = {
         "@nut-tree-fork/libnut-win32": "commonjs @nut-tree-fork/libnut-win32",
         "@nut-tree-fork/libnut-linux": "commonjs @nut-tree-fork/libnut-linux",
         "@nut-tree-fork/libnut-darwin": "commonjs @nut-tree-fork/libnut-darwin",
-        "electron-click-drag-plugin": "commonjs electron-click-drag-plugin",
         bindings: "commonjs bindings",
     },
     resolve: {

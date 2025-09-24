@@ -4,11 +4,23 @@ const { FuseV1Options, FuseVersion } = require("@electron/fuses");
 module.exports = {
     packagerConfig: {
         asar: {
-            unpack: "*.exe", // Unpack all executables from ASAR
+            unpack: "{**/assets/**,**/*.{node,dll},**/keytar/**,**/@nut-tree-fork/**,**/@ffmpeg-installer/**}", // Unpack assets and native modules
         },
         // The following properties are moved from package.json's build section
         appId: "com.luna.assistant",
         productName: "Luna AI Assistant",
+        // Include only necessary files, exclude development files
+        ignore: [
+            /\.venv/,
+            /\.git/,
+            /\.github/,
+            /src.*\.py$/,
+            /__pycache__/,
+            /\.pyc$/,
+            /requirements\.txt$/,
+            /\.env\.example$/,
+            /\.md$/,
+        ],
     },
     rebuildConfig: {},
     makers: [

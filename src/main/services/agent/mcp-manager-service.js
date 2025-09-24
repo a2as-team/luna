@@ -3,7 +3,11 @@ const path = require("path");
 const fs = require("fs");
 const os = require("os");
 const { app } = require("electron");
-const { logger, generateMCPCommand } = require("../../utils");
+const {
+    logger,
+    generateMCPCommand,
+    getMCPResourcePath,
+} = require("../../utils");
 const { getSettingsService } = require("../user/settings-service");
 const getPortModule = require("get-port");
 const getPort = getPortModule.default || getPortModule;
@@ -132,12 +136,7 @@ class MCPManagerService {
         }
 
         // For all other MCP services, use the service-specific directory
-        const serviceDir = path.join(
-            app.getAppPath(),
-            "assets",
-            "servers",
-            serviceKey
-        );
+        const serviceDir = getMCPResourcePath(serviceKey);
         logger.info(
             "MCPManager",
             `Using service directory as working directory: ${serviceDir}`
@@ -149,12 +148,7 @@ class MCPManagerService {
      * Start all configured MCP services
      */
     async startMCPServices() {
-        const configPath = path.join(
-            app.getAppPath(),
-            "assets",
-            "servers",
-            "mcp.json"
-        );
+        const configPath = getMCPResourcePath("mcp.json");
 
         const mcpConfig = JSON.parse(fs.readFileSync(configPath, "utf8"));
         const services = Object.entries(mcpConfig.mcpServers);
@@ -186,12 +180,8 @@ class MCPManagerService {
             const dynamicFiles = config["auth"]["dynamic_files"] || [];
 
             for (const staticFile of staticFiles) {
-                const staticFilePath = path.join(
-                    app.getAppPath(),
-                    "assets",
-                    "servers",
-                    serviceKey,
-                    `${staticFile}.json`
+                const staticFilePath = getMCPResourcePath(
+                    path.join(serviceKey, `${staticFile}.json`)
                 );
                 env[staticFile] = staticFilePath;
                 logger.info(
@@ -227,16 +217,11 @@ class MCPManagerService {
 
             logger.info(
                 "MCPManager",
-                `Starting auth process for '${serviceKey}' at ${path.join(app.getAppPath(), "assets/servers", authScriptPath)} and env: ${JSON.stringify(env)}`
+                `Starting auth process for '${serviceKey}' at ${getMCPResourcePath(path.join(serviceKey, authScriptPath))} and env: ${JSON.stringify(env)}`
             );
 
             const authProcess = spawn(
-                path.join(
-                    app.getAppPath(),
-                    "assets/servers",
-                    serviceKey,
-                    authScriptPath
-                ),
+                getMCPResourcePath(path.join(serviceKey, authScriptPath)),
                 {
                     stdio: ["pipe", "pipe", "pipe"],
                     shell: true,

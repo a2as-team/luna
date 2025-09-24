@@ -16,32 +16,12 @@ const { getMCPManagerService } = require("./agent/mcp-manager-service.js");
 async function initializeServices() {
     await getEventsService();
     getCredentialsService();
-    await initializeCredentialsFromEnv();
     getSettingsService();
     await getAuthService(); // Initialize auth service and restore any persisted tokens
     await getReminderService();
     await getMemoryService();
     getOverlayService();
     await getMCPManagerService();
-}
-
-/**
- * @description Initializes credentials from environment variables.
- * @returns {Promise<void>} A promise that resolves when credentials are initialized.
- */
-async function initializeCredentialsFromEnv() {
-    const credentialsService = getCredentialsService();
-
-    // Define a map of credential keys to environment variable names
-    const credentialsToStore = {
-        "picovoice-key": process.env.PICOVOICE_ACCESS_KEY,
-    };
-
-    for (const [key, value] of Object.entries(credentialsToStore)) {
-        if (value) {
-            await credentialsService.setCredentials(key, value);
-        }
-    }
 }
 
 module.exports = {

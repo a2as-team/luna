@@ -1,9 +1,6 @@
 import React from "react";
 import { useState, useRef, useEffect } from "react";
-import { gsap } from "gsap";
-import useKeywordDetection from "../hooks/useKeywordDetection";
 import { useConnection } from "../hooks/useConnection";
-import { useKey } from "../hooks/useAssets";
 import AudioOrb from "./AudioOrb";
 
 // Utility function to convert hex to RGBA
@@ -19,9 +16,6 @@ const hexToRgba = (hex: string, alpha: number = 1): string => {
 };
 
 const OrbContainer: React.FC = () => {
-    const { key: accessKey } = useKey("picovoice");
-    const { keywordDetection } = useKeywordDetection(accessKey);
-
     // State for orb colors - initialize with localStorage values immediately
     const [orbColors, setOrbColors] = useState(() => {
         const primary =
@@ -102,26 +96,8 @@ const OrbContainer: React.FC = () => {
         isMuted,
         isSharingScreen,
         audioData,
-        isConnected,
         isConnectedToSession,
     } = connectionState;
-
-    useEffect(() => {
-        const handleWakeWord = async () => {
-            if (keywordDetection && !isConnectedToSession) {
-                console.log("🎤 Wake word detected");
-
-                try {
-                    await startListening();
-                    window.electron.send("show-orb");
-                } catch (err) {
-                    console.error("❌ Failed to start session:", err);
-                }
-            }
-        };
-
-        handleWakeWord();
-    }, [keywordDetection]);
 
     // Handle proactive session triggers from main process
     useEffect(() => {

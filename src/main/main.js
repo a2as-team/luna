@@ -6,6 +6,58 @@ const { logger } = require("./utils");
 
 require("dotenv").config();
 
+// Override console.error to add source tracking
+const originalConsoleError = console.error;
+console.error = (...args) => {
+    // Check if this is an untracked error
+    const stack = new Error().stack;
+    const isFromLogger = stack.includes("logger.js");
+
+    if (!isFromLogger) {
+        const timestamp = new Date().toLocaleTimeString("en-US", {
+            hour12: false,
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            fractionalSecondDigits: 3,
+        });
+        originalConsoleError(`[${timestamp}] [CONSOLE.ERROR]`, ...args);
+        originalConsoleError(`[${timestamp}] [STACK]`, stack);
+    } else {
+        originalConsoleError(...args);
+    }
+};
+
+// Global error handlers for debugging
+process.on("uncaughtException", (error) => {
+    logger.error("Main", `Uncaught Exception: ${error.message}`);
+    logger.error("Main", `Stack: ${error.stack}`);
+    console.error("UNCAUGHT EXCEPTION:", error);
+});
+
+process.on("unhandledRejection", (reason, promise) => {
+    logger.error("Main", `Unhandled Rejection at: ${promise}`);
+    logger.error("Main", `Reason: ${reason}`);
+    console.error("UNHANDLED REJECTION:", reason);
+});
+
+// Add a timer to track when the unknown error occurs
+const startTime = Date.now();
+const logTimer = () => {
+    const elapsed = Date.now() - startTime;
+    console.log(`[Timer] ${elapsed}ms elapsed since startup`);
+};
+
+// Log every second for the first 10 seconds
+const timerInterval = setInterval(() => {
+    logTimer();
+}, 1000);
+
+setTimeout(() => {
+    clearInterval(timerInterval);
+    console.log("[Timer] Stopping timer logging");
+}, 10000);
+
 // Track cleanup state to prevent infinite loop
 let isCleaningUp = false;
 
@@ -17,11 +69,59 @@ async function initialize() {
     logger.info("Main", "Starting Luna AI initialization...");
 
     try {
+        logger.info("Main", "Initializing services...");
         await initializeServices();
+        logger.info("Main", "Services initialized successfully");
+
+        // Test native modules in packaged mode
+        if (app.isPackaged) {
+            logger.info("Main", "Testing native modules in packaged mode...");
+            try {
+                const keytar = require("keytar");
+                logger.info("Main", "Keytar loaded successfully");
+
+                // Test keytar basic functionality
+                await keytar.findCredentials("test-service");
+                logger.info("Main", "Keytar functionality test passed");
+            } catch (error) {
+                logger.error("Main", `Keytar test failed: ${error.message}`);
+            }
+
+            try {
+                require("@nut-tree-fork/nut-js");
+                logger.info("Main", "Nut.js loaded successfully");
+            } catch (error) {
+                logger.error("Main", `Nut.js test failed: ${error.message}`);
+            }
+        }
+
+        logger.info("Main", "Creating windows...");
         await createWindows();
+        logger.info("Main", "Windows created successfully");
+
+        logger.info("Main", "Creating tray...");
         await createTray();
+        logger.info("Main", "Tray created successfully");
     } catch (error) {
         logger.error("Main", `Initialization failed: ${error.message}`);
+        logger.error("Main", `Stack: ${error.stack}`);
+        console.error("FULL ERROR OBJECT:", error);
+        console.error("ERROR TYPE:", typeof error);
+        console.error("ERROR CONSTRUCTOR:", error.constructor.name);
+        console.error(
+            "ERROR STRINGIFIED:",
+            JSON.stringify(error, Object.getOwnPropertyNames(error))
+        );
+
+        // Additional logging for packaged environment
+        if (app.isPackaged) {
+            console.error("PACKAGED MODE ERROR DETAILS:");
+            console.error("- Error message:", error.message);
+            console.error("- Error name:", error.name);
+            console.error("- Error cause:", error.cause);
+            console.error("- Error code:", error.code);
+        }
+
         app.quit();
     }
 

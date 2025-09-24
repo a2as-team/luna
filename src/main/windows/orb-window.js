@@ -1,6 +1,4 @@
-const { BrowserWindow, screen, app, ipcMain } = require("electron");
-const { getAsset } = require("../utils");
-const dragAddon = require("electron-click-drag-plugin");
+const { BrowserWindow, screen, ipcMain } = require("electron");
 
 let orbWindow = null;
 
@@ -35,37 +33,24 @@ async function createOrbWindow() {
 
         orbWindow.setAlwaysOnTop(true, "floating");
 
-        if (!app.isPackaged) {
-                orbWindow.webContents.once("did-finish-load", () => {
-                orbWindow.webContents.openDevTools({ mode: "detach" });
-            });
-        }
+        orbWindow.webContents.once("did-finish-load", () => {
+            orbWindow.webContents.openDevTools({ mode: "detach" });
+        });
 
         orbWindow.webContents.once("did-finish-load", () => {
             resolve(orbWindow);
         });
 
-        if (!app.isPackaged) {
-            orbWindow.loadURL(ORB_WINDOW_WEBPACK_ENTRY);
-        } else {
-            orbWindow.loadFile(getAsset("orb/index.html"));
-        }
+        orbWindow.webContents.on("crashed", (event, killed) => {
+            console.error(
+                `[OrbWindow] Renderer process crashed. Killed: ${killed}`
+            );
+        });
+
+        // Always use webpack entry - it handles both dev and production URLs
+        orbWindow.loadURL(ORB_WINDOW_WEBPACK_ENTRY);
 
         orbWindow.hide();
-
-        ipcMain.on("start-drag", () => {
-            try {
-                const hwndBuffer = orbWindow.getNativeWindowHandle();
-                const windowId =
-                    process.platform === "linux"
-                        ? hwndBuffer.readUInt32LE(0)
-                        : hwndBuffer;
-
-                dragAddon.startDrag(windowId);
-            } catch (error) {
-                console.error("Error starting drag:", error);
-            }
-        });
     });
 }
 

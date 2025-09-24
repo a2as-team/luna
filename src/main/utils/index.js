@@ -3,9 +3,11 @@
  * This file provides clean imports for all utility modules
  */
 
-const { 
+const {
     getPythonExecutablePath,
-    getServerExecutablePath
+    getResourcesPath,
+    getMCPResourcePath,
+    getWindowPath,
 } = require("./get-paths");
 
 const {
@@ -20,7 +22,9 @@ const { generateMCPCommand } = require("./mcp-loader-util");
 module.exports = {
     // Program path utilities
     getPythonExecutablePath,
-    getServerExecutablePath,
+    getResourcesPath,
+    getMCPResourcePath,
+    getWindowPath,
 
     // Desktop capture utilities
     getScreenSources,

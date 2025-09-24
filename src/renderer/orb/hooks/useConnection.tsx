@@ -135,7 +135,43 @@ export const useConnection = (): UseConnectionReturn => {
 
         connectToServer();
 
+        // Handle voice session started events from server
+        const handleVoiceSessionStarted = async (event: Event) => {
+            const customEvent = event as CustomEvent;
+            console.log(
+                "🎤 Voice session started by server:",
+                customEvent.detail
+            );
+
+            try {
+                // Start listening session and show orb
+                await streamingRef.current!.startStreaming();
+
+                // Update session state
+                setConnectionState((prev) => ({
+                    ...prev,
+                    isSpeaking: false,
+                    isMuted: false,
+                    isConnected: true,
+                    isConnectedToSession: true,
+                }));
+
+                window.electron.send("show-orb");
+            } catch (err) {
+                console.error("❌ Failed to start voice session:", err);
+            }
+        };
+
+        window.addEventListener(
+            "voiceSessionStarted",
+            handleVoiceSessionStarted
+        );
+
         return () => {
+            window.removeEventListener(
+                "voiceSessionStarted",
+                handleVoiceSessionStarted
+            );
             streamingRef.current?.stopStreaming();
             streamingRef.current?.disconnect();
         };

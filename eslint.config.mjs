@@ -19,6 +19,8 @@ export default defineConfig([
                 MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY: "readonly",
                 ORB_WINDOW_WEBPACK_ENTRY: "readonly",
                 ORB_WINDOW_PRELOAD_WEBPACK_ENTRY: "readonly",
+                OVERLAY_WINDOW_WEBPACK_ENTRY: "readonly",
+                OVERLAY_WINDOW_PRELOAD_WEBPACK_ENTRY: "readonly",
             },
         },
     },

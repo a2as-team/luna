@@ -1,7 +1,5 @@
-const { BrowserWindow, screen, app, ipcMain } = require("electron");
-const { getAsset, logger } = require("../utils");
-
-/* global OVERLAY_WINDOW_WEBPACK_ENTRY, OVERLAY_WINDOW_PRELOAD_WEBPACK_ENTRY */
+const { BrowserWindow, screen, ipcMain } = require("electron");
+const { logger } = require("../utils");
 
 let overlayWindow = null;
 
@@ -37,6 +35,12 @@ function createOverlayWindow() {
             resolve(overlayWindow);
         });
 
+        overlayWindow.webContents.on("crashed", (event, killed) => {
+            console.error(
+                `[OverlayWindow] Renderer process crashed. Killed: ${killed}`
+            );
+        });
+
         // Reject promise if there's an error
         overlayWindow.webContents.on(
             "did-fail-load",
@@ -48,13 +52,8 @@ function createOverlayWindow() {
             }
         );
 
-        // Load the overlay window
-        if (!app.isPackaged) {
-            // Use the webpack entry for development
-            overlayWindow.loadURL(OVERLAY_WINDOW_WEBPACK_ENTRY);
-        } else {
-            overlayWindow.loadFile(getAsset("overlay/index.html"));
-        }
+        // Always use webpack entry - it handles both dev and production URLs
+        overlayWindow.loadURL(OVERLAY_WINDOW_WEBPACK_ENTRY);
 
         // Handle close event
         overlayWindow.on("closed", () => {

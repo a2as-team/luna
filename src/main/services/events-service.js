@@ -53,7 +53,19 @@ class EventsService extends EventEmitter {
      * @param {string} source - The source of the error
      */
     logError(error, source = "unknown") {
-        const errorMessage = error instanceof Error ? error.message : error;
+        let errorMessage;
+
+        if (error instanceof Error) {
+            errorMessage = error.message;
+        } else if (typeof error === "string") {
+            errorMessage = error;
+        } else if (error && typeof error === "object") {
+            // Handle objects that might not be Error instances but have useful info
+            errorMessage =
+                error.message || error.toString() || JSON.stringify(error);
+        } else {
+            errorMessage = String(error);
+        }
 
         logger.error(`${source}`, `${errorMessage}`);
     }
@@ -269,7 +281,10 @@ class EventsService extends EventEmitter {
                 try {
                     return await handler(...args);
                 } catch (error) {
-                    this.logError(error, `IPC:${name}`);
+                    this.logError(
+                        error.message || error.toString(),
+                        `IPC:${name}`
+                    );
                     throw error;
                 }
             });
