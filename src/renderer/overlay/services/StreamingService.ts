@@ -241,7 +241,10 @@ class StreamingService {
             window.electron.endTextSession();
             console.log("[OverlayStreaming] Sent end text session signal");
         } catch (error) {
-            console.warn("[OverlayStreaming] End session signal failed:", error);
+            console.warn(
+                "[OverlayStreaming] End session signal failed:",
+                error
+            );
         }
     }
 }

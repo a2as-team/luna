@@ -327,7 +327,7 @@ class ConnectionService extends EventEmitter {
                     this.currentTextSessionType = message.session_type || null;
                     this.rewriteBuffer = "";
                     this.emit("text-session-started", {
-                        sessionType: this.currentTextSessionType
+                        sessionType: this.currentTextSessionType,
                     });
                     break;
                 }
@@ -378,11 +378,11 @@ class ConnectionService extends EventEmitter {
     _handleTextContent(message) {
         const content = message.data || "";
         const sessionType = this.currentTextSessionType;
-        
+
         this.emit("text-content", {
             sessionType,
             content,
-            type: "text_content"
+            type: "text_content",
         });
     }
 
