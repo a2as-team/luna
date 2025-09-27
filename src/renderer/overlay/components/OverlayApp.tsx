@@ -1,73 +1,72 @@
 import React, { useEffect, useState } from "react";
 import OverlayContainer from "./OverlayContainer";
 import StreamingService from "../services/StreamingService";
-import { AuthService } from "../../main/services/AuthService";
 
 interface OverlayAppProps {}
 
 const OverlayApp: React.FC<OverlayAppProps> = () => {
     const [selectedText, setSelectedText] = useState<string>("");
     const [isVisible, setIsVisible] = useState<boolean>(false);
-    const [position, setPosition] = useState<{ x: number; y: number }>({
-        x: 0,
-        y: 0,
-    });
+    const [debugMode] = useState<boolean>(true); // Enable debug mode for testing
+
+    console.log("OverlayApp render:", { isVisible, selectedText, debugMode });
 
     const [overlayService] = useState(() => {
-        const authService = new AuthService();
-
-        const handleAuthenticationRequired = async (): Promise<void> => {
-            try {
-                await authService.refreshToken();
-            } catch (error) {
-                console.error("Token refresh failed:", error);
-                throw error;
-            }
-        };
-
-        return new StreamingService(authService, handleAuthenticationRequired);
+        return new StreamingService();
     });
 
     useEffect(() => {
-        const handleShowOverlay = (data: {
-            text: string;
-            position: { x: number; y: number };
-        }) => {
+        const handleShowOverlay = (data: { text: string }) => {
+            console.log("Received show-overlay event:", data);
             setSelectedText(data.text);
-            setPosition(data.position);
             setIsVisible(true);
         };
 
         const handleHideOverlay = () => {
+            console.log("Received hide-overlay event");
             setIsVisible(false);
             setSelectedText("");
         };
 
-        const handleCleanupOverlay = async () => {
-            await overlayService.cleanup();
-        };
+        // Overlay window only has basic text communication - remove cleanup functionality
+        // since it's not supported in the preload
 
         if (window.electron) {
-            const electronAPI = window.electron as any;
+            const electronAPI = window.electron;
+            console.log("Setting up overlay event listeners");
 
-            const unsubscribeShow = electronAPI.receive(
-                "show-text-overlay",
-                handleShowOverlay
-            );
-            const unsubscribeHide = electronAPI.receive(
-                "hide-text-overlay",
-                handleHideOverlay
-            );
-            const unsubscribeCleanup = electronAPI.receive(
-                "cleanup-text-overlay",
-                handleCleanupOverlay
-            );
+            // Set up overlay-specific event listeners
+            electronAPI.onShowTextOverlay((data: any) => {
+                console.log("Received show-text-overlay event:", data);
+                handleShowOverlay(data);
+            });
+
+            electronAPI.onHideTextOverlay(() => {
+                console.log("Received hide-text-overlay event");
+                handleHideOverlay();
+            });
+
+            electronAPI.onCleanupTextOverlay(() => {
+                console.log("Received cleanup-text-overlay event");
+                handleHideOverlay();
+            });
+
+            // Add debug mode test data
+            if (debugMode) {
+                console.log(
+                    "Debug mode enabled - showing test overlay in 2 seconds"
+                );
+                setTimeout(() => {
+                    handleShowOverlay({
+                        text: "Debug: This is a test overlay to verify rendering works",
+                    });
+                }, 2000);
+            }
 
             return () => {
-                if (typeof unsubscribeShow === "function") unsubscribeShow();
-                if (typeof unsubscribeHide === "function") unsubscribeHide();
-                if (typeof unsubscribeCleanup === "function")
-                    unsubscribeCleanup();
+                electronAPI.removeServerTextListener((data: any) => {
+                    // Cleanup listener
+                });
                 overlayService.disconnect();
             };
         } else {
@@ -81,13 +80,38 @@ const OverlayApp: React.FC<OverlayAppProps> = () => {
         setIsVisible(false);
         setSelectedText("");
         await overlayService.cleanup();
-        if (window.electron) {
-            (window.electron as any).invoke?.("hide-text-overlay");
-        }
+        // Overlay window only has sendText available - use that for close signal
+        window.electron.sendText("close-overlay");
     };
 
     if (!isVisible || !selectedText) {
-        return null;
+        if (debugMode) {
+            console.log("Not rendering overlay - conditions not met:", {
+                isVisible,
+                selectedText,
+            });
+        }
+        return (
+            <div
+                style={{
+                    position: "fixed",
+                    top: 10,
+                    left: 10,
+                    padding: "10px",
+                    background: "rgba(0,0,0,0.8)",
+                    color: "white",
+                    borderRadius: "4px",
+                    fontSize: "12px",
+                    zIndex: 9999,
+                }}
+            >
+                Overlay Debug: {debugMode ? "Waiting for content..." : "Hidden"}
+                <br />
+                isVisible: {isVisible.toString()}
+                <br />
+                selectedText: {selectedText || "empty"}
+            </div>
+        );
     }
 
     return (

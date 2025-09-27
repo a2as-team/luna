@@ -30,22 +30,9 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
         try {
             setLoading(true);
             setError(null);
+            const result = await window.electron.listWorkspaces();
 
-            // Call the Electron API to get all workspaces
-            const result = await window.electron.handleWorkspaceRequest({
-                action: "list",
-            });
-
-            console.log(result);
-
-            if (result?.status === "success" && result?.data?.workspaces) {
-                setWorkspaces(result.data.workspaces);
-            } else {
-                setWorkspaces([]);
-                if (result?.status === "error") {
-                    setError(result.message || "Failed to load workspaces");
-                }
-            }
+            setWorkspaces(result.workspaces || []);
         } catch (err) {
             console.error("Error loading workspaces:", err);
             setError("Failed to load workspaces");
@@ -55,26 +42,20 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
         }
     };
 
-    const launchWorkspace = async (workspaceName: string) => {
+    const launchWorkspace = async (workspaceId: string) => {
         try {
-            const result = await window.electron.handleWorkspaceRequest({
-                action: "launch",
-                name: workspaceName,
-            });
-
-            if (result?.status === "success") {
-                // Refresh the list to update usage count and last_used
-                await loadWorkspaces();
-            } else {
-                setError(result?.message || "Failed to launch workspace");
-            }
+            await window.electron.launchWorkspace(workspaceId);
+            await loadWorkspaces();
         } catch (err) {
             console.error("Error launching workspace:", err);
             setError("Failed to launch workspace");
         }
     };
 
-    const deleteWorkspace = async (workspaceName: string) => {
+    const deleteWorkspace = async (
+        workspaceId: string,
+        workspaceName: string
+    ) => {
         if (
             !confirm(
                 `Are you sure you want to delete workspace "${workspaceName}"?`
@@ -84,17 +65,8 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
         }
 
         try {
-            const result = await window.electron.handleWorkspaceRequest({
-                action: "delete",
-                name: workspaceName,
-            });
-
-            if (result?.status === "success") {
-                // Refresh the list
-                await loadWorkspaces();
-            } else {
-                setError(result?.message || "Failed to delete workspace");
-            }
+            await window.electron.deleteWorkspace(workspaceId);
+            await loadWorkspaces();
         } catch (err) {
             console.error("Error deleting workspace:", err);
             setError("Failed to delete workspace");
@@ -126,7 +98,6 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
 
     return (
         <div className="p-8 h-screen bg-backgroundColor overflow-auto backdrop-blur-2xl">
-
             {/* Headings */}
 
             <div className="my-4 flex items-center justify-between">
@@ -256,7 +227,7 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
                                     <div className="flex flex-col gap-2">
                                         <button
                                             onClick={() =>
-                                                launchWorkspace(workspace.name)
+                                                launchWorkspace(workspace.id)
                                             }
                                             className="px-3 py-2 bg-green-500 text-white text-sm rounded hover:bg-green-600 transition-colors"
                                         >
@@ -264,7 +235,10 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
                                         </button>
                                         <button
                                             onClick={() =>
-                                                deleteWorkspace(workspace.name)
+                                                deleteWorkspace(
+                                                    workspace.id,
+                                                    workspace.name
+                                                )
                                             }
                                             className="px-3 py-2 bg-red-500 text-white text-sm rounded hover:bg-red-600 transition-colors"
                                         >

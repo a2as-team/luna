@@ -22,8 +22,6 @@ interface MemoryStats {
     executionCount: number;
     uniqueToolsUsed: number;
     topTools: Record<string, number>;
-    lastAnalysis: string | null;
-    analysisInProgress: boolean;
     memories: Memory[];
 }
 
@@ -47,15 +45,9 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
         setLoading(true);
         setError(null);
         try {
-            const response = await window.electron.handleMemoryRequest({
-                action: "list",
-                minConfidence: 0.1,
-            });
-            if (response.status === "success") {
-                setMemories(response.data?.memories || []);
-            } else {
-                setError(response.message || "Failed to fetch memories");
-            }
+            const response = await window.electron.listMemories();
+            setMemories(response.memories || []);
+            console.log("Fetched memories:", response.memories);
         } catch (err) {
             setError("Error fetching memories: " + (err as Error).message);
         } finally {
@@ -66,42 +58,10 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
     // Fetch memory stats
     const fetchStats = async () => {
         try {
-            const response = await window.electron.handleMemoryRequest({
-                action: "stats",
-            });
-            if (response.status === "success" && response.data) {
-                setStats(response.data.stats || null);
-            }
+            const response = await window.electron.listMemories();
+            setStats(response.stats || null);
         } catch (err) {
             console.error("Error fetching stats:", err);
-        }
-    };
-
-    // Search memories
-    const handleSearch = async () => {
-        if (!searchQuery.trim()) {
-            setSearchResults([]);
-            return;
-        }
-
-        setIsSearching(true);
-        try {
-            const response = await window.electron.handleMemoryRequest({
-                action: "search",
-                query: searchQuery,
-                minConfidence: 0.3,
-            });
-            if (response.status === "success") {
-                setSearchResults(response.data?.memories || []);
-            } else {
-                setError(response.message || "Failed to search memories");
-                setSearchResults([]);
-            }
-        } catch (err) {
-            setError("Error searching memories: " + (err as Error).message);
-            setSearchResults([]);
-        } finally {
-            setIsSearching(false);
         }
     };
 
@@ -111,18 +71,13 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
 
         setIsSaving(true);
         try {
-            const response = await window.electron.handleMemoryRequest({
-                action: "save",
+            await window.electron.saveMemory({
                 text: newMemoryText,
                 confidence: 0.5,
             });
-            if (response.status === "success") {
-                setNewMemoryText("");
-                await fetchMemories(); // Refresh the list
-                await fetchStats(); // Refresh stats
-            } else {
-                setError(response.message || "Failed to save memory");
-            }
+            setNewMemoryText("");
+            await fetchMemories(); // Refresh the list
+            await fetchStats(); // Refresh stats
         } catch (err) {
             setError("Error saving memory: " + (err as Error).message);
         } finally {
@@ -135,62 +90,17 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
         if (!confirm("Are you sure you want to delete this memory?")) return;
 
         try {
-            const response = await window.electron.handleMemoryRequest({
-                action: "delete",
-                id: memoryId,
-            });
-            if (response.status === "success") {
-                await fetchMemories(); // Refresh the list
-                await fetchStats(); // Refresh stats
-                // Clear search results if the deleted memory was in search results
-                if (searchResults.some((m) => m.id === memoryId)) {
-                    setSearchResults((prev) =>
-                        prev.filter((m) => m.id !== memoryId)
-                    );
-                }
-            } else {
-                setError(response.message || "Failed to delete memory");
+            await window.electron.deleteMemory(memoryId);
+            await fetchMemories(); // Refresh the list
+            await fetchStats(); // Refresh stats
+            // Clear search results if the deleted memory was in search results
+            if (searchResults.some((m) => m.id === memoryId)) {
+                setSearchResults((prev) =>
+                    prev.filter((m) => m.id !== memoryId)
+                );
             }
         } catch (err) {
             setError("Error deleting memory: " + (err as Error).message);
-        }
-    };
-
-    // Reinforce memory
-    const handleReinforceMemory = async (memoryId: string) => {
-        try {
-            const response = await window.electron.handleMemoryRequest({
-                action: "reinforce",
-                id: memoryId,
-                factor: 0.1,
-            });
-            if (response.status === "success") {
-                await fetchMemories(); // Refresh to show updated confidence
-                await fetchStats(); // Refresh stats
-            } else {
-                setError(response.message || "Failed to reinforce memory");
-            }
-        } catch (err) {
-            setError("Error reinforcing memory: " + (err as Error).message);
-        }
-    };
-
-    // Weaken memory
-    const handleWeakenMemory = async (memoryId: string) => {
-        try {
-            const response = await window.electron.handleMemoryRequest({
-                action: "weaken",
-                id: memoryId,
-                factor: 0.2,
-            });
-            if (response.status === "success") {
-                await fetchMemories(); // Refresh to show updated confidence
-                await fetchStats(); // Refresh stats
-            } else {
-                setError(response.message || "Failed to weaken memory");
-            }
-        } catch (err) {
-            setError("Error weakening memory: " + (err as Error).message);
         }
     };
 
@@ -204,17 +114,11 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
             return;
 
         try {
-            const response = await window.electron.handleMemoryRequest({
-                action: "clear_all",
-            });
-            if (response.status === "success") {
-                setMemories([]);
-                setSearchResults([]);
-                setStats(null);
-                await fetchStats(); // Refresh stats
-            } else {
-                setError(response.message || "Failed to clear memories");
-            }
+            await window.electron.clearAllMemories();
+            setMemories([]);
+            setSearchResults([]);
+            setStats(null);
+            await fetchStats(); // Refresh stats
         } catch (err) {
             setError("Error clearing memories: " + (err as Error).message);
         }
@@ -328,18 +232,18 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
                             disabled={!newMemoryText.trim() || isSaving}
                             className="transition-colors p-1 text-accent hover:text-accent/80 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            <svg 
-                                width="18" 
-                                height="18" 
-                                viewBox="0 0 24 24" 
-                                fill="none" 
-                                stroke="currentColor" 
-                                strokeWidth="1.5" 
-                                strokeLinecap="round" 
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
                                 strokeLinejoin="round"
                             >
-                                <path d="M12 5v14"/>
-                                <path d="M5 12h14"/>
+                                <path d="M12 5v14" />
+                                <path d="M5 12h14" />
                             </svg>
                         </button>
                     </div>
@@ -353,74 +257,6 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
                         />
                     </div>
                 </div>
-
-                {/* Search Section */}
-                <div className="border border-borderColor rounded-lg p-4 bg-glassy shadow-sm backdrop-blur-md">
-                    <h2 className="text-lg font-semibold text-accent mb-4">
-                        Search Memories
-                    </h2>
-                    <div className="flex gap-4">
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            onKeyPress={(e) =>
-                                e.key === "Enter" && handleSearch()
-                            }
-                            placeholder="Search memories..."
-                            className="flex-1 p-3 border border-borderColor rounded-lg bg-backgroundColor text-textColor resize-none focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
-                        />
-                        <button
-                            onClick={handleSearch}
-                            disabled={isSearching}
-                            className="transition-colors p-3 text-white disabled:opacity-50"
-                        >
-                            <svg 
-                                width="20" 
-                                height="20" 
-                                viewBox="0 0 24 24" 
-                                fill="none" 
-                                stroke="currentColor" 
-                                strokeWidth="2" 
-                                strokeLinecap="round" 
-                                strokeLinejoin="round"
-                            >
-                                <circle cx="11" cy="11" r="8"/>
-                                <path d="m21 21-4.35-4.35"/>
-                            </svg>
-                        </button>
-                    </div>
-
-                    {/* Search Results */}
-                    {searchResults.length > 0 && (
-                        <div className="mt-4">
-                            <h3 className="text-sm font-medium text-textColor mb-2">
-                                Search Results ({searchResults.length})
-                            </h3>
-                            <div className="space-y-2">
-                                {searchResults.map((memory) => (
-                                    <div
-                                        key={memory.id}
-                                        className="p-3 border border-borderColor rounded-lg bg-glassy"
-                                    >
-                                        <p className="text-textColor">
-                                            {memory.memory}
-                                        </p>
-                                        <div className="mt-2 flex items-center justify-between text-sm text-textGlassy2">
-                                            <span className={`font-medium ${getConfidenceColor(memory.confidence)}`}>
-                                                Confidence: {(memory.confidence * 100).toFixed(0)}% ({getConfidenceLabel(memory.confidence)})
-                                            </span>
-                                            <span>
-                                                Created: {formatDate(memory.created_at)}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </div>
-
             </div>
 
             {/* All Memories Section */}
@@ -459,13 +295,13 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
                     ) : memories.length === 0 ? (
                         <div className="text-center py-8">
                             <p className="text-textGlassy2">
-                                No memories found. Add some memories above
-                                to get started.
+                                No memories found. Add some memories above to
+                                get started.
                             </p>
                         </div>
                     ) : (
                         <div className="space-y-4">
-                            {memories.map((memory) => (
+                            {(memories || []).map((memory) => (
                                 <div
                                     key={memory.id}
                                     className="p-4 border border-borderColor rounded-lg hover:border-borderColor transition-colors"
@@ -493,9 +329,7 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
                                         <div className="flex items-center gap-4">
                                             <span>
                                                 Created:{" "}
-                                                {formatDate(
-                                                    memory.created_at
-                                                )}
+                                                {formatDate(memory.created_at)}
                                             </span>
                                             <span>
                                                 Last:{" "}
@@ -504,39 +338,6 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
                                                 )}
                                             </span>
                                         </div>
-                                    </div>
-
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() =>
-                                                handleReinforceMemory(
-                                                    memory.id
-                                                )
-                                            }
-                                            className="px-3 py-1 bg-[rgba(72,187,120,0.1)] text-green-300 text-sm font-medium rounded hover:bg-[rgba(72,187,120,0.2)] transition-colors"
-                                        >
-                                            Reinforce (+)
-                                        </button>
-                                        <button
-                                            onClick={() =>
-                                                handleWeakenMemory(
-                                                    memory.id
-                                                )
-                                            }
-                                            className="px-3 py-1 bg-[rgba(245,158,11,0.1)] text-yellow-300 text-sm font-medium rounded hover:bg-[rgba(245,158,11,0.2)] transition-colors"
-                                        >
-                                            Weaken (-)
-                                        </button>
-                                        <button
-                                            onClick={() =>
-                                                handleDeleteMemory(
-                                                    memory.id
-                                                )
-                                            }
-                                            className="px-3 py-1 bg-[rgba(239,68,68,0.1)] text-red-500 text-sm font-medium rounded hover:bg-[rgba(239,68,68,0.2)] transition-colors"
-                                        >
-                                            Delete
-                                        </button>
                                     </div>
                                 </div>
                             ))}

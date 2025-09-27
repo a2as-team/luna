@@ -1,25 +1,20 @@
 const { EventEmitter } = require("events");
 const { ipcMain, app } = require("electron");
-const { getMainWindow, getOrbWindow } = require("../windows");
+const { getMainWindow, getOrbWindow, getOverlayWindow } = require("../windows");
+const { createMainWindow } = require("../windows/main-window");
+const { createOrbWindow } = require("../windows/orb-window");
+const { createOverlayWindow } = require("../windows/overlay-window");
+const { logger, getScreenSources } = require("../utils");
 const {
-    logger,
-    getScreenSources,
-    getPrimaryScreenSource,
-} = require("../utils");
+    generateProactiveReminderMessage,
+} = require("../utils/reminder-message-generator");
 const { getSettingsService } = require("./user/settings-service");
 const { getReminderService } = require("./user/reminder-service");
-const { getAutomationService } = require("./overlay/automation-service");
 const { getWorkspaceService } = require("./user/workspace-service");
 const { getMemoryService } = require("./user/memory-service");
-const {
-    getCredentialsService,
-} = require("../services/user/credentials-service");
 const { getAuthService } = require("./user/auth-service");
 const { getWeatherService } = require("./user/weather-service");
-const { getMCPManagerService } = require("./agent/mcp-manager-service");
-const {
-    getBrowserAutomationManagerService,
-} = require("./agent/browser-automation-manager-service");
+const { getConnectionService } = require("./agent/connection-service");
 
 let eventsService = null;
 
@@ -45,6 +40,36 @@ class EventsService extends EventEmitter {
      */
     async initialize() {
         await this._setupIpcHandlers();
+        await this._setupAuthServiceListeners();
+        await this._createWindows();
+    }
+
+    /**
+     * @description Create all application windows
+     * @private
+     */
+    async _createWindows() {
+        try {
+            logger.info("EventsService", "Creating application windows...");
+
+            // Create all windows in parallel for faster startup
+            await Promise.all([
+                createMainWindow(),
+                createOrbWindow(),
+                createOverlayWindow(),
+            ]);
+
+            logger.info(
+                "EventsService",
+                "All application windows created successfully"
+            );
+        } catch (error) {
+            logger.error(
+                "EventsService",
+                `Failed to create windows: ${error.message}`
+            );
+            throw error;
+        }
     }
 
     /**
@@ -77,202 +102,72 @@ class EventsService extends EventEmitter {
     async _setupIpcHandlers() {
         const settingsService = getSettingsService();
         const reminderService = await getReminderService();
-        const automationService = getAutomationService();
         const workspaceService = await getWorkspaceService();
-        const credentialsService = getCredentialsService();
-        const authService = await getAuthService(); // Now async
+        const authService = await getAuthService();
         const weatherService = getWeatherService();
-        const mcpManager = await getMCPManagerService();
-        const browserAutomationManager =
-            await getBrowserAutomationManagerService();
+        const connectionService = await getConnectionService();
 
         const invokeHandlers = {
-            error: this.logError,
             "screen-capturer:get-sources": getScreenSources,
-            "screen-capturer:get-primary-source": getPrimaryScreenSource,
-            "call-mcp-service": async ({ mcp_name, data }) => {
-                return await mcpManager.callMCPService(mcp_name, data);
+
+            // Main window handlers
+            "get-memories": async () => {
+                const memoryService = await getMemoryService();
+                const memoriesResult = memoryService.getAllMemories(0.0);
+                const stats = memoryService.getStats();
+                return { memories: memoriesResult.memories, stats };
             },
-            "get-all-settings": () => {
-                return settingsService.getConfig();
-            },
-            "get-setting": (keyName) => {
-                return settingsService.getConfig(keyName);
-            },
-            "get-key": (keyName) => {
-                return credentialsService.getCredentials(`${keyName}-key`);
-            },
-            "auth:register": async (userData) => {
-                return await authService.register(userData);
-            },
-            "auth:login": async (credentials) => {
-                return await authService.login(credentials);
-            },
-            "auth:get-current-user": async (token) => {
-                return await authService.getCurrentUser(token);
-            },
-            "auth:refresh-token": async (token) => {
-                return await authService.refreshToken(token);
-            },
-            "auth:check-token-refresh": async (token) => {
-                return await authService.checkTokenRefresh(token);
-            },
-            "auth:get-token": () => {
-                return authService.getToken();
-            },
-            "auth:clear-token": async () => {
-                return await authService.clearToken();
-            },
-            "auth:is-authenticated": () => {
-                return authService.isAuthenticated();
-            },
-            "weather:fetch": async (city) => {
-                return await weatherService.getWeatherData(city);
-            },
-            "reminder:save": async (reminderData) => {
-                return await reminderService.saveReminder(reminderData);
-            },
-            "reminder:list": async () => {
+            "get-reminders": async () => {
                 return reminderService.getAllReminders();
             },
-            "reminder:update": async (id, updates) => {
-                return await reminderService.updateReminder(id, updates);
-            },
-            "reminder:delete": async (id) => {
-                return await reminderService.deleteReminder(id);
-            },
-            "automation-replace-text": async (newText) => {
-                return await automationService.replaceSelectedText(newText);
-            },
-            "workspace:handle-request": async (data) => {
-                const { action, ...requestData } = data;
-
-                switch (action) {
-                    case "create":
-                        return workspaceService.createWorkspace(requestData);
-
-                    case "launch":
-                        return await workspaceService.launchWorkspace(
-                            requestData.name || requestData.id
-                        );
-
-                    case "list": {
-                        const workspaces = workspaceService.getAllWorkspaces();
-                        return {
-                            status: "success",
-                            data: { workspaces, total: workspaces.length },
-                        };
-                    }
-
-                    case "search": {
-                        const searchResults = workspaceService.searchWorkspaces(
-                            requestData.query
-                        );
-                        return {
-                            status: "success",
-                            data: {
-                                workspaces: searchResults,
-                                total: searchResults.length,
-                            },
-                        };
-                    }
-
-                    case "delete":
-                        return workspaceService.deleteWorkspace(
-                            requestData.name || requestData.id
-                        );
-
-                    case "clear_all":
-                        return workspaceService.clearAllWorkspaces();
-
-                    case "stats": {
-                        const stats = workspaceService.getStats();
-                        return { status: "success", data: stats };
-                    }
-
-                    default:
-                        return {
-                            status: "error",
-                            message: `Unknown action: ${action}`,
-                        };
+            "get-workspaces": async (query = {}) => {
+                if (query.searchQuery) {
+                    const workspaces = workspaceService.searchWorkspaces(
+                        query.searchQuery
+                    );
+                    return { workspaces, total: workspaces.length };
+                } else {
+                    const workspaces = workspaceService.getAllWorkspaces();
+                    const stats = workspaceService.getStats();
+                    return { workspaces, stats };
                 }
             },
-            "memory:handle-request": async (data) => {
-                const memoryService = await getMemoryService();
-                const { action, ...requestData } = data;
-
-                switch (action) {
-                    case "save":
-                        return await memoryService.saveMemory(requestData);
-
-                    case "list": {
-                        const memories = memoryService.getAllMemories(
-                            requestData.minConfidence || 0.1
-                        );
-                        return {
-                            status: "success",
-                            data: { memories, total: memories.length },
-                        };
-                    }
-
-                    case "search": {
-                        const searchResults = memoryService.searchMemories(
-                            requestData.query,
-                            requestData.minConfidence || 0.3
-                        );
-                        return {
-                            status: "success",
-                            data: {
-                                memories: searchResults,
-                                total: searchResults.length,
-                            },
-                        };
-                    }
-
-                    case "update":
-                        return await memoryService.updateMemory(
-                            requestData.id,
-                            requestData.updates
-                        );
-
-                    case "reinforce":
-                        return await memoryService.reinforceMemory(
-                            requestData.id,
-                            requestData.factor
-                        );
-
-                    case "weaken":
-                        return await memoryService.weakenMemory(
-                            requestData.id,
-                            requestData.factor,
-                            requestData.autoCleanupThreshold
-                        );
-
-                    case "delete":
-                        return memoryService.deleteMemory(requestData.id);
-
-                    case "clear_all":
-                        return memoryService.clearAllMemories();
-
-                    case "stats": {
-                        const stats = memoryService.getStats();
-                        return { status: "success", data: stats };
-                    }
-
-                    case "log_tool_execution":
-                        return await memoryService.logToolExecution(
-                            requestData
-                        );
-
-                    default:
-                        return {
-                            status: "error",
-                            message: `Unknown action: ${action}`,
-                        };
+            "get-auth-status": async () => {
+                try {
+                    const isAuthenticated = authService.isAuthenticated();
+                    return { isAuthenticated };
+                } catch (error) {
+                    logger.error(
+                        "EventsService",
+                        `Error getting auth status: ${error.message}`
+                    );
+                    return { isAuthenticated: false };
                 }
             },
-            "browser-automation:handle-request": async (data) => {
-                return await browserAutomationManager.handleRequest(data);
+            "get-user-info": async () => {
+                const token = authService.getToken();
+                return await authService.getCurrentUser(token);
+            },
+            login: async (credentials) => {
+                await authService.login(credentials);
+                const token = authService.getToken();
+                return await authService.getCurrentUser(token);
+            },
+            register: async (userData) => {
+                await authService.register(userData);
+                const token = authService.getToken();
+                return await authService.getCurrentUser(token);
+            },
+            logout: async () => {
+                await authService.clearToken();
+                this.handleLogout();
+                return { success: true };
+            },
+            "get-settings": async (key) => {
+                return settingsService.getConfig(key);
+            },
+            "get-weather": async (city) => {
+                return await weatherService.getWeatherData(city);
             },
         };
 
@@ -290,15 +185,172 @@ class EventsService extends EventEmitter {
             });
         }
 
+        // Set up connection service event listeners
+        this._setupConnectionServiceListeners(connectionService);
+
         const commandHandlers = {
-            "show-orb": this.showOrbWindow,
-            "hide-orb": this.hideOrbWindow,
-            "update-setting": (key, value) => {
-                const settingsService = getSettingsService();
-                settingsService.setConfig(key, value);
+            // === NEW SIMPLIFIED SEND HANDLERS ===
+            // Main window send handlers
+            "save-memory": async (data) => {
+                const memoryService = await getMemoryService();
+                await memoryService.saveMemory(data);
             },
-            "notify-auth-success": this.handleAuthSuccess.bind(this),
-            "notify-logout": this.handleLogout.bind(this),
+            "update-memory": async (data) => {
+                const memoryService = await getMemoryService();
+                await memoryService.updateMemory(data.id, data.updates);
+            },
+            "delete-memory": async (id) => {
+                const memoryService = await getMemoryService();
+                memoryService.deleteMemory(id);
+            },
+            "clear-all-memories": async () => {
+                const memoryService = await getMemoryService();
+                await memoryService.clearAllMemories();
+            },
+            "save-reminder": async (data) => {
+                await reminderService.saveReminder(data);
+            },
+            "update-reminder": async (data) => {
+                await reminderService.updateReminder(data.id, data.updates);
+            },
+            "delete-reminder": async (id) => {
+                await reminderService.deleteReminder(id);
+            },
+            "save-workspace": async (data) => {
+                workspaceService.createWorkspace(data);
+            },
+            "update-workspace": async (data) => {
+                workspaceService.updateWorkspace(data.id, data.updates);
+            },
+            "delete-workspace": async (id) => {
+                const workspaceService = await getWorkspaceService();
+                workspaceService.deleteWorkspace(id);
+            },
+            "launch-workspace": async (id) => {
+                const workspaceService = await getWorkspaceService();
+                await workspaceService.launchWorkspace(id);
+            },
+            "update-setting": async (data) => {
+                const settingsService = getSettingsService();
+                await settingsService.setConfig(data.key, data.value);
+            },
+
+            // === TEXT SESSION MANAGEMENT ===
+            startTextSession: async (sessionData) => {
+                try {
+                    // Fetch memories for session context
+                    const memoryService = await getMemoryService();
+                    const memories = await memoryService.getAllMemories();
+
+                    // Add memories to session data
+                    const sessionWithMemories = {
+                        ...sessionData,
+                        memories: memories || [],
+                    };
+
+                    logger.info(
+                        "EventsService",
+                        `Starting text session: ${sessionData.session_type}`
+                    );
+
+                    // Start session with connection service, passing the parsed object as initial_message_text
+                    await connectionService.startSession(
+                        "text",
+                        "",
+                        sessionWithMemories
+                    );
+                } catch (error) {
+                    logger.error(
+                        "EventsService",
+                        `Failed to start text session: ${error.message}`
+                    );
+                }
+            },
+
+            // === TEXT REPLACEMENT AUTOMATION ===
+            replaceText: async (text) => {
+                try {
+                    const {
+                        getAutomationService,
+                    } = require("./overlay/automation-service");
+                    const automationService = getAutomationService();
+
+                    logger.info(
+                        "EventsService",
+                        "Triggering text replacement automation"
+                    );
+                    const result =
+                        await automationService.replaceSelectedText(text);
+
+                    if (!result.success) {
+                        logger.error(
+                            "EventsService",
+                            `Text replacement failed: ${result.error}`
+                        );
+                    }
+                } catch (error) {
+                    logger.error(
+                        "EventsService",
+                        `Failed to replace text: ${error.message}`
+                    );
+                }
+            },
+
+            // === TEXT SESSION END ===
+            endTextSession: async () => {
+                try {
+                    logger.info("EventsService", "Ending text session");
+                    await connectionService.endSession("text");
+                } catch (error) {
+                    logger.error(
+                        "EventsService",
+                        `Failed to end text session: ${error.message}`
+                    );
+                }
+            },
+
+            // Orb window send handlers
+            audio: (data) => {
+                try {
+                    connectionService.sendToSession("audio", data);
+                } catch (error) {
+                    logger.error(
+                        "EventsService",
+                        `Error sending audio: ${error.message}`
+                    );
+                }
+            },
+            video: (data) => {
+                try {
+                    connectionService.sendToSession("video", data);
+                } catch (error) {
+                    logger.error(
+                        "EventsService",
+                        `Error sending video: ${error.message}`
+                    );
+                }
+            },
+            "end-session": async () => {
+                try {
+                    await connectionService.endSession("all");
+                } catch (error) {
+                    logger.error(
+                        "EventsService",
+                        `Error ending session: ${error.message}`
+                    );
+                }
+            },
+            // Overlay window send handlers
+            text: (text) => {
+                try {
+                    connectionService.sendToSession("text", { text });
+                } catch (error) {
+                    logger.error(
+                        "EventsService",
+                        `Error sending text: ${error.message}`
+                    );
+                }
+            },
         };
 
         for (const [name, handler] of Object.entries(commandHandlers)) {
@@ -318,123 +370,252 @@ class EventsService extends EventEmitter {
 
     /**
      * @description Send an event to the renderer process
-     * @param {string} windowName - Window name ('main' or 'orb')
+     * @param {string} windowName - Window name ('main', 'orb', or 'overlay')
      * @param {string} channel - Channel name
      * @param {any} data - Event data
      */
-    sendToRenderer(windowName, channel, data) {
-        const window = windowName === "main" ? getMainWindow() : getOrbWindow();
+    async sendToRenderer(windowName, channel, data) {
+        let window;
+        switch (windowName) {
+            case "main":
+                window = getMainWindow();
+                break;
+            case "orb":
+                window = getOrbWindow();
+                break;
+            case "overlay":
+                window = getOverlayWindow();
+                break;
+            default:
+                logger.warn(
+                    "EventsService",
+                    `Unknown window name: ${windowName}`
+                );
+                return;
+        }
 
         if (!window || window.isDestroyed()) {
-            throw new Error(`Window ${windowName} not found`);
-        }
-
-        window.webContents.send(channel, data);
-    }
-
-    /**
-     * @description Show the orb window.
-     */
-    showOrbWindow() {
-        const orbWindow = getOrbWindow();
-        if (orbWindow && !orbWindow.isVisible()) {
-            orbWindow.show();
-        }
-    }
-
-    /**
-     * @description Hide the orb window.
-     */
-    hideOrbWindow() {
-        const orbWindow = getOrbWindow();
-        if (orbWindow && orbWindow.isVisible()) {
-            orbWindow.hide();
-        }
-    }
-
-    /**
-     * @description Handle authentication success by notifying the orb window to retry server connection
-     */
-    handleAuthSuccess() {
-        try {
-            console.log(
-                "[EVENTS] Authentication success, notifying orb window to retry connection"
+            logger.warn(
+                "EventsService",
+                `Window ${windowName} is not available for messaging`
             );
-            this.sendToRenderer("orb", "auth-success", {});
+            return;
+        }
+
+        try {
+            window.webContents.send(channel, data);
+            logger.debug(
+                "EventsService",
+                `Successfully sent message to ${windowName} window on channel ${channel}`
+            );
         } catch (error) {
-            console.error("[EVENTS] Failed to handle auth success:", error);
+            logger.error(
+                "EventsService",
+                `Failed to send message to ${windowName} window: ${error.message}`
+            );
         }
     }
 
     /**
-     * @description Handle logout by notifying the orb window to disconnect from server
+     * @description Handle logout by notifying renderers and disconnecting from server
      */
-    handleLogout() {
+    async handleLogout() {
         try {
-            console.log(
-                "[EVENTS] Logout detected, notifying orb window to disconnect"
+            logger.info(
+                "[EVENTS] Logout detected, notifying renderers and disconnecting"
             );
-            this.sendToRenderer("orb", "auth-logout", {});
+
+            // Emit authentication state change to all renderers
+            await this.sendToRenderer("main", "authentication-changed", {
+                isAuthenticated: false,
+                user: null,
+            });
+            await this.sendToRenderer("orb", "authentication-changed", {
+                isAuthenticated: false,
+                user: null,
+            });
+            await this.sendToRenderer("overlay", "authentication-changed", {
+                isAuthenticated: false,
+                user: null,
+            });
+
+            const connectionService = await getConnectionService();
+            connectionService.handleLogout();
         } catch (error) {
-            console.error("[EVENTS] Failed to handle logout:", error);
+            this.logError(error, "[EVENTS] Failed to handle logout");
         }
     }
 
     /**
      * @description Trigger a proactive reminder by sending reminder data to renderer
      * Session management and orb visibility are handled by the renderer where the WebSocket connection exists
-     * @param {Object} reminder - The reminder object to trigger
+     * @param {Object|Array} reminderData - The reminder object to trigger, or array of reminders for grouped reminders
      * @returns {Promise<void>}
      */
-    async triggerProactiveReminder(reminder) {
+    async triggerProactiveReminder(reminderData) {
         try {
-            console.log(
-                `[EVENTS] Triggering proactive reminder: ${reminder.title}`
-            );
+            // Generate the proactive reminder message (supports both single and grouped reminders)
+            const initialMessage =
+                generateProactiveReminderMessage(reminderData);
 
-            // Create initial message for the reminder
-            const initialMessage = `It's time to deliver a reminder the user asked you to give them. Here's what they wanted to be reminded about:
-
-"${reminder.title}" - ${reminder.description}
-(They set this reminder for ${reminder.trigger_time})
-
-Your task: Act like a helpful friend or family member giving them a gentle, natural reminder. Focus on understanding what they need to do and remind them in a warm, conversational way.
-
-DO:
-- Speak naturally as if you're checking in with a friend
-- Use casual, friendly language
-- Focus on the action they need to take
-- Be encouraging and supportive
-- Make it feel like you care about helping them
-
-DON'T:
-- Read off the title and description literally
-- Sound robotic or systematic
-- Say "your reminder is..." or "you have a reminder about..."
-- Use formal language
-- Call any reminder functions
-
-EXAMPLES of natural reminders:
-- If reminder is "call mom": "Hey! Just wanted to check in - have you had a chance to call your mom yet?"
-- If reminder is "take medication": "Hi there! Time for your medication - don't forget to take it with some water."
-- If reminder is "grocery shopping": "Hey! Just a friendly nudge - did you want to head out and grab those groceries today?"
-- If reminder is "meeting prep": "Hope your day's going well! Just wanted to remind you about prepping for that meeting."
-
-Remember: You're being a thoughtful friend who cares about helping them stay on top of things. Be warm, natural, and genuinely helpful.`;
-
-            // Send reminder data to renderer - let renderer handle session management and orb visibility
-            this.sendToRenderer("orb", "start-proactive-session", {
-                type: "reminder",
-                reminder: reminder,
-                initialMessage: initialMessage,
-            });
-
-            console.log(
-                `[EVENTS] Sent proactive reminder data to orb renderer`
-            );
+            const connectionService = await getConnectionService();
+            connectionService.startSession("voice", initialMessage);
         } catch (error) {
             this.logError(error, "EventsService:triggerProactiveReminder");
         }
+    }
+
+    /**
+     * @description Set up connection service event listeners
+     * @param {ConnectionService} connectionService - The connection service instance
+     * @private
+     */
+    _setupConnectionServiceListeners(connectionService) {
+        connectionService.on("connection-change", async (connected) => {
+            await this.sendToRenderer("main", "connection-state-changed", {
+                connected,
+            });
+            await this.sendToRenderer("orb", "connection-state-changed", {
+                connected,
+            });
+            await this.sendToRenderer("overlay", "connection-state-changed", {
+                connected,
+            });
+        });
+
+        connectionService.on("initialized", async () => {
+            await this.sendToRenderer("main", "server-initialization-changed", {
+                initialized: true,
+            });
+            await this.sendToRenderer("orb", "server-initialization-changed", {
+                initialized: true,
+            });
+        });
+
+        connectionService.on("stop-audio-playback", async (message) => {
+            await this.sendToRenderer("orb", "stop-audio-playback", message);
+        });
+
+        connectionService.on("voice-session-started", () => {
+            this.showOrbWindow();
+        });
+
+        connectionService.on("voice-session-ended", () => {
+            this.hideOrbWindow();
+        });
+
+        connectionService.on("audio", async (data) => {
+            await this.sendToRenderer("orb", "server-audio", data);
+        });
+
+        // === NEW TEXT SESSION HANDLERS ===
+        connectionService.on("text-content", async (data) => {
+            // Stream content to overlay for explain and chat sessions
+            await this.sendToRenderer("overlay", "server-text", {
+                data: data.content,
+                session: "text",
+                sessionType: data.sessionType
+            });
+        });
+
+        connectionService.on("text-rewrite-complete", async (data) => {
+            try {
+                logger.info(
+                    "EventsService", 
+                    "Processing rewrite completion with automation"
+                );
+
+                // Use automation service to replace selected text
+                const {
+                    getAutomationService,
+                } = require("./overlay/automation-service");
+                const automationService = getAutomationService();
+                
+                const result = await automationService.replaceSelectedText(data.content);
+                
+                if (result.success) {
+                    logger.info("EventsService", "Text replacement completed successfully");
+                    
+                    // Close the overlay window
+                    const overlayWindow = getOverlayWindow();
+                    if (overlayWindow && !overlayWindow.isDestroyed()) {
+                        overlayWindow.hide();
+                        await this.sendToRenderer("overlay", "cleanup-text-overlay");
+                    }
+                } else {
+                    logger.error(
+                        "EventsService", 
+                        `Rewrite automation failed: ${result.error}`
+                    );
+                }
+            } catch (error) {
+                logger.error(
+                    "EventsService",
+                    `Error handling rewrite completion: ${error.message}`
+                );
+            }
+        });
+
+        logger.info("EventsService", "Connection service listeners configured");
+    }
+
+    /**
+     * @description Show the orb window
+     */
+    showOrbWindow() {
+        try {
+            const orbWindow = getOrbWindow();
+            if (orbWindow && !orbWindow.isDestroyed()) {
+                orbWindow.show();
+            }
+        } catch (error) {
+            this.logError(error, "EventsService:showOrbWindow");
+        }
+    }
+
+    /**
+     * @description Hide the orb window
+     */
+    hideOrbWindow() {
+        try {
+            const orbWindow = getOrbWindow();
+            if (orbWindow && !orbWindow.isDestroyed()) {
+                orbWindow.hide();
+            }
+        } catch (error) {
+            this.logError(error, "EventsService:hideOrbWindow");
+        }
+    }
+
+    /**
+     * @description Set up auth service event listeners
+     * @private
+     */
+    async _setupAuthServiceListeners() {
+        const authService = await getAuthService();
+
+        authService.on("authenticated", async (authData) => {
+            logger.info(
+                "EventsService",
+                "Received authenticated event from auth service"
+            );
+
+            // Emit authentication state change to all renderers
+            await this.sendToRenderer("main", "authentication-changed", {
+                isAuthenticated: true,
+                user: authData,
+            });
+            await this.sendToRenderer("orb", "authentication-changed", {
+                isAuthenticated: true,
+                user: authData,
+            });
+            await this.sendToRenderer("overlay", "authentication-changed", {
+                isAuthenticated: true,
+                user: authData,
+            });
+        });
+
+        logger.info("EventsService", "Auth service listeners configured");
     }
 }
 

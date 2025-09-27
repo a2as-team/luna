@@ -49,8 +49,6 @@ interface MemoryStats {
     executionCount: number;
     uniqueToolsUsed: number;
     topTools: Record<string, number>;
-    lastAnalysis: string | null;
-    analysisInProgress: boolean;
     memories: Memory[];
 }
 
@@ -94,25 +92,20 @@ type MemoryRequestData =
 declare global {
     interface Window {
         electron: {
-            // === MEMORY ===
-            handleMemoryRequest: (data: MemoryRequestData) => Promise<
-                EventsServiceResponse<{
-                    memories?: Memory[];
-                    memory?: Memory;
-                    stats?: MemoryStats;
-                    total?: number;
-                }>
-            >;
+            // === TEXT SESSION COMMUNICATION ===
+            startTextSession: (sessionData: any) => void;
+            sendText: (text: string) => void;
+            endTextSession: () => void;
+            replaceText: (text: string) => void;
 
-            // === AUTHENTICATION ===
-            authRegister: (userData: RegisterData) => Promise<AuthResponse>;
-            authLogin: (credentials: LoginCredentials) => Promise<AuthResponse>;
-            authGetCurrentUser: (token: string) => Promise<User>;
-            authRefreshToken: (token: string) => Promise<AuthResponse>;
-            authCheckTokenRefresh: (token: string) => Promise<boolean>;
-            authGetToken: () => Promise<string | null>;
-            authClearToken: () => Promise<void>;
-            authIsAuthenticated: () => Promise<boolean>;
+            // === EVENT LISTENERS ===
+            onServerText: (callback: (data: any) => void) => void;
+            removeServerTextListener: (callback: (data: any) => void) => void;
+
+            // === OVERLAY SPECIFIC EVENTS ===
+            onShowTextOverlay: (callback: (data: any) => void) => void;
+            onHideTextOverlay: (callback: () => void) => void;
+            onCleanupTextOverlay: (callback: () => void) => void;
         };
     }
 }

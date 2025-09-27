@@ -54,7 +54,7 @@ module.exports = {
                             js: "./src/renderer/main/index.tsx",
                             name: "main_window",
                             preload: {
-                                js: "./src/preload/preload.js",
+                                js: "./src/preload/main-preload.js",
                             },
                         },
                         {
@@ -62,7 +62,7 @@ module.exports = {
                             js: "./src/renderer/orb/index.tsx",
                             name: "orb_window",
                             preload: {
-                                js: "./src/preload/preload.js",
+                                js: "./src/preload/orb-preload.js",
                             },
                         },
                         {
@@ -70,7 +70,7 @@ module.exports = {
                             js: "./src/renderer/overlay/index.tsx",
                             name: "overlay_window",
                             preload: {
-                                js: "./src/preload/preload.js",
+                                js: "./src/preload/overlay-preload.js",
                             },
                         },
                     ],

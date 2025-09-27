@@ -15,14 +15,12 @@ class OverlayService {
         this.hotkeyManager = getHotkeyManager();
         this.automationService = getAutomationService();
         this.healthCheckInterval = null;
-
-        this.initialize();
     }
 
     /**
      * @description Initialize the overlay service and register hotkeys
      */
-    initialize() {
+    async initialize() {
         const success = this.hotkeyManager.register(
             "CmdOrCtrl+Shift+L",
             async () => {
@@ -39,6 +37,7 @@ class OverlayService {
                             position: null,
                         });
                     }
+
                 } catch {
                     // Silent error handling
                 }
@@ -132,9 +131,10 @@ let overlayService = null;
  * @description Get the singleton overlay service instance.
  * @returns {OverlayService} The overlay service instance.
  */
-function getOverlayService() {
+async function getOverlayService() {
     if (!overlayService) {
         overlayService = new OverlayService();
+        await overlayService.initialize();
     }
     return overlayService;
 }

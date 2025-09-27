@@ -32,6 +32,7 @@ function createOverlayWindow() {
 
         // Resolve promise when window is ready
         overlayWindow.webContents.once("did-finish-load", () => {
+            overlayWindow.webContents.openDevTools({ mode: "detach" });
             resolve(overlayWindow);
         });
 
@@ -133,10 +134,9 @@ function showOverlay({ text, position }) {
     overlayWindow.setPosition(x, y);
     overlayWindow.show();
 
-    // Send the text data to the renderer process
+    // Send only the text data to the renderer process (position is handled by main process)
     overlayWindow.webContents.send("show-text-overlay", {
         text,
-        position: { x: cursorPosition.x, y: cursorPosition.y },
     });
 }
 

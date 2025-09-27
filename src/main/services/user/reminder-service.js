@@ -1,5 +1,6 @@
 const Store = require("electron-store").default;
 const { v4: uuidv4 } = require("uuid");
+const { logger } = require("../../utils");
 
 /**
  * @class ReminderService
@@ -23,16 +24,12 @@ class ReminderService {
     }
 
     async initialize() {
-        // Import events service for proactive reminder triggering
         const { getEventsService } = require("../events-service");
         this.eventsService = await getEventsService();
 
-        // Restore and reschedule any active reminders on startup
         await this.restoreActiveReminders();
 
-        console.log(
-            "[REMINDER] Service initialized with active reminder restoration"
-        );
+        logger.info("[REMINDER] Reminder service initialized.");
     }
 
     /**
@@ -48,7 +45,7 @@ class ReminderService {
                 ...reminderData,
                 created_at: now,
                 updated_at: now,
-                status: reminderData.status || "active",
+                status: "active",
             };
 
             // Store in electron-store
@@ -59,108 +56,118 @@ class ReminderService {
                 await this.scheduleReminder(reminder);
             }
 
-            console.log(
-                `[REMINDER] Saved reminder: ${reminder.title} (${reminder.id})`
+            logger.debug(
+                "ReminderService",
+                `Saved reminder: ${reminder.title} (${reminder.id})`
             );
+
             return { status: "success", reminder };
         } catch (error) {
-            console.error("[REMINDER] Error saving reminder:", error);
+            logger.error("[REMINDER] Error saving reminder:", error);
             return { status: "error", message: error.message };
         }
     }
 
     /**
      * Get all reminders
-     * @returns {Array} - Array of all reminders
+     * @returns {Object} - Result with status and array of all reminders
      */
     getAllReminders() {
         try {
             const remindersData = this.store.get("reminders", {});
-            return Object.values(remindersData);
+            const reminders = Object.values(remindersData);
+            return { status: "success", data: reminders };
         } catch (error) {
             console.error("[REMINDER] Error getting reminders:", error);
-            return [];
+            return { status: "error", message: error.message };
         }
     }
 
     /**
      * Get a specific reminder by ID
      * @param {string} id - Reminder ID
-     * @returns {Object|null} - The reminder or null if not found
+     * @returns {Object} - Result with status and reminder data or error message
      */
     getReminder(id) {
         try {
-            return this.store.get(`reminders.${id}`, null);
+            const reminder = this.store.get(`reminders.${id}`, null);
+            if (!reminder) {
+                return { status: "error", message: "Reminder not found" };
+            }
+            return { status: "success", data: reminder };
         } catch (error) {
             console.error("[REMINDER] Error getting reminder:", error);
-            return null;
+            return { status: "error", message: error.message };
         }
     }
 
     /**
      * Update an existing reminder
-     * @param {string} id - Reminder ID
-     * @param {Object} updates - Updates to apply
+     * @param {Object} requestData - Request data containing id and updates
      * @returns {Object} - Result with status
      */
-    async updateReminder(id, updates) {
+    async updateReminder(requestData) {
         try {
-            const existingReminder = this.getReminder(id);
-            if (!existingReminder) {
-                return { status: "error", message: "Reminder not found" };
+            const { id, updates } = requestData;
+            const reminderResult = this.getReminder(id);
+            if (reminderResult.status !== "success") {
+                return reminderResult;
             }
 
+            const existingReminder = reminderResult.data;
             const updatedReminder = {
                 ...existingReminder,
                 ...updates,
                 updated_at: new Date().toISOString(),
             };
 
-            // Store updated reminder
             this.store.set(`reminders.${id}`, updatedReminder);
 
-            // Cancel existing scheduling
             this.cancelReminderScheduling(id);
 
-            // Reschedule if still active
             if (updatedReminder.status === "active") {
                 await this.scheduleReminder(updatedReminder);
             }
 
-            console.log(
-                `[REMINDER] Updated reminder: ${updatedReminder.title} (${id})`
+            logger.debug(
+                "ReminderService",
+                `Updated reminder: ${updatedReminder.title} (${id})`
             );
+
             return { status: "success", reminder: updatedReminder };
         } catch (error) {
-            console.error("[REMINDER] Error updating reminder:", error);
+            logger.error("[REMINDER] Error updating reminder:", error);
             return { status: "error", message: error.message };
         }
     }
 
     /**
      * Delete a reminder
-     * @param {string} id - Reminder ID
+     * @param {Object} requestData - Request data containing id
      * @returns {Object} - Result with status
      */
-    deleteReminder(id) {
+    deleteReminder(requestData) {
         try {
-            const reminder = this.getReminder(id);
-            if (!reminder) {
-                return { status: "error", message: "Reminder not found" };
+            const { id } = requestData;
+            const reminderResult = this.getReminder(id);
+
+            if (reminderResult.status !== "success") {
+                return reminderResult;
             }
 
-            // Cancel any scheduled timers/intervals
+            const reminder = reminderResult.data;
+
             this.cancelReminderScheduling(id);
 
-            // Remove from storage
             this.store.delete(`reminders.${id}`);
 
-            console.log(
-                `[REMINDER] Deleted reminder: ${reminder.title} (${id})`
+            logger.debug(
+                "ReminderService",
+                `Deleted reminder: ${reminder.title} (${id})`
             );
             return { status: "success" };
         } catch (error) {
-            console.error("[REMINDER] Error deleting reminder:", error);
+            logger.error("[REMINDER] Error deleting reminder:", error);
             return { status: "error", message: error.message };
         }
     }
@@ -183,12 +190,12 @@ class ReminderService {
                 }, timeUntilTrigger);
 
                 this.activeTimers.set(reminder.id, timer);
-                console.log(
+                logger.debug(
                     `[REMINDER] Scheduled one-shot reminder "${reminder.title}" for ${triggerTime.toLocaleString()}`
                 );
             } else {
                 // Trigger immediately if in the past (missed reminder)
-                console.log(
+                logger.debug(
                     `[REMINDER] One-shot reminder "${reminder.title}" was missed, triggering immediately`
                 );
                 await this.triggerReminder(reminder);
@@ -203,7 +210,7 @@ class ReminderService {
                 }, timeUntilTrigger);
 
                 this.activeTimers.set(reminder.id, timer);
-                console.log(
+                logger.debug(
                     `[REMINDER] Scheduled repeatable reminder "${reminder.title}" for ${triggerTime.toLocaleString()}`
                 );
             } else {
@@ -246,7 +253,7 @@ class ReminderService {
             const endDate = new Date(reminder.end_date);
             const nextTrigger = new Date(Date.now() + intervalMs);
             if (nextTrigger > endDate) {
-                console.log(
+                logger.debug(
                     `[REMINDER] Repeatable reminder "${reminder.title}" has reached its end date`
                 );
                 this.cleanupCompletedReminder(reminder.id);
@@ -271,8 +278,9 @@ class ReminderService {
         }, intervalMs);
 
         this.activeIntervals.set(reminder.id, interval);
-        console.log(
-            `[REMINDER] Set up ${reminder.repeat_pattern} interval for "${reminder.title}"`
+        logger.debug(
+            "ReminderService",
+            `Set up ${reminder.repeat_pattern} interval for "${reminder.title}"`
         );
     }
 
@@ -281,30 +289,17 @@ class ReminderService {
      * @param {Object} reminder - The reminder to trigger
      */
     async triggerReminder(reminder) {
-        try {
-            console.log(`[REMINDER] Triggering reminder: ${reminder.title}`);
+        const message = {
+            type: "trigger_reminder",
+            reminder: reminder,
+            initial_message: `Hey, you asked me to remind you: ${reminder.title}`,
+        };
 
-            if (!this.eventsService) {
-                console.error(
-                    "[REMINDER] Events service not available for reminder trigger"
-                );
-                return;
-            }
+        logger.info(
+            `[REMINDER] Triggering proactive conversation with message: "${message.initial_message}"`
+        );
 
-            const message = {
-                type: "trigger_reminder",
-                reminder: reminder,
-                initial_message: `Hey, you asked me to remind you: ${reminder.title}`,
-            };
-
-            console.log(
-                `[REMINDER] Would trigger proactive conversation with message: "${message.initial_message}"`
-            );
-
-            await this.eventsService.triggerProactiveReminder(reminder);
-        } catch (error) {
-            console.error("[REMINDER] Error triggering reminder:", error);
-        }
+        await this.eventsService.triggerProactiveReminder(reminder);
     }
 
     /**
@@ -330,20 +325,32 @@ class ReminderService {
     cleanupCompletedReminder(id) {
         this.cancelReminderScheduling(id);
         this.deleteReminder(id);
-        console.log(`[REMINDER] Cleaned up completed reminder: ${id}`);
+        logger.debug("ReminderService", `Cleaned up completed reminder: ${id}`);
     }
 
     /**
      * Restore and reschedule active reminders on application startup
      */
     async restoreActiveReminders() {
-        const allReminders = this.getAllReminders();
+        const allRemindersResult = this.getAllReminders();
+        if (allRemindersResult.status !== "success") {
+            console.error(
+                "[REMINDER] Failed to get reminders for restoration:",
+                allRemindersResult.message
+            );
+            return;
+        }
+
+        const allReminders = allRemindersResult.data;
         const activeReminders = allReminders.filter(
             (r) => r.status === "active"
         );
 
-        console.log(
-            `[REMINDER] Restoring ${activeReminders.length} active reminders`
+        logger.debug(
+            "ReminderService",
+            `Restoring ${activeReminders.length} active reminders: ${activeReminders
+                .map((r) => r.title)
+                .join(", ")}`
         );
 
         // Collect missed one-shot reminders for grouping
@@ -366,14 +373,14 @@ class ReminderService {
             if (missedOneShots.length === 1) {
                 // Single missed reminder
                 const reminder = missedOneShots[0];
-                console.log(
+                logger.debug(
                     `[REMINDER] Triggering missed one-shot reminder immediately: ${reminder.title}`
                 );
                 await this.triggerReminder(reminder);
                 this.cleanupCompletedReminder(reminder.id);
             } else {
                 // Multiple missed reminders - group them
-                console.log(
+                logger.debug(
                     `[REMINDER] Triggering ${missedOneShots.length} missed one-shot reminders as a group`
                 );
                 await this.triggerGroupedReminders(missedOneShots);
@@ -404,44 +411,15 @@ class ReminderService {
                 return;
             }
 
-            // Create grouped message
-            let groupedMessage;
-            if (reminders.length === 2) {
-                groupedMessage = `Hey, you asked me to remind you about a couple of things: ${reminders[0].title} and ${reminders[1].title}`;
-            } else if (reminders.length === 3) {
-                groupedMessage = `Hey, you asked me to remind you about a few things: ${reminders[0].title}, ${reminders[1].title}, and ${reminders[2].title}`;
-            } else {
-                // 4 or more reminders
-                const firstTwo = reminders
-                    .slice(0, 2)
-                    .map((r) => r.title)
-                    .join(", ");
-                const remaining = reminders.length - 2;
-                groupedMessage = `Hey, you asked me to remind you about several things: ${firstTwo}, and ${remaining} other reminder${remaining > 1 ? "s" : ""}`;
-            }
-
-            console.log(
-                `[REMINDER] Triggering grouped reminders: ${groupedMessage}`
+            logger.debug(
+                `[REMINDER] Triggering ${reminders.length} grouped reminders`
             );
 
-            // Show orb window
-            this.eventsService.showOrbWindow();
-
-            // TODO: Send trigger message to WebSocket server for proactive conversation
-            // This will be implemented in Phase 2 when we enhance the WebSocket server
-            const message = {
-                type: "trigger_reminder",
-                reminders: reminders, // Send all reminders for context
-                initial_message: groupedMessage,
-                is_grouped: true,
-            };
-
-            console.log(
-                `[REMINDER] Would trigger proactive conversation with grouped message: "${message.initial_message}"`
-            );
-            // await this.eventsService.triggerProactiveReminder(message);
+            // Pass the reminders array directly to triggerProactiveReminder
+            // The events service and message generator will handle the grouping
+            await this.eventsService.triggerProactiveReminder(reminders);
         } catch (error) {
-            console.error(
+            logger.error(
                 "[REMINDER] Error triggering grouped reminders:",
                 error
             );
@@ -450,21 +428,35 @@ class ReminderService {
 
     /**
      * Get statistics about reminders
-     * @returns {Object} - Reminder statistics
+     * @returns {Object} - Result with status and reminder statistics
      */
     getStats() {
-        const allReminders = this.getAllReminders();
-        return {
-            total: allReminders.length,
-            active: allReminders.filter((r) => r.status === "active").length,
-            inactive: allReminders.filter((r) => r.status === "inactive")
-                .length,
-            oneShot: allReminders.filter((r) => r.type === "one-shot").length,
-            repeatable: allReminders.filter((r) => r.type === "repeatable")
-                .length,
-            scheduledTimers: this.activeTimers.size,
-            scheduledIntervals: this.activeIntervals.size,
-        };
+        try {
+            const allRemindersResult = this.getAllReminders();
+            if (allRemindersResult.status !== "success") {
+                return allRemindersResult;
+            }
+
+            const allReminders = allRemindersResult.data;
+            const stats = {
+                total: allReminders.length,
+                active: allReminders.filter((r) => r.status === "active")
+                    .length,
+                inactive: allReminders.filter((r) => r.status === "inactive")
+                    .length,
+                oneShot: allReminders.filter((r) => r.type === "one-shot")
+                    .length,
+                repeatable: allReminders.filter((r) => r.type === "repeatable")
+                    .length,
+                scheduledTimers: this.activeTimers.size,
+                scheduledIntervals: this.activeIntervals.size,
+            };
+
+            return { status: "success", data: stats };
+        } catch (error) {
+            console.error("[REMINDER] Error getting stats:", error);
+            return { status: "error", message: error.message };
+        }
     }
 }
 

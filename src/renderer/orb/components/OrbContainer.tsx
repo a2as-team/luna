@@ -1,4 +1,4 @@
-import React from "react";
+import React, { use } from "react";
 import { useState, useRef, useEffect } from "react";
 import { useConnection } from "../hooks/useConnection";
 import AudioOrb from "./AudioOrb";
@@ -80,16 +80,8 @@ const OrbContainer: React.FC = () => {
         };
     }, []);
 
-    const {
-        connectionState,
-        startListening,
-        stopListening,
-        toggleMute,
-        toggleScreenShare,
-        sendMessage,
-        retryConnection,
-        disconnect,
-    } = useConnection();
+    const { connectionState, toggleMute, toggleScreenShare, stopSession } =
+        useConnection();
 
     const {
         isSpeaking,
@@ -99,89 +91,18 @@ const OrbContainer: React.FC = () => {
         isConnectedToSession,
     } = connectionState;
 
-    // Handle proactive session triggers from main process
     useEffect(() => {
-        const handleProactiveSession = async (data: any) => {
-            console.log("🔔 Proactive session triggered:", data);
-
-            try {
-                // Check if we already have an active streaming session
-                if (isConnectedToSession) {
-                    console.log(
-                        "📡 Session already active, sending reminder to existing session"
-                    );
-
-                    sendMessage("text_content", {
-                        content: data.initialMessage,
-                    });
-                    // Orb is already visible, no need to show it again
-                } else {
-                    console.log(
-                        "🚀 No active session, starting new session with reminder"
-                    );
-
-                    // Show orb window since we're starting a new session
-                    window.electron.send("show-orb");
-
-                    // Start a new streaming session with the initial message
-                    await startListening(data.initialMessage);
-                }
-
-                console.log("✅ Proactive session handled successfully");
-            } catch (err) {
-                console.error("❌ Failed to handle proactive session:", err);
-            }
-        };
-
-        // Listen for proactive session events from main process
-        const cleanup = window.electron.receive(
-            "start-proactive-session",
-            handleProactiveSession
-        );
-
-        return cleanup;
-    }, [isConnectedToSession, startListening, sendMessage]);
-
-    // Handle authentication success events to retry server connection
-    useEffect(() => {
-        const handleAuthSuccess = async () => {
+        if (isConnectedToSession) {
             console.log(
-                "🔐 Authentication success detected, retrying server connection..."
+                "🟢 Session connected - orb visible (window managed by main process)"
             );
-            await retryConnection();
-        };
-
-        // Listen for authentication success events from main process
-        const cleanup = window.electron.receive(
-            "auth-success",
-            handleAuthSuccess
-        );
-
-        return cleanup;
-    }, [retryConnection]);
-
-    // Handle logout events to disconnect from server
-    useEffect(() => {
-        const handleLogout = async () => {
-            console.log("🔒 Logout detected, disconnecting from server...");
-            await disconnect();
-        };
-
-        // Listen for logout events from main process
-        const cleanup = window.electron.receive("auth-logout", handleLogout);
-
-        return cleanup;
-    }, [disconnect]);
-
-    const stopSession = async () => {
-        try {
-            sendMessage("stop_voice_session");
-            await stopListening();
-            window.electron.send("hide-orb");
-        } catch (err) {
-            console.error("Failed to stop session:", err);
+        } else {
+            console.log(
+                "🔴 Session disconnected - orb hidden (window managed by main process)"
+            );
         }
-    };
+        // Show/hide functionality not available in orb preload - handled by main process
+    }, [isConnectedToSession]);
 
     return (
         <div className="orb-container">

@@ -47,51 +47,54 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
 
     // Set up WebSocket message handler
     useEffect(() => {
-        overlayService.onMessage((response: StreamResponse) => {
-            if (response.type === "chunk") {
-                setState((prev) => ({
-                    ...prev,
-                    streamingContent: prev.streamingContent + response.data,
-                }));
-            } else if (response.type === "complete") {
-                setState((prev) => {
-                    const fullContent = prev.streamingContent + response.data;
+        overlayService.onMessage(
+            (response: StreamResponse) => {
+                const currentAction = state.action;
+                console.log("Received response:", response.data, currentAction);
 
-                    // For rewrite actions, close overlay when streaming is complete
-                    if (prev.action === "rewrite") {
-                        // Give a small delay to ensure automation completes, then close
-                        setTimeout(() => onClose(), 100);
-                        return {
-                            ...prev,
-                            isProcessing: false,
-                            streamingContent: "",
-                        };
-                    }
-
-                    // For chat/explain, add message to chat
-                    const newMessage: ChatMessage = {
+                // Handle different session types
+                if (currentAction === "rewrite") {
+                    // For rewrite: replace text and close overlay
+                    overlayService.replaceText(response.data);
+                    // Close overlay after a short delay to ensure automation completes
+                    setTimeout(() => onClose(), 500);
+                    
+                    return;
+                } else if (currentAction === "explain") {
+                    // For explain: show response directly, hide user query for seamless experience
+                    const assistantMessage: ChatMessage = {
                         role: "assistant",
-                        content: fullContent,
+                        content: response.data,
                         timestamp: new Date(),
                     };
 
-                    return {
+                    setState((prev) => ({
                         ...prev,
                         isProcessing: false,
-                        chatMessages: [...prev.chatMessages, newMessage],
+                        chatMessages: [assistantMessage], // Replace any existing messages to hide user query
                         streamingContent: "",
+                    }));
+                } else if (currentAction === "chat") {
+                    // For chat: add assistant message to chat history
+                    const assistantMessage: ChatMessage = {
+                        role: "assistant",
+                        content: response.data,
+                        timestamp: new Date(),
                     };
-                });
-            } else if (response.type === "error") {
-                setState((prev) => ({
-                    ...prev,
-                    isProcessing: false,
-                    error: response.error || "An error occurred",
-                    streamingContent: "",
-                }));
+
+                    setState((prev) => ({
+                        ...prev,
+                        isProcessing: false,
+                        chatMessages: [
+                            ...prev.chatMessages,
+                            assistantMessage,
+                        ],
+                        streamingContent: "",
+                    }));
+                }
             }
-        });
-    }, [overlayService, onClose]);
+        );
+    }, [overlayService, onClose, state.action]);
 
     // Cleanup when component unmounts or overlay closes
     useEffect(() => {
@@ -128,45 +131,41 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
     }, [onClose]);
 
     const handleAction = async (action: ActionType) => {
-        if (action === "explain" || action === "chat") {
-            // Switch to chat mode
-            setState((prev) => {
-                const initialMessages: ChatMessage[] = [];
+        if (action === "explain") {
+            // Switch to chat mode for explain with no initial messages (seamless experience)
+            setState((prev) => ({
+                ...prev,
+                mode: "chat",
+                action,
+                chatMessages: [], // No initial messages for seamless experience
+                isProcessing: true,
+                error: null,
+            }));
 
-                if (action === "explain") {
-                    // Add hidden initial message for explain
-                    initialMessages.push({
-                        role: "user",
-                        content: `Explain the following content: ${selectedText}`,
-                        timestamp: new Date(),
-                    });
-                }
-
-                return {
+            try {
+                // Start text session with explain type, empty user_query for explain
+                await overlayService.startTextSession(
+                    "explain",
+                    selectedText,
+                    ""
+                );
+            } catch (error) {
+                setState((prev) => ({
                     ...prev,
-                    mode: "chat",
-                    action,
-                    chatMessages: initialMessages,
-                    isProcessing: action === "explain", // Start processing for explain
-                    error: null,
-                };
-            });
-
-            // If explain, send the initial message
-            if (action === "explain") {
-                try {
-                    await overlayService.sendTextAction(
-                        "explain",
-                        selectedText
-                    );
-                } catch (error) {
-                    setState((prev) => ({
-                        ...prev,
-                        isProcessing: false,
-                        error: "Failed to connect to AI service. Please try again.",
-                    }));
-                }
+                    isProcessing: false,
+                    error: "Failed to connect to AI service. Please try again.",
+                }));
             }
+        } else if (action === "chat") {
+            // Switch to chat mode without processing
+            setState((prev) => ({
+                ...prev,
+                mode: "chat",
+                action,
+                chatMessages: [],
+                isProcessing: false,
+                error: null,
+            }));
         } else if (action === "rewrite") {
             // Switch to rewrite prompt mode
             setState((prev) => ({
@@ -196,8 +195,18 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
         }));
 
         try {
-            // Send user's message as additional_prompt with selectedText as context
-            await overlayService.sendTextAction("chat", selectedText, message);
+            // Check if this is the first message in chat mode
+            if (state.action === "chat" && state.chatMessages.length === 0) {
+                // First message: start text session with chat type
+                await overlayService.startTextSession(
+                    "chat",
+                    selectedText,
+                    message
+                );
+            } else {
+                // Subsequent messages: use sendText
+                await overlayService.sendText(message);
+            }
         } catch (error) {
             setState((prev) => ({
                 ...prev,
@@ -216,7 +225,8 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
         }));
 
         try {
-            await overlayService.sendTextAction(
+            // Start text session with rewrite type and custom prompt as user_query
+            await overlayService.startTextSession(
                 "rewrite",
                 selectedText,
                 customPrompt
@@ -259,7 +269,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
             chatContainerRef.current.scrollTop =
                 chatContainerRef.current.scrollHeight;
         }
-    }, [state.chatMessages, state.streamingContent]);
+    }, [state.chatMessages, state.isProcessing]);
 
     const renderActionButtons = () => (
         <div className="space-y-1.5">
@@ -279,9 +289,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                     >
                         <div className="flex items-center space-x-2">
                             <div className="flex items-center w-6 h-6 bg-[rgb(252,252,252,0.04)] backdrop-blur-sm rounded-md justify-center group-hover:scale-110 transition-transform">
-                                <span className="text-xs font-bold">
-                                    ?
-                                </span>
+                                <span className="text-xs font-bold">?</span>
                             </div>
                             <span className="font-medium text-sm">
                                 Explain with Luna
@@ -295,9 +303,18 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                     >
                         <div className="flex items-center space-x-2">
                             <div className="flex items-center w-6 h-6 bg-[rgb(252,252,252,0.04)] backdrop-blur-sm rounded-md justify-center group-hover:scale-110 transition-transform">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
-                                    <path d="m15 5 4 4"/>
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="white"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                                    <path d="m15 5 4 4" />
                                 </svg>
                             </div>
                             <span className="font-medium text-sm">
@@ -312,8 +329,17 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                     >
                         <div className="flex items-center space-x-2">
                             <div className="flex items-center w-6 h-6 bg-[rgb(252,252,252,0.04)] backdrop-blur-sm rounded-md justify-center group-hover:scale-110 transition-transform">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="white"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                                 </svg>
                             </div>
                             <span className="font-medium text-sm">
@@ -347,7 +373,9 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
             <div
                 ref={chatContainerRef}
                 className={`flex-1 h-full overflow-y-auto space-y-2 mb-2 ${
-                    state.action === "explain" ? "max-h-[106px]" : "max-h-[73px]"
+                    state.action === "explain"
+                        ? "max-h-[106px]"
+                        : "max-h-[73px]"
                 }`}
             >
                 {state.chatMessages.map((message, index) => (
@@ -371,10 +399,10 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                     </div>
                 ))}
 
-                {state.streamingContent && (
+                {state.isProcessing && (
                     <div className="p-2 rounded text-xs bg-gray-700/50 mr-4">
                         <div className="text-gray-200">
-                            {state.streamingContent}
+                            Luna is thinking...
                             <span className="animate-pulse">▋</span>
                         </div>
                     </div>
@@ -386,7 +414,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                     <textarea
                         ref={chatInputRef}
                         className="flex-1 bg-[rgba(0,0,0,0.2)] border border-[rgba(200,200,200,0.1)] rounded px-2 py-1 text-white text-xs resize-none items-end"
-                        placeholder="Ask a question or generate using text..."
+                        placeholder="Ask a question about the selected text..."
                         rows={1}
                         onKeyDown={(e) => {
                             if (e.key === "Enter" && !e.shiftKey) {
@@ -433,9 +461,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
     const renderRewritePrompt = () => (
         <div className="flex flex-col h-full">
             <div className="flex items-center justify-between border-b border-[rgba(200,200,200,0.1)] text-xs p-1 mb-2">
-                <h3 className="text-white font-medium">
-                    Rewrite Style
-                </h3>
+                <h3 className="text-white font-medium">Rewrite Style</h3>
                 <button
                     onClick={handleBack}
                     className="text-gray-400 hover:text-white"
@@ -481,7 +507,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
             <div className="">
                 {state.error && (
                     <div className="mb-2 p-2 bg-red-600/20 border border-[rgba(200,200,200,0.1)] rounded text-red-200 text-xs">
-                    {state.error}
+                        {state.error}
                     </div>
                 )}
                 {state.mode === "actions" && renderActionButtons()}
@@ -490,8 +516,6 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
             </div>
         </div>
     );
-
-
 };
 
 export default OverlayContainer;

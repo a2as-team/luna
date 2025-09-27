@@ -88,8 +88,6 @@ interface MemoryStats {
     executionCount: number;
     uniqueToolsUsed: number;
     topTools: Record<string, number>;
-    lastAnalysis: string | null;
-    analysisInProgress: boolean;
     memories: Memory[];
 }
 
@@ -200,51 +198,94 @@ type WorkspaceRequestData =
 declare global {
     interface Window {
         electron: {
-            // === BASIC SERVICES ===
-            getKey: (keyName: string) => Promise<string | null>;
+            // === MEMORY OPERATIONS ===
+            saveMemory: (data: { text: string; confidence?: number }) => void;
+            updateMemory: (data: {
+                id: string;
+                updates: { text?: string; confidence?: number };
+            }) => void;
+            deleteMemory: (id: string) => void;
+            clearAllMemories: () => void;
+            listMemories: (query?: {
+                minConfidence?: number;
+                searchQuery?: string;
+            }) => Promise<{
+                memories?: Memory[];
+                stats?: MemoryStats;
+            }>;
 
-            // === SETTINGS ===
-            getAllSettings: () => Promise<any>;
-            getSetting: (key: string) => Promise<any>;
-            updateSetting: (key: string, value: any) => void;
+            // === REMINDER OPERATIONS ===
+            saveReminder: (data: ReminderData) => void;
+            updateReminder: (data: {
+                id: string;
+                updates: ReminderUpdates;
+            }) => void;
+            deleteReminder: (id: string) => void;
+            listReminders: () => Promise<Reminder[]>;
 
-            // === REMINDERS ===
-            getAllReminders: () => Promise<Reminder[]>;
+            // === WORKSPACE OPERATIONS ===
+            saveWorkspace: (data: {
+                name?: string;
+                description?: string;
+                programs?: string[];
+                links?: string[];
+            }) => void;
+            updateWorkspace: (data: {
+                id: string;
+                updates: {
+                    name?: string;
+                    description?: string;
+                    programs?: string[];
+                    links?: string[];
+                };
+            }) => void;
+            deleteWorkspace: (id: string) => void;
+            launchWorkspace: (id: string) => void;
+            listWorkspaces: (query?: { searchQuery?: string }) => Promise<{
+                workspaces?: Workspace[];
+                stats?: WorkspaceStats;
+            }>;
 
             // === AUTHENTICATION ===
-            authRegister: (userData: RegisterData) => Promise<AuthResponse>;
-            authLogin: (credentials: LoginCredentials) => Promise<AuthResponse>;
-            authGetCurrentUser: (token: string) => Promise<User>;
-            authRefreshToken: (token: string) => Promise<AuthResponse>;
-            authCheckTokenRefresh: (token: string) => Promise<boolean>;
-            authGetToken: () => Promise<string | null>;
-            authClearToken: () => Promise<void>;
-            authIsAuthenticated: () => Promise<boolean>;
-            notifyAuthSuccess: () => void;
-            notifyLogout: () => void;
+            login: (credentials: LoginCredentials) => Promise<User>;
+            register: (userData: RegisterData) => Promise<User>;
+            logout: () => Promise<void>;
+            getUserInfo: () => Promise<User>;
+            getAuthStatus: () => Promise<{
+                isAuthenticated: boolean;
+            }>;
+
+            // === SETTINGS ===
+            getSetting: (key: string) => Promise<any>;
+            getAllSettings: () => Promise<any>;
+            updateSetting: (key: string, value: any) => void;
 
             // === WEATHER ===
-            fetchWeather: (city: string) => Promise<WeatherData>;
+            getWeather: (city?: string) => Promise<WeatherData>;
 
-            // === WORKSPACES ===
-            handleWorkspaceRequest: (data: WorkspaceRequestData) => Promise<
-                EventsServiceResponse<{
-                    workspaces?: Workspace[];
-                    workspace?: Workspace;
-                    stats?: WorkspaceStats;
-                    total?: number;
-                }>
-            >;
-
-            // === MEMORY ===
-            handleMemoryRequest: (data: MemoryRequestData) => Promise<
-                EventsServiceResponse<{
-                    memories?: Memory[];
-                    memory?: Memory;
-                    stats?: MemoryStats;
-                    total?: number;
-                }>
-            >;
+            // === EVENT LISTENERS ===
+            onServerInitializationChanged: (
+                callback: (data: any) => void
+            ) => void;
+            onConnectionStateChanged: (callback: (data: any) => void) => void;
+            onAuthenticationChanged: (
+                callback: (data: {
+                    isAuthenticated: boolean;
+                    user: User | null;
+                }) => void
+            ) => void;
+            removeServerInitializationChangedListener: (
+                callback: (data: any) => void
+            ) => void;
+            removeConnectionStateChangedListener: (
+                callback: (data: any) => void
+            ) => void;
+            removeAuthenticationChangedListener: (
+                callback: (data: {
+                    isAuthenticated: boolean;
+                    user: User | null;
+                }) => void
+            ) => void;
         };
     }
 }

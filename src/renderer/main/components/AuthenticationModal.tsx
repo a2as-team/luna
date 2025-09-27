@@ -1,16 +1,30 @@
 import React, { useState } from "react";
-import {
-    AuthService,
-    User,
-    LoginCredentials,
-    RegisterData,
-} from "../services/AuthService";
+
+interface User {
+    id: number;
+    username: string;
+    tier: string;
+    email?: string;
+    is_active: boolean;
+    created_at: string;
+}
+
+interface LoginCredentials {
+    username: string;
+    password: string;
+}
+
+interface RegisterData {
+    username: string;
+    password: string;
+    email?: string;
+    tier?: string;
+}
 
 interface AuthModalProps {
     isOpen: boolean;
     onClose: () => void;
     onAuthenticated: (user: User) => void;
-    authService: AuthService;
     login: (credentials: {
         username: string;
         password: string;
@@ -27,7 +41,6 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
     isOpen,
     onClose,
     onAuthenticated,
-    authService,
     login,
     register,
 }) => {
@@ -55,7 +68,7 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
 
         try {
             await login(loginForm);
-            const user = await authService.getCurrentUser();
+            const user = await window.electron.getUserInfo();
             onAuthenticated(user);
             setTimeout(() => resetForms(), 100);
         } catch (error: any) {
@@ -72,7 +85,7 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
 
         try {
             await register(registerForm);
-            const user = await authService.getCurrentUser();
+            const user = await window.electron.getUserInfo();
             onAuthenticated(user);
             setTimeout(() => resetForms(), 100);
         } catch (error: any) {
@@ -195,7 +208,10 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
 
                         {/* Register Form */}
                         {mode === "register" && (
-                            <form onSubmit={handleRegister} className="space-y-4">
+                            <form
+                                onSubmit={handleRegister}
+                                className="space-y-4"
+                            >
                                 <div>
                                     <label className="block text-sm font-medium text-gray-300 mb-2">
                                         Username
@@ -216,25 +232,25 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                                     />
                                 </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Email
-                                </label>
-                                <input
-                                    type="email"
-                                    value={registerForm.email}
-                                    onChange={(e) =>
-                                        setRegisterForm((prev) => ({
-                                            ...prev,
-                                            email: e.target.value,
-                                        }))
-                                    }
-                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                    placeholder="Enter email"
-                                    required
-                                    disabled={loading}
-                                />
-                            </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                                        Email
+                                    </label>
+                                    <input
+                                        type="email"
+                                        value={registerForm.email}
+                                        onChange={(e) =>
+                                            setRegisterForm((prev) => ({
+                                                ...prev,
+                                                email: e.target.value,
+                                            }))
+                                        }
+                                        className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        placeholder="Enter email"
+                                        required
+                                        disabled={loading}
+                                    />
+                                </div>
 
                                 <div>
                                     <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -287,7 +303,9 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                                     disabled={loading}
                                     className="w-full py-2 px-4 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white font-medium rounded-md transition-colors"
                                 >
-                                    {loading ? "Creating account..." : "Register"}
+                                    {loading
+                                        ? "Creating account..."
+                                        : "Register"}
                                 </button>
                             </form>
                         )}

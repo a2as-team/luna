@@ -1,3 +1,4 @@
+const { EventEmitter } = require("events");
 const { logger } = require("../../utils");
 const { getCredentialsService } = require("./credentials-service");
 
@@ -7,11 +8,15 @@ const { getCredentialsService } = require("./credentials-service");
  * Handles JWT-based authentication with the Luna AI server
  * All HTTP requests are made from the main process to avoid CORS issues
  * Centralized token storage for all renderer windows
+ * @extends EventEmitter
  */
-class AuthService {
+class AuthService extends EventEmitter {
     constructor() {
+        super();
         this.isDev = true;
-        this.baseUrl = this.isDev ? "http://localhost:8765/auth" : "https://luna-ai-server-e32wusaf5a-uc.a.run.app/auth";
+        this.baseUrl = this.isDev
+            ? "http://localhost:8765/auth"
+            : "https://luna-ai-server-e32wusaf5a-uc.a.run.app/auth";
         this.token = null;
         this.refreshTimer = null;
         this.credentialsService = getCredentialsService();
@@ -54,13 +59,17 @@ class AuthService {
             if (persistedToken) {
                 // Verify token is still valid before setting it
                 try {
-                    await this.getCurrentUser(persistedToken);
+                    const userData = await this.getCurrentUser(persistedToken);
                     this.token = persistedToken;
                     this.startTokenRefreshTimer();
                     logger.info(
                         "AuthService",
                         "Restored valid token from keychain"
                     );
+                    this.emit("authenticated", {
+                        access_token: persistedToken,
+                        ...userData,
+                    });
                 } catch (error) {
                     // Token is invalid, clear it
                     await this.clearPersistedToken();
@@ -234,6 +243,7 @@ class AuthService {
         // Store token automatically after successful registration
         if (responseData.access_token) {
             await this.setToken(responseData.access_token);
+            this.emit("authenticated", responseData);
         }
 
         return responseData;
@@ -274,6 +284,7 @@ class AuthService {
         // Store token automatically after successful login
         if (responseData.access_token) {
             await this.setToken(responseData.access_token);
+            this.emit("authenticated", responseData);
         }
 
         return responseData;
@@ -306,6 +317,7 @@ class AuthService {
             "AuthService",
             `Retrieved user info for user ID: ${responseData.id}`
         );
+        
         return responseData;
     }
 

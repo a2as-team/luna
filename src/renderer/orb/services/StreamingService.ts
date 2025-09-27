@@ -1,20 +1,10 @@
 /**
  * StreamingService - Handles both audio and video streaming to Luna AI agent
  * Combines functionality from AudioWorkletStreaming and VideoStreamingService
+ * Uses direct IPC communication with main process for simplified architecture
  */
 
-import { AuthService } from "../../main/services/AuthService";
-
 class StreamingService {
-    // WebSocket
-    private websocket: WebSocket | null = null;
-    private isConnected = false;
-    private isServerInitialized = false;
-    private isStreaming = false;
-
-    // Authentication
-    private authService: AuthService;
-
     // Audio components
     private audioContext: AudioContext | null = null;
     private mediaStream: MediaStream | null = null;
@@ -34,37 +24,97 @@ class StreamingService {
     private isVideoEnabledDefault = true; // TODO: Make this configurable.
     private isVideoStreaming = false;
     private isMicrophoneMuted = false;
-
-    private isDev = true;
+    private isCurrentlyPlayingAudio = false;
 
     // Configuration
-    private readonly serverUrl = this.isDev
-        ? "ws://localhost:8765"
-        : "wss://luna-ai-server-e32wusaf5a-uc.a.run.app";
     private readonly sampleRate = 24000;
     private readonly frameRate = 1;
     private readonly jpegQuality = 1.0;
 
-    // Callbacks
-    public onConnectionChange: ((connected: boolean) => void) | null = null;
-    public onSessionStateChange: ((inSession: boolean) => void) | null = null;
-    public onStreamingStart: (() => void) | null = null;
-    public onStreamingStop: (() => void) | null = null;
-    public onError: ((error: string) => void) | null = null;
+    // Callbacks (for audio/video data monitoring)
     public onInputAudioData: ((audioData: Float32Array) => void) | null = null;
     public onOutputAudioData: ((audioData: Float32Array) => void) | null = null;
-    public onAgentStateChange:
-        | ((state: "listening" | "processing" | "speaking") => void)
-        | null = null;
     public onVideoStateChange: ((streaming: boolean) => void) | null = null;
-    public onAuthenticationRequired: (() => Promise<void>) | null = null;
 
-    constructor(
-        authService: AuthService,
-        onAuthenticationRequired?: () => Promise<void>
-    ) {
-        this.authService = authService;
-        this.onAuthenticationRequired = onAuthenticationRequired || null;
+    constructor() {
+        // Set up IPC event listeners for server communication
+        this.setupServerEventListeners();
+    }
+
+    /**
+     * Set up IPC event listeners for server communication
+     */
+    private setupServerEventListeners(): void {
+        const electronAPI = window.electron as any;
+
+        if (
+            !electronAPI ||
+            typeof electronAPI.onServerInitializationChanged !== "function"
+        ) {
+            console.warn("[StreamingService] Electron API not available");
+            return;
+        }
+
+        // Server initialization - start audio and video streaming immediately
+        electronAPI.onServerInitializationChanged(
+            ({ initialized }: { initialized: boolean }) => {
+                console.log(
+                    "[StreamingService] Server initialization changed:",
+                    initialized
+                );
+                if (initialized) {
+                    console.log(
+                        "🚀 Server initialized, starting audio and video streaming..."
+                    );
+
+                    // Initialize audio streaming
+                    this.initializeAudio()
+                        .then((audioSuccess) => {
+                            if (audioSuccess) {
+                                console.log(
+                                    "✅ Audio streaming initialized and ready"
+                                );
+                            } else {
+                                console.error(
+                                    "❌ Failed to initialize audio streaming"
+                                );
+                            }
+
+                            // Initialize video streaming if enabled by default
+                            if (this.isVideoEnabledDefault) {
+                                return this.setVideoEnabled(true);
+                            }
+                        })
+                        .then(() => {
+                            if (this.isVideoEnabledDefault) {
+                                console.log(
+                                    "✅ Video streaming initialized and ready"
+                                );
+                            }
+                        })
+                        .catch((error) => {
+                            console.error(
+                                "[StreamingService] Error initializing streaming:",
+                                error
+                            );
+                        });
+                }
+            }
+        );
+
+        // Handle audio interruption - clear the queue immediately
+        electronAPI.onStopAudioPlayback((message: any) => {
+            console.log(
+                "[StreamingService] Received stop-audio-playback, clearing queue"
+            );
+            this.clearAudioQueue();
+        });
+
+        // Handle audio from server/agent
+        electronAPI.onServerAudio((data: any) => {
+            console.log("[StreamingService] Received server audio:", data);
+            this.playAudioFromAgent(data);
+        });
     }
 
     /**
@@ -83,55 +133,6 @@ class StreamingService {
             console.warn("Pre-warming failed:", error);
             return false;
         }
-    }
-
-    /**
-     * Connect to the WebSocket server without starting a session
-     * This should be called on app launch for persistent connection
-     */
-    async connect(): Promise<void> {
-        if (this.isConnected) {
-            console.log("[UnifiedStreaming] Already connected to server");
-            return;
-        }
-
-        // Check authentication before connecting
-        const token = await this.authService.getToken();
-        if (!token) {
-            throw new Error(
-                "Authentication required - no valid token available"
-            );
-        }
-
-        try {
-            await this.connectWebSocket();
-
-            // Wait for server initialization before starting audio
-            console.log(
-                "[UnifiedStreaming] Connected to server, waiting for initialization..."
-            );
-        } catch (error) {
-            console.error("[UnifiedStreaming] Failed to connect:", error);
-            throw error;
-        }
-    }
-
-    /**
-     * Disconnect from the WebSocket server
-     */
-    async disconnect(): Promise<void> {
-        if (this.websocket) {
-            this.websocket.close();
-            this.websocket = null;
-        }
-        this.isConnected = false;
-        this.isServerInitialized = false;
-
-        // Clean up continuous audio streaming
-        await this.stopContinuousAudio();
-
-        if (this.onConnectionChange) this.onConnectionChange(false);
-        console.log("[UnifiedStreaming] Disconnected from server");
     }
 
     /**
@@ -165,14 +166,27 @@ class StreamingService {
     }
 
     /**
+     * Clear the audio playback queue immediately
+     * Used when the agent is interrupted by the user
+     */
+    clearAudioQueue(): void {
+        if (this.playerNode) {
+            this.playerNode.port.postMessage({ type: "clear" });
+            console.log(
+                "[StreamingService] Audio queue cleared due to interruption"
+            );
+        }
+    }
+
+    /**
      * Enable/disable video streaming
      */
     async setVideoEnabled(enabled: boolean): Promise<void> {
         this.isVideoEnabledDefault = enabled;
 
-        if (enabled && this.isStreaming) {
+        if (enabled) {
             await this.startVideoCapture();
-        } else if (!enabled) {
+        } else {
             this.stopVideoCapture();
         }
     }
@@ -193,6 +207,12 @@ class StreamingService {
 
     private async initializeAudio(): Promise<boolean> {
         try {
+            // Don't re-initialize if already initialized
+            if (this.audioContext && this.audioContext.state !== "closed") {
+                console.log("[StreamingService] Audio already initialized");
+                return true;
+            }
+
             // Create audio context
             this.audioContext = new AudioContext({
                 sampleRate: this.sampleRate,
@@ -225,9 +245,10 @@ class StreamingService {
                 "[UnifiedStreaming] Failed to initialize audio:",
                 error
             );
-            if (this.onError) {
-                this.onError(`Audio initialization failed: ${error}`);
-            }
+            console.warn(
+                "[StreamingService] Audio initialization failed:",
+                error
+            );
             return false;
         }
     }
@@ -278,9 +299,10 @@ class StreamingService {
                 "[UnifiedStreaming] Failed to initialize video:",
                 error
             );
-            if (this.onError) {
-                this.onError(`Video initialization failed: ${error}`);
-            }
+            console.warn(
+                "[StreamingService] Video initialization failed:",
+                error
+            );
             return false;
         }
     }
@@ -291,9 +313,16 @@ class StreamingService {
         // Recorder worklet
         const recorderWorklet = `
             class RecorderProcessor extends AudioWorkletProcessor {
+                constructor() {
+                    super();
+                    this.frameCount = 0;
+                }
+                
                 process(inputs) {
                     const input = inputs[0];
                     if (input && input[0]) {
+                        this.frameCount++;
+                        
                         // Convert to Int16 PCM
                         const float32Data = input[0];
                         const int16Data = new Int16Array(float32Data.length);
@@ -307,6 +336,8 @@ class StreamingService {
                             type: 'audioData',
                             data: int16Data
                         });
+                    } else if (this.frameCount % 100 === 0) {
+                        console.log('[RecorderProcessor] No input data at frame', this.frameCount);
                     }
                     return true;
                 }
@@ -323,6 +354,7 @@ class StreamingService {
                     this.currentBuffer = null;
                     this.currentBufferIndex = 0;
                     this.isPlaying = false;
+                    this.wasPlaying = false; // Track previous state
                     
                     this.port.onmessage = (event) => {
                         if (event.data.type === 'audioData') {
@@ -334,12 +366,18 @@ class StreamingService {
                             }
                             
                             this.audioQueue.push(float32Data);
-                            this.isPlaying = true;
+                            if (!this.isPlaying) {
+                                this.isPlaying = true;
+                                this.port.postMessage({ type: 'playingStateChanged', isPlaying: true });
+                            }
                         } else if (event.data.type === 'clear') {
                             this.audioQueue = [];
                             this.currentBuffer = null;
                             this.currentBufferIndex = 0;
-                            this.isPlaying = false;
+                            if (this.isPlaying) {
+                                this.isPlaying = false;
+                                this.port.postMessage({ type: 'playingStateChanged', isPlaying: false });
+                            }
                         }
                     };
                 }
@@ -374,9 +412,13 @@ class StreamingService {
                         }
                     }
                     
+                    // Check if playback just finished
                     if (this.audioQueue.length === 0 && 
                         (!this.currentBuffer || this.currentBufferIndex >= this.currentBuffer.length)) {
-                        this.isPlaying = false;
+                        if (this.isPlaying) {
+                            this.isPlaying = false;
+                            this.port.postMessage({ type: 'playingStateChanged', isPlaying: false });
+                        }
                     }
                     
                     return true;
@@ -418,9 +460,14 @@ class StreamingService {
         );
         this.recorderNode.port.onmessage = (event) => {
             if (event.data.type === "audioData") {
-                // Only send audio to server after server initialization
-                if (this.isConnected && this.isServerInitialized) {
+                // Always send audio to server (no connection checks)
+                if (!this.isMicrophoneMuted) {
                     this.sendAudioToServer(event.data.data);
+                } else {
+                    console.log(
+                        "[StreamingService] Not sending audio - muted:",
+                        this.isMicrophoneMuted
+                    );
                 }
             }
         };
@@ -430,6 +477,11 @@ class StreamingService {
             this.audioContext,
             "player-processor"
         );
+        this.playerNode.port.onmessage = (event) => {
+            if (event.data.type === "playingStateChanged") {
+                this.isCurrentlyPlayingAudio = event.data.isPlaying;
+            }
+        };
         this.playerNode.connect(this.audioContext.destination);
 
         // Connect audio graph
@@ -464,160 +516,6 @@ class StreamingService {
         this.videoElement.play();
     }
 
-    async startStreaming(initialMessage?: string): Promise<void> {
-        if (this.isStreaming) {
-            return;
-        }
-
-        // Check if we're connected to the server
-        if (!this.isConnected) {
-            throw new Error("Not connected to server - call connect() first");
-        }
-
-        // Check authentication
-        const token = await this.authService.getToken();
-        if (!token) {
-            throw new Error(
-                "Authentication required - no valid token available"
-            );
-        }
-
-        try {
-            // Initialize audio if needed
-            if (!this.audioContext) {
-                const success = await this.initializeAudio();
-                if (!success) {
-                    throw new Error("Failed to initialize audio");
-                }
-            }
-
-            // Start the voice session
-            await this.startSession(initialMessage);
-
-            // Clear any leftover audio
-            if (this.playerNode) {
-                this.playerNode.port.postMessage({ type: "clear" });
-            }
-
-            this.isStreaming = true;
-
-            // Start video if enabled
-            if (this.isVideoEnabledDefault) {
-                await this.startVideoCapture();
-            }
-
-            if (this.onStreamingStart) this.onStreamingStart();
-            if (this.onSessionStateChange) this.onSessionStateChange(true);
-            if (this.onAgentStateChange) this.onAgentStateChange("listening");
-
-            console.log("[UnifiedStreaming] Started streaming");
-        } catch (error) {
-            console.error(
-                "[UnifiedStreaming] Failed to start streaming:",
-                error
-            );
-            if (this.onError) {
-                this.onError(`Failed to start streaming: ${error}`);
-            }
-            throw error;
-        }
-    }
-
-    /**
-     * Start a voice session with the server
-     * Assumes WebSocket is already connected
-     */
-    async startSession(initialMessage?: string): Promise<void> {
-        if (!this.isConnected || !this.websocket) {
-            throw new Error("Not connected to server");
-        }
-
-        try {
-            // Fetch memories before starting the session
-            console.log(
-                "[UnifiedStreaming] Fetching memories for session initialization..."
-            );
-            const memories = await this.fetchMemoriesForSession();
-
-            // Send start_session message with memories
-            const sessionMessage = {
-                type: "start_voice_session",
-                initial_message: initialMessage || null,
-                memories: memories,
-            };
-
-            console.log(
-                `[UnifiedStreaming] Starting voice session with ${memories.length} memories`
-            );
-            this.websocket.send(JSON.stringify(sessionMessage));
-        } catch (error) {
-            console.error("[UnifiedStreaming] Error starting session:", error);
-            throw error;
-        }
-    }
-
-    async stopStreaming(): Promise<void> {
-        if (!this.isStreaming) return;
-
-        this.isStreaming = false;
-
-        // Stop video capture
-        this.stopVideoCapture();
-
-        // Send stop session message to server before closing WebSocket
-        if (this.websocket && this.websocket.readyState === WebSocket.OPEN) {
-            this.websocket.send(JSON.stringify({ type: "stop_voice_session" }));
-        }
-
-        // Clean up audio resources
-        if (this.recorderNode) {
-            this.recorderNode.disconnect();
-            this.recorderNode = null;
-        }
-        if (this.playerNode) {
-            this.playerNode.disconnect();
-            this.playerNode = null;
-        }
-        if (this.micSource) {
-            this.micSource.disconnect();
-            this.micSource = null;
-        }
-
-        // Stop media streams
-        if (this.mediaStream) {
-            this.mediaStream.getTracks().forEach((track) => track.stop());
-            this.mediaStream = null;
-        }
-        if (this.videoStream) {
-            this.videoStream.getTracks().forEach((track) => track.stop());
-            this.videoStream = null;
-        }
-
-        // Clean up video elements
-        if (this.videoElement) {
-            this.videoElement.remove();
-            this.videoElement = null;
-        }
-        if (this.canvas) {
-            this.canvas.remove();
-            this.canvas = null;
-        }
-
-        // Close audio context
-        if (this.audioContext && this.audioContext.state !== "closed") {
-            await this.audioContext.close();
-            this.audioContext = null;
-        }
-
-        // Keep WebSocket connected, just end the session
-        if (this.onSessionStateChange) this.onSessionStateChange(false);
-        if (this.onStreamingStop) this.onStreamingStop();
-
-        console.log("[UnifiedStreaming] Stopped streaming");
-
-        window.electron.send("hide-orb");
-    }
-
     private async startVideoCapture(): Promise<void> {
         if (!this.isVideoEnabledDefault || this.isVideoStreaming) return;
 
@@ -648,9 +546,10 @@ class StreamingService {
                 "[UnifiedStreaming] Failed to start video capture:",
                 error
             );
-            if (this.onError) {
-                this.onError(`Failed to start video capture: ${error}`);
-            }
+            console.warn(
+                "[StreamingService] Failed to start video capture:",
+                error
+            );
         }
     }
 
@@ -666,743 +565,65 @@ class StreamingService {
         console.log("[UnifiedStreaming] Video capture stopped");
     }
 
-    private async fetchMemoriesForSession(): Promise<any[]> {
-        try {
-            // Use the Electron API to fetch all memories
-            const response = await window.electron.handleMemoryRequest({
-                action: "list",
-                minConfidence: 0.1, // Get all memories with reasonable confidence
-            });
-
-            if (response.status === "success") {
-                const memories = response.data?.memories || [];
-                console.log(
-                    `[UnifiedStreaming] Fetched ${memories.length} memories for session`
-                );
-                return memories;
-            } else {
-                console.warn(
-                    "[UnifiedStreaming] Failed to fetch memories:",
-                    response.message
-                );
-                return [];
-            }
-        } catch (error) {
-            console.error("[UnifiedStreaming] Error fetching memories:", error);
-            return [];
-        }
-    }
-
-    private async handleAuthenticationError(): Promise<void> {
-        console.log(
-            "[UnifiedStreaming] Handling authentication error - attempting token refresh"
-        );
-
-        if (this.onAuthenticationRequired) {
-            try {
-                await this.onAuthenticationRequired();
-                console.log(
-                    "[UnifiedStreaming] Authentication refreshed successfully"
-                );
-            } catch (error: any) {
-                console.error(
-                    "[UnifiedStreaming] Authentication refresh failed:",
-                    error
-                );
-                if (this.onError) {
-                    this.onError("Authentication failed - please log in again");
-                }
-            }
-        }
-    }
-
-    private async connectWebSocket(): Promise<void> {
-        return new Promise(async (resolve, reject) => {
-            const token = await this.authService.getToken();
-
-            if (!token) {
-                reject(new Error("No authentication token available"));
-                return;
-            }
-
-            // Include token as query parameter for WebSocket authentication
-            const wsUrl = `${this.serverUrl}/ws?token=${encodeURIComponent(token)}`;
-
-            this.websocket = new WebSocket(wsUrl);
-
-            this.websocket.onopen = () => {
-                console.log("[UnifiedStreaming] WebSocket connected");
-                this.isConnected = true;
-                if (this.onConnectionChange) this.onConnectionChange(true);
-                resolve();
-            };
-
-            this.websocket.onmessage = (event) => {
-                this.handleServerMessage(event.data);
-            };
-
-            this.websocket.onclose = () => {
-                console.log("[UnifiedStreaming] WebSocket disconnected");
-                this.isConnected = false;
-                if (this.onConnectionChange) this.onConnectionChange(false);
-            };
-
-            this.websocket.onerror = async (error) => {
-                console.error("[UnifiedStreaming] WebSocket error:", error);
-                // May indicate token is invalid - trigger refresh
-                await this.handleAuthenticationError();
-                if (this.onError) this.onError("WebSocket connection error");
-                reject(error);
-            };
-        });
-    }
-
-    private handleServerMessage(data: string) {
-        try {
-            const message = JSON.parse(data);
-
-            // Handle server initialization
-            if (message.type === "initialized") {
-                console.log(
-                    "🚀 Server initialized, starting audio streaming..."
-                );
-                this.isServerInitialized = true;
-
-                // Now initialize audio for continuous streaming
-                this.initializeAudio()
-                    .then((success) => {
-                        if (success) {
-                            console.log(
-                                "[UnifiedStreaming] Audio streaming started after server initialization"
-                            );
-                        } else {
-                            console.error(
-                                "[UnifiedStreaming] Failed to initialize audio after server initialization"
-                            );
-                        }
-                    })
-                    .catch((error) => {
-                        console.error(
-                            "[UnifiedStreaming] Error initializing audio:",
-                            error
-                        );
-                    });
-
-                return;
-            }
-
-            // Handle voice session started events from server
-            if (message.type === "voice_session_started") {
-                console.log("🎤 Voice session started by server:", message);
-
-                // Dispatch event for components to handle
-                window.dispatchEvent(
-                    new CustomEvent("voiceSessionStarted", {
-                        detail: message,
-                    })
-                );
-
-                return;
-            }
-
-            // Handle reminder requests from agent tools
-            if (message.type === "reminder_request") {
-                this.handleReminderRequest(message);
-                return;
-            }
-
-            // Handle workspace requests from agent tools
-            if (message.type === "workspace_request") {
-                this.handleWorkspaceRequest(message);
-                return;
-            }
-
-            // Handle memory requests from agent tools
-            if (message.type === "memory_request") {
-                this.handleMemoryRequest(message);
-                return;
-            }
-
-            // Handle MCP requests from agent tools
-            if (message.type === "mcp_request") {
-                this.handleMCPRequest(message);
-                return;
-            }
-
-            // Handle browser automation requests from agent tools
-            if (message.type === "browser") {
-                this.handleBrowserAutomationRequest(message);
-                return;
-            }
-
-            // Handle status-based messages
-            if (message.status) {
-                switch (message.status) {
-                    case "close_connection":
-                        console.log(
-                            "🏁 [Session] Agent ended session gracefully"
-                        );
-                        this.stopStreaming();
-                        return;
-
-                    case "turn_complete":
-                        if (this.onAgentStateChange)
-                            this.onAgentStateChange("listening");
-                        return;
-
-                    case "interrupted":
-                        // Clear audio queue to immediately stop playback
-                        if (this.playerNode) {
-                            this.playerNode.port.postMessage({ type: "clear" });
-                        }
-                        if (this.onAgentStateChange)
-                            this.onAgentStateChange("listening");
-                        return;
-                }
-            }
-
-            // Handle audio from agent
-            if (
-                message.type === "audio" &&
-                message.mime_type === "audio/pcm" &&
-                message.data
-            ) {
-                this.playAudioFromAgent(message.data);
-                if (this.onAgentStateChange)
-                    this.onAgentStateChange("speaking");
-            }
-        } catch (error) {
-            console.error(
-                "[UnifiedStreaming] Error handling server message:",
-                error
-            );
-        }
-    }
-
-    private async handleReminderRequest(message: any) {
-        try {
-            const { action, data, request_id } = message;
-
-            console.log(
-                "[StreamingService] Handling reminder request:",
-                action,
-                data
-            );
-
-            // Use the Electron API to handle the reminder request
-            switch (action) {
-                case "save":
-                    const saveResult = await window.electron.saveReminder(data);
-                    console.log(
-                        "[StreamingService] Save reminder result:",
-                        saveResult
-                    );
-                    break;
-
-                case "list":
-                    try {
-                        const listResult =
-                            await window.electron.getAllReminders();
-                        console.log(
-                            "[StreamingService] List reminders result:",
-                            listResult
-                        );
-
-                        // Send response back to Python for list actions
-                        if (
-                            request_id &&
-                            this.websocket &&
-                            this.websocket.readyState === WebSocket.OPEN
-                        ) {
-                            const response = {
-                                type: "reminder_response",
-                                request_id: request_id,
-                                data: listResult,
-                                status: "success",
-                            };
-                            this.websocket.send(JSON.stringify(response));
-                            console.log(
-                                "[StreamingService] Sent response back to Python:",
-                                response
-                            );
-                        }
-                    } catch (listError) {
-                        console.error(
-                            "[StreamingService] Error getting reminders:",
-                            listError
-                        );
-
-                        // Send error response back to Python
-                        if (
-                            request_id &&
-                            this.websocket &&
-                            this.websocket.readyState === WebSocket.OPEN
-                        ) {
-                            const errorResponse = {
-                                type: "reminder_response",
-                                request_id: request_id,
-                                data: [],
-                                status: "error",
-                                message:
-                                    listError instanceof Error
-                                        ? listError.message
-                                        : "Failed to get reminders",
-                            };
-                            this.websocket.send(JSON.stringify(errorResponse));
-                            console.log(
-                                "[StreamingService] Sent error response back to Python:",
-                                errorResponse
-                            );
-                        }
-                    }
-                    break;
-
-                case "update":
-                    const updateResult = await window.electron.updateReminder(
-                        data.reminder_id,
-                        data.updates
-                    );
-                    console.log(
-                        "[StreamingService] Update reminder result:",
-                        updateResult
-                    );
-                    break;
-
-                case "delete":
-                    const deleteResult = await window.electron.deleteReminder(
-                        data.reminder_id
-                    );
-                    console.log(
-                        "[StreamingService] Delete reminder result:",
-                        deleteResult
-                    );
-                    break;
-
-                default:
-                    console.warn(
-                        "[StreamingService] Unknown reminder action:",
-                        action
-                    );
-            }
-        } catch (error) {
-            console.error(
-                "[StreamingService] Error handling reminder request:",
-                error
-            );
-        }
-    }
-
-    private async handleWorkspaceRequest(message: any) {
-        try {
-            const { action, data, request_id } = message;
-
-            console.log(
-                "[StreamingService] Handling workspace request:",
-                action,
-                data
-            );
-
-            // Use the Electron API to handle the workspace request
-            const result = await window.electron.handleWorkspaceRequest({
-                action,
-                ...data,
-            });
-
-            console.log("[StreamingService] Workspace request result:", result);
-
-            // Send response back to Python for list-type actions
-            if (
-                request_id &&
-                this.websocket &&
-                this.websocket.readyState === WebSocket.OPEN
-            ) {
-                const response = {
-                    type: "workspace_response",
-                    request_id: request_id,
-                    data: result.data || result,
-                    status: result.status || "success",
-                    message: result.message,
-                };
-                this.websocket.send(JSON.stringify(response));
-                console.log(
-                    "[StreamingService] Sent workspace response back to Python:",
-                    response
-                );
-            }
-        } catch (error) {
-            console.error(
-                "[StreamingService] Error handling workspace request:",
-                error
-            );
-
-            // Send error response back to Python
-            const { request_id } = message;
-            if (
-                request_id &&
-                this.websocket &&
-                this.websocket.readyState === WebSocket.OPEN
-            ) {
-                const errorResponse = {
-                    type: "workspace_response",
-                    request_id: request_id,
-                    data: null,
-                    status: "error",
-                    message:
-                        error instanceof Error
-                            ? error.message
-                            : "Failed to handle workspace request",
-                };
-                this.websocket.send(JSON.stringify(errorResponse));
-                console.log(
-                    "[StreamingService] Sent workspace error response back to Python:",
-                    errorResponse
-                );
-            }
-        }
-    }
-
-    private async handleMemoryRequest(message: any) {
-        try {
-            const { action, data, request_id } = message;
-
-            console.log(
-                "[StreamingService] Handling memory request:",
-                action,
-                data
-            );
-
-            // Use the Electron API to handle the memory request
-            const result = await window.electron.handleMemoryRequest({
-                action,
-                ...data,
-            });
-
-            console.log("[StreamingService] Memory request result:", result);
-
-            // Send response back to Python for list/search actions that need responses
-            if (
-                request_id &&
-                this.websocket &&
-                this.websocket.readyState === WebSocket.OPEN
-            ) {
-                const response = {
-                    type: "memory_response",
-                    request_id: request_id,
-                    data: result.data || result,
-                    status: result.status || "success",
-                    message: result.message,
-                };
-                this.websocket.send(JSON.stringify(response));
-                console.log(
-                    "[StreamingService] Sent memory response back to Python:",
-                    response
-                );
-            }
-        } catch (error) {
-            console.error(
-                "[StreamingService] Error handling memory request:",
-                error
-            );
-
-            // Send error response back to Python
-            const { request_id } = message;
-            if (
-                request_id &&
-                this.websocket &&
-                this.websocket.readyState === WebSocket.OPEN
-            ) {
-                const errorResponse = {
-                    type: "memory_response",
-                    request_id: request_id,
-                    data: null,
-                    status: "error",
-                    message:
-                        error instanceof Error
-                            ? error.message
-                            : "Failed to handle memory request",
-                };
-                this.websocket.send(JSON.stringify(errorResponse));
-                console.log(
-                    "[StreamingService] Sent memory error response back to Python:",
-                    errorResponse
-                );
-            }
-        }
-    }
-
-    private async handleMCPRequest(message: any) {
-        try {
-            const { mcp_name, data, request_id } = message;
-
-            console.log(
-                "[StreamingService] Handling MCP request:",
-                mcp_name,
-                data
-            );
-
-            try {
-                const resp = await window.electron.callMCPService({
-                    mcp_name,
-                    data,
-                });
-
-                console.log(
-                    "[StreamingService] callMCPService response:",
-                    resp
-                );
-
-                if (
-                    request_id &&
-                    this.websocket &&
-                    this.websocket.readyState === WebSocket.OPEN
-                ) {
-                    const successResponse = {
-                        type: "mcp_response",
-                        request_id: request_id,
-                        mcp_name: mcp_name,
-                        data: resp || {},
-                    };
-
-                    if (resp != null) {
-                        console.log("Sending message.");
-                        this.websocket.send(JSON.stringify(successResponse));
-                    }
-                }
-            } catch (callError) {
-                console.error(
-                    `[StreamingService] Error calling MCP ${mcp_name} via main process:`,
-                    callError
-                );
-
-                if (
-                    request_id &&
-                    this.websocket &&
-                    this.websocket.readyState === WebSocket.OPEN
-                ) {
-                    const errorResponse = {
-                        type: "mcp_response",
-                        request_id: request_id,
-                        mcp_name: mcp_name,
-                        data: null,
-                        status: "error",
-                        message:
-                            callError instanceof Error
-                                ? callError.message
-                                : "Failed to call MCP service",
-                    };
-                    this.websocket.send(JSON.stringify(errorResponse));
-                }
-            }
-        } catch (error) {
-            console.error(
-                "[StreamingService] Error handling MCP request:",
-                error
-            );
-
-            const { request_id, mcp_name } = message;
-            if (
-                request_id &&
-                this.websocket &&
-                this.websocket.readyState === WebSocket.OPEN
-            ) {
-                const errorResponse = {
-                    type: "mcp_response",
-                    request_id: request_id,
-                    mcp_name: mcp_name || "unknown",
-                    data: null,
-                    status: "error",
-                    message:
-                        error instanceof Error
-                            ? error.message
-                            : "Failed to handle MCP request",
-                };
-                this.websocket.send(JSON.stringify(errorResponse));
-            }
-        }
-    }
-
-    private async handleBrowserAutomationRequest(message: any) {
-        try {
-            const { type, action, data, request_id } = message;
-
-            // Use the Electron API to handle the browser automation request
-            const result = await window.electron.handleBrowserAutomationRequest(
-                {
-                    type,
-                    action,
-                    data,
-                }
-            );
-
-            console.log(
-                "[StreamingService] Browser automation request result:",
-                result
-            );
-
-            // Send response back to Python
-            if (
-                request_id &&
-                this.websocket &&
-                this.websocket.readyState === WebSocket.OPEN
-            ) {
-                const response = {
-                    type: "browser_automation_response",
-                    request_id: request_id,
-                    data: result.data || result,
-                    status: result.status || "success",
-                    message: result.message,
-                };
-                this.websocket.send(JSON.stringify(response));
-                console.log(
-                    "[StreamingService] Sent browser automation response back to Python:",
-                    response
-                );
-            }
-        } catch (error) {
-            console.error(
-                "[StreamingService] Error handling browser automation request:",
-                error
-            );
-
-            // Send error response back to Python
-            const { request_id } = message;
-            if (
-                request_id &&
-                this.websocket &&
-                this.websocket.readyState === WebSocket.OPEN
-            ) {
-                const errorResponse = {
-                    type: "browser_automation_response",
-                    request_id: request_id,
-                    data: null,
-                    status: "error",
-                    message:
-                        error instanceof Error
-                            ? error.message
-                            : "Failed to handle browser automation request",
-                };
-                this.websocket.send(JSON.stringify(errorResponse));
-                console.log(
-                    "[StreamingService] Sent browser automation error response back to Python:",
-                    errorResponse
-                );
-            }
-        }
-    }
-
-    private sendAudioToServer(audioData: Int16Array) {
-        if (!this.websocket || this.websocket.readyState !== WebSocket.OPEN) {
-            return;
-        }
-
-        // Don't send audio if microphone is muted
-        if (this.isMicrophoneMuted) {
-            return;
-        }
-
-        try {
-            // Convert Int16Array to base64
-            const uint8Array = new Uint8Array(audioData.buffer);
-            let binaryString = "";
-            for (let i = 0; i < uint8Array.length; i++) {
-                binaryString += String.fromCharCode(uint8Array[i]);
-            }
-            const base64Data = btoa(binaryString);
-
-            // Always send as "audio" - server handles wake word vs session routing
-            const message = {
-                type: "audio",
-                mime_type: "audio/pcm",
-                data: base64Data,
-            };
-
-            this.websocket.send(JSON.stringify(message));
-
-            // Emit audio data for visualization
-            if (this.onInputAudioData) {
-                const float32Data = new Float32Array(audioData.length);
-                for (let i = 0; i < audioData.length; i++) {
-                    float32Data[i] =
-                        audioData[i] / (audioData[i] < 0 ? 0x8000 : 0x7fff);
-                }
-                this.onInputAudioData(float32Data);
-            }
-        } catch (error) {
-            console.error("[StreamingService] Error sending audio:", error);
-        }
-    }
-
     private captureFrame(): void {
-        if (
-            !this.videoElement ||
-            !this.canvas ||
-            !this.websocket ||
-            !this.isVideoEnabledDefault
-        ) {
-            return;
-        }
+        if (!this.videoElement || !this.canvas) return;
+
+        const ctx = this.canvas.getContext("2d");
+        if (!ctx) return;
 
         try {
-            const ctx = this.canvas.getContext("2d");
-            if (!ctx) return;
-
             // Draw current video frame to canvas
-            ctx.drawImage(
-                this.videoElement,
-                0,
-                0,
-                this.canvas.width,
-                this.canvas.height
+            ctx.drawImage(this.videoElement, 0, 0);
+
+            // Convert to JPEG blob
+            this.canvas.toBlob(
+                (blob) => {
+                    if (blob) {
+                        // Convert blob to base64 and send via IPC
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            if (typeof reader.result === "string") {
+                                const base64Data = reader.result.split(",")[1];
+                                this.sendVideoToServer(base64Data);
+                            }
+                        };
+                        reader.readAsDataURL(blob);
+                    }
+                },
+                "image/jpeg",
+                this.jpegQuality
             );
-
-            // Convert to JPEG and get base64 data
-            const base64Image = this.canvas
-                .toDataURL("image/jpeg", this.jpegQuality)
-                .split(",")[1];
-
-            // Send to agent
-            const message = {
-                type: "video",
-                mime_type: "image/jpeg",
-                data: base64Image,
-            };
-
-            this.websocket.send(JSON.stringify(message));
         } catch (error) {
-            console.error("[UnifiedStreaming] Frame capture failed:", error);
+            console.error("[UnifiedStreaming] Frame capture error:", error);
         }
     }
 
-    private playAudioFromAgent(base64Data: string) {
+    private playAudioFromAgent(audioData: string): void {
+        if (!this.playerNode) return;
+
         try {
-            // Decode base64 to binary data
-            const binaryData = atob(base64Data);
-            const uint8Array = new Uint8Array(binaryData.length);
-            for (let i = 0; i < binaryData.length; i++) {
-                uint8Array[i] = binaryData.charCodeAt(i);
+            // Decode base64 audio data
+            const binaryString = atob(audioData);
+            const audioBuffer = new Int16Array(binaryString.length / 2);
+
+            for (let i = 0; i < audioBuffer.length; i++) {
+                const byte1 = binaryString.charCodeAt(i * 2);
+                const byte2 = binaryString.charCodeAt(i * 2 + 1);
+                audioBuffer[i] = (byte2 << 8) | byte1;
             }
 
-            // Convert to Int16Array
-            const int16Array = new Int16Array(uint8Array.buffer);
+            // Send audio data to player worklet
+            this.playerNode.port.postMessage({
+                type: "audioData",
+                data: audioBuffer,
+            });
 
-            // Apply volume and convert to Float32Array for playback
-            const float32Data = new Float32Array(int16Array.length);
-            for (let i = 0; i < int16Array.length; i++) {
-                const sample =
-                    int16Array[i] / (int16Array[i] < 0 ? 0x8000 : 0x7fff);
-                float32Data[i] = sample * this.outputVolume;
-            }
-
-            // Send to player worklet
-            if (this.playerNode) {
-                this.playerNode.port.postMessage({
-                    type: "audioData",
-                    data: int16Array,
-                });
-            }
-
-            // Emit audio data for visualization
             if (this.onOutputAudioData) {
+                const float32Data = new Float32Array(audioBuffer.length);
+                for (let i = 0; i < audioBuffer.length; i++) {
+                    float32Data[i] =
+                        audioBuffer[i] / (audioBuffer[i] < 0 ? 0x8000 : 0x7fff);
+                }
                 this.onOutputAudioData(float32Data);
             }
         } catch (error) {
@@ -1410,34 +631,38 @@ class StreamingService {
         }
     }
 
-    sendToServer(type: string, data?: any) {
-        if (this.websocket && this.websocket.readyState === WebSocket.OPEN) {
-            try {
-                const message = {
-                    type: type,
-                    ...data,
-                };
-                this.websocket.send(JSON.stringify(message));
-            } catch (error) {
-                console.warn(
-                    "[UnifiedStreaming] Failed to send message to server:",
-                    error
-                );
+    private sendAudioToServer(audioData: Int16Array): void {
+        // Convert Int16Array to base64 string for transmission
+        const base64Data = btoa(
+            String.fromCharCode(...new Uint8Array(audioData.buffer))
+        );
+
+        window.electron.sendAudio({
+            data: base64Data,
+            mime_type: "audio/pcm",
+        });
+
+        // Call callback for monitoring
+        if (this.onInputAudioData) {
+            const float32Data = new Float32Array(audioData.length);
+            for (let i = 0; i < audioData.length; i++) {
+                float32Data[i] =
+                    audioData[i] / (audioData[i] < 0 ? 0x8000 : 0x7fff);
             }
+            this.onInputAudioData(float32Data);
         }
     }
 
-    // Getters
-    getIsConnected(): boolean {
-        return this.isConnected;
+    private sendVideoToServer(base64Data: string): void {
+        window.electron.sendVideo({
+            data: base64Data,
+            mime_type: "image/jpeg",
+        });
     }
 
-    getIsInSession(): boolean {
-        return this.isStreaming;
-    }
-
-    getIsStreaming(): boolean {
-        return this.isStreaming;
+    // State getters
+    isPlayingAudio(): boolean {
+        return this.isCurrentlyPlayingAudio;
     }
 
     getisVideoEnabledDefault(): boolean {
@@ -1457,7 +682,8 @@ class StreamingService {
     }
 
     getWebSocket(): WebSocket | null {
-        return this.websocket;
+        // WebSocket is now managed by main process
+        return null;
     }
 }
 

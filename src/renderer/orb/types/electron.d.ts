@@ -49,8 +49,6 @@ interface MemoryStats {
     executionCount: number;
     uniqueToolsUsed: number;
     topTools: Record<string, number>;
-    lastAnalysis: string | null;
-    analysisInProgress: boolean;
     memories: Memory[];
 }
 
@@ -191,84 +189,27 @@ type BrowserAutomationRequestData = {
 declare global {
     interface Window {
         electron: {
-            // === IPC COMMUNICATION ===
-            send: (
-                channel: "show-orb" | "hide-orb" | "notify-auth-success",
-                ...args: any[]
-            ) => void;
-            receive: (
-                channel:
-                    | "error"
-                    | "start-proactive-session"
-                    | "auth-success"
-                    | "auth-logout",
-                func: (...args: any[]) => void
-            ) => void;
-
-            // === BASIC SERVICES ===
-            reportError: (error: string, source: string) => Promise<void>;
-            getKey: (keyName: string) => Promise<string | null>;
+            // === AUDIO/VIDEO STREAMING ===
+            sendAudio: (data: any) => void;
+            sendVideo: (data: any) => void;
 
             // === SCREEN CAPTURE ===
             getScreenSources: () => Promise<ScreenSource[]>;
 
-            // === REMINDERS ===
-            saveReminder: (
-                reminderData: ReminderData
-            ) => Promise<ReminderServiceResponse>;
-            getAllReminders: () => Promise<Reminder[]>;
-            updateReminder: (
-                id: string,
-                updates: ReminderUpdates
-            ) => Promise<ReminderServiceResponse>;
-            deleteReminder: (id: string) => Promise<ReminderDeleteResponse>;
+            // === SESSION MANAGEMENT ===
+            endSession: () => void;
 
-            // === WORKSPACES ===
-            handleWorkspaceRequest: (data: WorkspaceRequestData) => Promise<
-                EventsServiceResponse<{
-                    workspaces?: Workspace[];
-                    workspace?: Workspace;
-                    stats?: WorkspaceStats;
-                    total?: number;
-                }>
-            >;
-
-            // === MEMORY ===
-            handleMemoryRequest: (data: MemoryRequestData) => Promise<
-                EventsServiceResponse<{
-                    memories?: Memory[];
-                    memory?: Memory;
-                    stats?: MemoryStats;
-                    total?: number;
-                }>
-            >;
-
-            // === MCP ===
-            callMCPService: (payload: {
-                mcp_name: string;
-                data?: any;
-            }) => Promise<EventsServiceResponse<any>>;
-
-            // === BROWSER AUTOMATION ===
-            handleBrowserAutomationRequest: (
-                data: BrowserAutomationRequestData
-            ) => Promise<
-                EventsServiceResponse<{
-                    context_id?: string;
-                    live_url?: string;
-                    window_opened?: boolean;
-                }>
-            >;
-
-            // === AUTHENTICATION ===
-            authRegister: (userData: RegisterData) => Promise<AuthResponse>;
-            authLogin: (credentials: LoginCredentials) => Promise<AuthResponse>;
-            authGetCurrentUser: (token: string) => Promise<User>;
-            authRefreshToken: (token: string) => Promise<AuthResponse>;
-            authCheckTokenRefresh: (token: string) => Promise<boolean>;
-            authGetToken: () => Promise<string | null>;
-            authClearToken: () => Promise<void>;
-            authIsAuthenticated: () => Promise<boolean>;
+            // === EVENT LISTENERS ===
+            onServerInitializationChanged: (
+                callback: (data: any) => void
+            ) => void;
+            onStopAudioPlayback: (callback: (data: any) => void) => void;
+            removeServerInitializationChangedListener: (
+                callback: (data: any) => void
+            ) => void;
+            removeStopAudioPlaybackListener: (
+                callback: (data: any) => void
+            ) => void;
         };
     }
 }

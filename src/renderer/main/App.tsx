@@ -1,5 +1,4 @@
 import React from "react";
-import SettingsPage from "./pages/SettingsPage";
 import Configuration from "./pages/Configuration";
 import RemindersPage from "./pages/RemindersPage";
 import WorkspacesPage from "./pages/WorkspacesPage";
@@ -13,18 +12,18 @@ import { FontProvider } from "./contexts/FontContext";
 import { OrbColorsProvider } from "./contexts/OrbColorsContext";
 
 // Authentication components
-import LoadingScreen from "./components/LoadingScreen";
+import LoadingScreen from "./components/loading/LoadingScreen";
 import AuthenticationModal from "./components/AuthenticationModal";
 import UserInfo from "./components/UserInfo";
 import { useAuth } from "./hooks/useAuth";
+import { useConnection } from "./hooks/useConnection";
 
 // Main App content component (needs to be separate to use useTheme hook)
 function AppContent() {
     const { theme } = useTheme();
-    const { user, loading, authService, login, register, logout } = useAuth();
-
+    const { user, isAuthenticated, login, register, logout } = useAuth();
+    const { isServerInitialized } = useConnection();
     const [page, setPage] = useState("");
-    const [currentTime, setCurrentTime] = useState(new Date());
     const [menuOpen, setMenuOpen] = useState(false);
     const [isLoaded, setIsLoaded] = useState(false);
     const [editMode, setEditMode] = useState(false);
@@ -36,19 +35,7 @@ function AppContent() {
     });
     const widgetGridRef = useRef<WidgetGridRef>(null);
 
-    // Authentication state
     const [authModalOpen, setAuthModalOpen] = useState(false);
-    const [authTestPanelOpen, setAuthTestPanelOpen] = useState(false);
-    const [authenticationJustSucceeded, setAuthenticationJustSucceeded] =
-        useState(false);
-
-    useEffect(() => {
-        const timer = setInterval(() => {
-            setCurrentTime(new Date());
-        }, 1000);
-
-        return () => clearInterval(timer);
-    }, []);
 
     useEffect(() => {
         // Trigger the blur-in effect after component mounts
@@ -78,50 +65,13 @@ function AppContent() {
         };
     }, []);
 
-    // Keyboard shortcut for auth test panel (Ctrl+Shift+A)
+    // Set modal visibility based on authentication state from useAuth
     useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.ctrlKey && event.shiftKey && event.key === "A") {
-                event.preventDefault();
-                setAuthTestPanelOpen((prev) => !prev);
-            }
-        };
-
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, []);
-
-    // Show auth modal if not authenticated and not loading
-    useEffect(() => {
-        // Only open modal if:
-        // 1. Not loading
-        // 2. No user authenticated
-        // 3. Modal is not already open
-        // 4. Authentication didn't just succeed (prevent race condition)
-        if (
-            !loading &&
-            !user &&
-            !authModalOpen &&
-            !authenticationJustSucceeded
-        ) {
-            setAuthModalOpen(true);
-        }
-
-        // Reset the flag after a short delay to allow for normal modal opening in future
-        if (authenticationJustSucceeded) {
-            const timer = setTimeout(() => {
-                setAuthenticationJustSucceeded(false);
-            }, 1000);
-            return () => clearTimeout(timer);
-        }
-    }, [loading, user, authModalOpen, authenticationJustSucceeded]);
+        setAuthModalOpen(!isAuthenticated);
+    }, [isAuthenticated]);
 
     const toggleMenu = () => {
         setMenuOpen(!menuOpen);
-    };
-
-    const toSettingsPage = () => {
-        setPage("settings");
     };
 
     const toConfiguration = () => {
@@ -144,41 +94,25 @@ function AppContent() {
         setPage("");
     };
 
-    const handleAuthRequired = () => {
-        setAuthModalOpen(true);
-    };
-
     const handleAuthSuccess = (authenticatedUser: any) => {
-        // Close modal immediately and set flag to prevent reopening
+        // Just close the modal - user state is managed by useAuth hook
         setAuthModalOpen(false);
-        setAuthenticationJustSucceeded(true);
-
-        // The useAuth hook will update the user state asynchronously
-        // The flag prevents the modal from reopening due to race condition
-
-        // Notify orb window to retry server connection after authentication
-        window.electron.notifyAuthSuccess();
     };
 
     const handleLogout = async () => {
-        // Notify orb window to disconnect from server before logout
-        window.electron.notifyLogout();
-
         await logout();
+        // Just open the modal - user clearing is handled by useAuth hook
         setAuthModalOpen(true);
     };
 
-    // Show loading screen while initializing auth
-    if (loading) {
+    // Show loading screen while initializing server
+    if (isAuthenticated && !isServerInitialized) {
         return <LoadingScreen />;
     }
 
     let pageComponent;
 
     switch (page) {
-        case "settings":
-            pageComponent = <SettingsPage goBack={toHomePage} />;
-            break;
         case "configuration":
             pageComponent = <Configuration goBack={toHomePage} />;
             break;
@@ -533,9 +467,8 @@ function AppContent() {
                 {/* Authentication Modal */}
                 <AuthenticationModal
                     isOpen={authModalOpen}
-                    onClose={() => (user ? setAuthModalOpen(false) : null)} // Only allow closing if authenticated
+                    onClose={() => (user ? setAuthModalOpen(false) : null)} // Only allow closing if authenticated (user exists)
                     onAuthenticated={handleAuthSuccess}
-                    authService={authService}
                     login={login}
                     register={register}
                 />

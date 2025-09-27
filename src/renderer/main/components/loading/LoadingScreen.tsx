@@ -8,7 +8,7 @@ const LoadingScreen: React.FC = () => {
                 <h2 className="text-xl font-semibold text-white mb-2">
                     Luna AI
                 </h2>
-                <p className="text-gray-400">Initializing authentication...</p>
+                <p className="text-gray-400">Initializing, please wait...</p>
             </div>
         </div>
     );

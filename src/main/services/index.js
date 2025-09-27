@@ -14,6 +14,7 @@ const { getMCPManagerService } = require("./agent/mcp-manager-service.js");
  * @returns {Promise<Object>} A promise that resolves with an object containing all service instances.
  */
 async function initializeServices() {
+    await getMCPManagerService();
     await getEventsService();
     getCredentialsService();
     getSettingsService();
@@ -21,7 +22,6 @@ async function initializeServices() {
     await getReminderService();
     await getMemoryService();
     getOverlayService();
-    await getMCPManagerService();
 }
 
 module.exports = {

@@ -33,6 +33,14 @@ class MCPManagerService {
     async callMCPService(serviceName, data) {
         const serviceInfo = this.mcpServices.get(serviceName);
 
+        if (!serviceInfo) {
+            throw new Error(`MCP service '${serviceName}' not found`);
+        }
+
+        if (!serviceInfo.ready) {
+            throw new Error(`MCP service '${serviceName}' is not ready yet`);
+        }
+
         const url = serviceInfo.url;
 
         const res = await fetch(url, {
@@ -83,8 +91,6 @@ class MCPManagerService {
             if (buffer.trim().startsWith("data:")) {
                 json = JSON.parse(buffer.trim().slice(5));
             }
-
-            logger.info("SSE event (final):", json);
 
             return json;
         } else {
@@ -145,6 +151,153 @@ class MCPManagerService {
     }
 
     /**
+     * Check if all MCP services are ready
+     * @returns {boolean} - True if all services are ready
+     */
+    areAllServicesReady() {
+        if (this.mcpServices.size === 0) {
+            return false;
+        }
+
+        for (const serviceInfo of this.mcpServices.values()) {
+            if (!serviceInfo.ready) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Get the status of all MCP services
+     * @returns {Object} - Object with service statuses
+     */
+    getServiceStatuses() {
+        const statuses = {};
+        for (const [serviceKey, serviceInfo] of this.mcpServices.entries()) {
+            statuses[serviceKey] = {
+                ready: serviceInfo.ready,
+                uptime: Date.now() - serviceInfo.startTime,
+                url: serviceInfo.url,
+            };
+        }
+        return statuses;
+    }
+
+    /**
+     * Wait for all MCP services to be ready using health checks
+     */
+    async waitForAllServicesReady() {
+        const serviceKeys = Array.from(this.mcpServices.keys());
+        const healthCheckPromises = serviceKeys.map((serviceKey) =>
+            this.waitForServiceReady(serviceKey)
+        );
+
+        await Promise.all(healthCheckPromises);
+        logger.success(
+            "MCPManager",
+            "All MCP services are ready and responding"
+        );
+    }
+
+    /**
+     * Wait for a specific MCP service to be ready using health checks
+     * @param {string} serviceKey - The service key to check
+     * @param {number} maxAttempts - Maximum number of health check attempts (default: 30)
+     * @param {number} intervalMs - Interval between health checks in milliseconds (default: 1000)
+     */
+    async waitForServiceReady(serviceKey, maxAttempts = 30, intervalMs = 1000) {
+        const serviceInfo = this.mcpServices.get(serviceKey);
+        if (!serviceInfo) {
+            throw new Error(`Service '${serviceKey}' not found`);
+        }
+
+        logger.info(
+            "MCPManager",
+            `Waiting for service '${serviceKey}' to be ready...`
+        );
+
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                const isReady = await this.checkServiceHealth(serviceKey);
+                if (isReady) {
+                    // Mark service as ready
+                    serviceInfo.ready = true;
+                    logger.success(
+                        "MCPManager",
+                        `Service '${serviceKey}' is ready (attempt ${attempt})`
+                    );
+                    return true;
+                }
+            } catch (error) {
+                logger.debug(
+                    "MCPManager",
+                    `Health check failed for '${serviceKey}' (attempt ${attempt}): ${error.message}`
+                );
+            }
+
+            if (attempt < maxAttempts) {
+                await new Promise((resolve) => setTimeout(resolve, intervalMs));
+            }
+        }
+
+        throw new Error(
+            `Service '${serviceKey}' failed to become ready after ${maxAttempts} attempts`
+        );
+    }
+
+    /**
+     * Check if an MCP service is healthy and ready to accept requests
+     * @param {string} serviceKey - The service key to check
+     * @returns {Promise<boolean>} - True if service is ready
+     */
+    async checkServiceHealth(serviceKey) {
+        const serviceInfo = this.mcpServices.get(serviceKey);
+        if (!serviceInfo) {
+            return false;
+        }
+
+        try {
+            // Send a simple ping/health check request
+            const healthRequest = {
+                jsonrpc: "2.0",
+                id: `health-check-${Date.now()}`,
+                method: "initialize",
+                params: {
+                    protocolVersion: "2024-11-05",
+                    capabilities: {},
+                    clientInfo: {
+                        name: "luna-ai",
+                        version: "1.0.0",
+                    },
+                },
+            };
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+
+            const response = await fetch(serviceInfo.url, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json, text/event-stream",
+                },
+                body: JSON.stringify(healthRequest),
+                signal: controller.signal,
+            });
+
+            clearTimeout(timeoutId);
+
+            // Service is ready if it responds with any HTTP status
+            // (even error responses mean the service is up and processing requests)
+            return response.status < 500; // Accept 2xx, 3xx, 4xx but not 5xx
+        } catch {
+            // Connection refused, timeout, or other network errors mean service isn't ready
+            return false;
+        }
+    }
+
+    /**
      * Start all configured MCP services
      */
     async startMCPServices() {
@@ -156,6 +309,16 @@ class MCPManagerService {
         for (const [serviceKey, config] of services) {
             await this.startMCPService(serviceKey, config);
         }
+
+        logger.info(
+            "MCPManager",
+            "Waiting for all MCP services to be ready..."
+        );
+
+        // Wait for all services to be ready using health checks
+        await this.waitForAllServicesReady();
+
+        logger.info("MCPManager", "MCP services initialization complete");
     }
 
     /**
@@ -313,7 +476,7 @@ class MCPManagerService {
             process: mcpProcess,
             config: config,
             url: `http://localhost:${port}/mcp`,
-            ready: true,
+            ready: false, // Will be set to true after health check passes
             startTime: Date.now(),
         };
 

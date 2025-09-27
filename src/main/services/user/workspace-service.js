@@ -5,6 +5,7 @@ const path = require("path");
 const os = require("os");
 const fs = require("fs");
 const { v4: uuidv4 } = require("uuid");
+const { logger } = require("../../utils");
 
 /**
  * @class WorkspaceService
@@ -233,8 +234,9 @@ class WorkspaceService {
 
         this.store.set(`workspaces.${workspace.id}`, workspace);
 
-        console.log(
-            `[WORKSPACE] Created workspace: ${workspaceName} (${workspace.id})`
+        logger.debug(
+            "WorkspaceService",
+            `Created workspace: ${workspaceName} (${workspace.id})`
         );
 
         return {
@@ -251,17 +253,21 @@ class WorkspaceService {
 
     /**
      * Launch a workspace
-     * @param {string} workspaceId - Workspace ID or name
+     * @param {Object} requestData - Request data containing workspaceId (or legacy workspaceId string)
      * @returns {Object} - Result with status and launch results
      */
-    async launchWorkspace(workspaceId) {
-        const workspace = this.getWorkspace(workspaceId);
-        if (!workspace) {
-            return {
-                status: "error",
-                message: `Workspace not found: ${workspaceId}`,
-            };
+    async launchWorkspace(requestData) {
+        // Support both new object format and legacy string format for backward compatibility
+        const workspaceId =
+            typeof requestData === "object"
+                ? requestData.workspaceId || requestData.id
+                : requestData;
+        const workspaceResult = this.getWorkspace(workspaceId);
+        if (workspaceResult.status !== "success") {
+            return workspaceResult;
         }
+
+        const workspace = workspaceResult.data;
 
         const foundPrograms =
             workspace.programs.length > 0
@@ -284,7 +290,11 @@ class WorkspaceService {
         workspace.last_used = new Date().toISOString();
         this.store.set(`workspaces.${workspace.id}`, workspace);
 
-        console.log(`[WORKSPACE] Launched workspace: ${workspace.name}`);
+        logger.debug(
+            "WorkspaceService",
+            `Launched workspace: ${workspace.name}`
+        );
+
         return {
             status: "success",
             workspace_name: workspace.name,
@@ -371,64 +381,108 @@ class WorkspaceService {
 
     /**
      * Get all workspaces
-     * @returns {Array} - Array of all workspaces
+     * @returns {Object} - Result with status and workspaces array
      */
     getAllWorkspaces() {
-        const workspacesData = this.store.get("workspaces", {});
-        return Object.values(workspacesData);
+        try {
+            const workspacesData = this.store.get("workspaces", {});
+            const workspaces = Object.values(workspacesData);
+            return { status: "success", data: workspaces };
+        } catch (error) {
+            console.error("[WORKSPACE] Error getting workspaces:", error);
+            return { status: "error", message: error.message };
+        }
     }
 
     /**
      * Get a specific workspace by ID or name
-     * @param {string} identifier - Workspace ID or name
-     * @returns {Object|null} - The workspace or null if not found
+     * @param {Object|string} requestData - Request data containing identifier, or legacy identifier string
+     * @returns {Object} - Result with status and workspace data
      */
-    getWorkspace(identifier) {
-        const allWorkspaces = this.getAllWorkspaces();
-        return (
-            allWorkspaces.find(
+    getWorkspace(requestData) {
+        // Support both new object format and legacy string format for backward compatibility
+        const identifier =
+            typeof requestData === "object"
+                ? requestData.identifier || requestData.id
+                : requestData;
+        try {
+            const allWorkspacesResult = this.getAllWorkspaces();
+            if (allWorkspacesResult.status !== "success") {
+                return allWorkspacesResult;
+            }
+
+            const allWorkspaces = allWorkspacesResult.data;
+            const workspace = allWorkspaces.find(
                 (ws) => ws.id === identifier || ws.name === identifier
-            ) || null
-        );
+            );
+
+            if (!workspace) {
+                return { status: "error", message: "Workspace not found" };
+            }
+
+            return { status: "success", data: workspace };
+        } catch (error) {
+            console.error("[WORKSPACE] Error getting workspace:", error);
+            return { status: "error", message: error.message };
+        }
     }
 
     /**
      * Search workspaces
-     * @param {string} query - Search query
-     * @returns {Array} - Array of matching workspaces
+     * @param {Object} requestData - Request data containing query
+     * @returns {Object} - Result with status and matching workspaces array
      */
-    searchWorkspaces(query) {
-        const queryLower = query.toLowerCase();
-        const allWorkspaces = this.getAllWorkspaces();
+    searchWorkspaces(requestData) {
+        const { query } = requestData;
+        try {
+            const queryLower = query.toLowerCase();
+            const allWorkspacesResult = this.getAllWorkspaces();
+            if (allWorkspacesResult.status !== "success") {
+                return allWorkspacesResult;
+            }
 
-        return allWorkspaces.filter(
-            (ws) =>
-                ws.name.toLowerCase().includes(queryLower) ||
-                (ws.description &&
-                    ws.description.toLowerCase().includes(queryLower)) ||
-                ws.programs.some((p) => p.toLowerCase().includes(queryLower)) ||
-                ws.links.some((l) => l.toLowerCase().includes(queryLower))
-        );
+            const allWorkspaces = allWorkspacesResult.data;
+
+            const workspaces = allWorkspaces.filter(
+                (ws) =>
+                    ws.name.toLowerCase().includes(queryLower) ||
+                    (ws.description &&
+                        ws.description.toLowerCase().includes(queryLower)) ||
+                    ws.programs.some((p) =>
+                        p.toLowerCase().includes(queryLower)
+                    ) ||
+                    ws.links.some((l) => l.toLowerCase().includes(queryLower))
+            );
+
+            return { status: "success", data: workspaces };
+        } catch (error) {
+            console.error("[WORKSPACE] Error searching workspaces:", error);
+            return { status: "error", message: error.message };
+        }
     }
 
     /**
      * Delete a workspace
-     * @param {string} identifier - Workspace ID or name
+     * @param {Object} requestData - Request data containing identifier
      * @returns {Object} - Result with status
      */
-    deleteWorkspace(identifier) {
-        const workspace = this.getWorkspace(identifier);
-        if (!workspace) {
-            return {
-                status: "error",
-                message: `Workspace not found: ${identifier}`,
-            };
+    deleteWorkspace(requestData) {
+        const { identifier } = requestData;
+        const workspaceResult = this.getWorkspace(identifier);
+
+        if (workspaceResult.status !== "success") {
+            return workspaceResult;
         }
 
+        const workspace = workspaceResult.data;
+
         this.store.delete(`workspaces.${workspace.id}`);
-        console.log(
-            `[WORKSPACE] Deleted workspace: ${workspace.name} (${workspace.id})`
+
+        logger.debug(
+            "WorkspaceService",
+            `Deleted workspace: ${workspace.name} (${workspace.id})`
         );
+
         return { status: "success" };
     }
 
@@ -437,30 +491,53 @@ class WorkspaceService {
      * @returns {Object} - Result with status and count
      */
     clearAllWorkspaces() {
-        const allWorkspaces = this.getAllWorkspaces();
-        const count = allWorkspaces.length;
-        this.store.delete("workspaces");
+        try {
+            const allWorkspacesResult = this.getAllWorkspaces();
+            if (allWorkspacesResult.status !== "success") {
+                return allWorkspacesResult;
+            }
 
-        console.log(`[WORKSPACE] Cleared ${count} workspace(s)`);
-        return { status: "success", deleted_count: count };
+            const allWorkspaces = allWorkspacesResult.data;
+            const count = allWorkspaces.length;
+            this.store.delete("workspaces");
+
+            logger.debug(`[WORKSPACE] Cleared ${count} workspace(s)`);
+
+            return { status: "success", deleted_count: count };
+        } catch (error) {
+            console.error("[WORKSPACE] Error clearing workspaces:", error);
+            return { status: "error", message: error.message };
+        }
     }
 
     /**
      * Get workspace statistics
-     * @returns {Object} - Workspace statistics
+     * @returns {Object} - Result with status and workspace statistics
      */
     getStats() {
-        const allWorkspaces = this.getAllWorkspaces();
-        return {
-            total_workspaces: allWorkspaces.length,
-            workspaces_with_programs: allWorkspaces.filter(
-                (ws) => ws.programs.length > 0
-            ).length,
-            workspaces_with_links: allWorkspaces.filter(
-                (ws) => ws.links.length > 0
-            ).length,
-            workspace_names: allWorkspaces.map((ws) => ws.name),
-        };
+        try {
+            const allWorkspacesResult = this.getAllWorkspaces();
+            if (allWorkspacesResult.status !== "success") {
+                return allWorkspacesResult;
+            }
+
+            const allWorkspaces = allWorkspacesResult.data;
+            const stats = {
+                total_workspaces: allWorkspaces.length,
+                workspaces_with_programs: allWorkspaces.filter(
+                    (ws) => ws.programs.length > 0
+                ).length,
+                workspaces_with_links: allWorkspaces.filter(
+                    (ws) => ws.links.length > 0
+                ).length,
+                workspace_names: allWorkspaces.map((ws) => ws.name),
+            };
+
+            return { status: "success", data: stats };
+        } catch (error) {
+            console.error("[WORKSPACE] Error getting stats:", error);
+            return { status: "error", message: error.message };
+        }
     }
 }
 

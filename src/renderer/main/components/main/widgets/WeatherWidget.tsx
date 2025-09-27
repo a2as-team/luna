@@ -32,7 +32,7 @@ const WeatherWidget: React.FC<WeatherWidgetProps> = ({
                 setError(null);
 
                 // Use IPC to fetch weather data from main process
-                const data = await window.electron.fetchWeather(city);
+                const data = await window.electron.getWeather(city);
                 setWeather(data);
             } catch (err) {
                 console.error("Failed to fetch weather:", err);

@@ -1,32 +1,9 @@
 const { app, session, BrowserWindow } = require("electron");
 const { createTray } = require("./tray");
-const { createWindows } = require("./windows");
 const { initializeServices } = require("./services");
 const { logger } = require("./utils");
 
 require("dotenv").config();
-
-// Override console.error to add source tracking
-const originalConsoleError = console.error;
-console.error = (...args) => {
-    // Check if this is an untracked error
-    const stack = new Error().stack;
-    const isFromLogger = stack.includes("logger.js");
-
-    if (!isFromLogger) {
-        const timestamp = new Date().toLocaleTimeString("en-US", {
-            hour12: false,
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-            fractionalSecondDigits: 3,
-        });
-        originalConsoleError(`[${timestamp}] [CONSOLE.ERROR]`, ...args);
-        originalConsoleError(`[${timestamp}] [STACK]`, stack);
-    } else {
-        originalConsoleError(...args);
-    }
-};
 
 // Global error handlers for debugging
 process.on("uncaughtException", (error) => {
@@ -40,23 +17,6 @@ process.on("unhandledRejection", (reason, promise) => {
     logger.error("Main", `Reason: ${reason}`);
     console.error("UNHANDLED REJECTION:", reason);
 });
-
-// Add a timer to track when the unknown error occurs
-const startTime = Date.now();
-const logTimer = () => {
-    const elapsed = Date.now() - startTime;
-    console.log(`[Timer] ${elapsed}ms elapsed since startup`);
-};
-
-// Log every second for the first 10 seconds
-const timerInterval = setInterval(() => {
-    logTimer();
-}, 1000);
-
-setTimeout(() => {
-    clearInterval(timerInterval);
-    console.log("[Timer] Stopping timer logging");
-}, 10000);
 
 // Track cleanup state to prevent infinite loop
 let isCleaningUp = false;
@@ -94,10 +54,6 @@ async function initialize() {
                 logger.error("Main", `Nut.js test failed: ${error.message}`);
             }
         }
-
-        logger.info("Main", "Creating windows...");
-        await createWindows();
-        logger.info("Main", "Windows created successfully");
 
         logger.info("Main", "Creating tray...");
         await createTray();
@@ -188,12 +144,20 @@ app.on("window-all-closed", () => {
 /**
  * @description Re-creates windows when the app is activated with no windows open.
  * This is common on macOS when the dock icon is clicked.
+ * Note: Windows are now managed by EventsService, so we don't recreate them here.
  */
 app.on("activate", () => {
     // On OS X it's common to re-create a window in the app when the
     // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) {
-        createWindows();
+    // However, windows are now managed by EventsService during initialization
+    if (
+        process.platform === "darwin" &&
+        BrowserWindow.getAllWindows().length === 0
+    ) {
+        logger.info(
+            "Main",
+            "macOS activate with no windows - windows are managed by EventsService"
+        );
     }
 });
 

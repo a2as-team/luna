@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef } from "react";
-import { AuthService } from "../services/AuthService";
+import { useState, useEffect } from "react";
 
 interface User {
     id: number;
@@ -12,8 +11,6 @@ interface User {
 
 interface UseAuthReturn {
     user: User | null;
-    loading: boolean;
-    authService: AuthService;
     login: (credentials: {
         username: string;
         password: string;
@@ -25,47 +22,45 @@ interface UseAuthReturn {
         tier?: string;
     }) => Promise<void>;
     logout: () => Promise<void>;
-    refreshToken: () => Promise<boolean>;
     isAuthenticated: boolean;
 }
 
 export const useAuth = (): UseAuthReturn => {
     const [user, setUser] = useState<User | null>(null);
-    const [loading, setLoading] = useState(true);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const authServiceRef = useRef<AuthService | null>(null);
-
-    // Initialize AuthService once
-    if (!authServiceRef.current) {
-        authServiceRef.current = new AuthService();
-    }
-
-    const authService = authServiceRef.current;
 
     useEffect(() => {
         initializeAuth();
+
+        // Listen for authentication state changes from main process
+        const handleAuthChange = (data: {
+            isAuthenticated: boolean;
+            user: User | null;
+        }) => {
+            console.log("Authentication state changed:", data);
+            setIsAuthenticated(data.isAuthenticated);
+            setUser(data.user);
+        };
+
+        window.electron.onAuthenticationChanged(handleAuthChange);
+
+        return () => {
+            window.electron.removeAuthenticationChangedListener(
+                handleAuthChange
+            );
+        };
     }, []);
 
     const initializeAuth = async () => {
-        setLoading(true);
-
         try {
-            // Initialize and check for existing auth
-            await authService.initializeAndRefresh();
-
-            const authenticated = await authService.isAuthenticated();
-            setIsAuthenticated(authenticated);
-
-            if (authenticated) {
-                const currentUser = await authService.getCurrentUser();
-                setUser(currentUser);
-            }
+            const currentUser = await window.electron.getUserInfo();
+            setUser(currentUser);
+            setIsAuthenticated(true);
+            console.log(currentUser);
         } catch (error) {
-            console.error("Auth initialization failed:", error);
-            // User will need to login
+            console.log("Not authenticated on initialization:", error);
             setUser(null);
-        } finally {
-            setLoading(false);
+            setIsAuthenticated(false);
         }
     };
 
@@ -73,11 +68,11 @@ export const useAuth = (): UseAuthReturn => {
         username: string;
         password: string;
     }): Promise<void> => {
-        const authData = await authService.login(credentials);
-        console.log("login method called")
-        const currentUser = await authService.getCurrentUser();
-        setUser(currentUser);
-        setIsAuthenticated(true);
+        // Just call the main process directly - authentication event will handle UI updates
+        await window.electron.login(credentials);
+        console.log(
+            "Login request completed - waiting for authentication event"
+        );
     };
 
     const register = async (userData: {
@@ -86,45 +81,30 @@ export const useAuth = (): UseAuthReturn => {
         email?: string;
         tier?: string;
     }): Promise<void> => {
-        const authData = await authService.register({
+        // Just call the main process directly - authentication event will handle UI updates
+        await window.electron.register({
             ...userData,
             tier:
                 (userData.tier as "free" | "premium" | "enterprise") || "free",
         });
-        const currentUser = await authService.getCurrentUser();
-        setUser(currentUser);
-        setIsAuthenticated(true);
+        console.log(
+            "Registration request completed - waiting for authentication event"
+        );
     };
 
     const logout = async (): Promise<void> => {
-        await authService.logout();
-        setUser(null);
-        setIsAuthenticated(false);
-    };
-
-    const refreshToken = async (): Promise<boolean> => {
-        try {
-            const success = await authService.refreshToken();
-            if (!success) {
-                setUser(null);
-                setIsAuthenticated(false);
-            }
-            return success;
-        } catch (error) {
-            setUser(null);
-            setIsAuthenticated(false);
-            return false;
-        }
+        // Just call the main process directly - authentication event will handle UI updates
+        await window.electron.logout();
+        console.log(
+            "Logout request completed - waiting for authentication event"
+        );
     };
 
     return {
         user,
-        loading,
-        authService,
         login,
         register,
         logout,
-        refreshToken,
         isAuthenticated,
     };
 };

@@ -22,32 +22,31 @@ class BrowserAutomationManagerService {
     }
 
     /**
-     * @description Handle browser automation requests from the agent
-     * @param {Object} data - Request data containing action and payload
-     * @returns {Promise<Object>} Response object with status and data
+     * @description Get browser automation context
+     * @returns {Promise<Object>} Response object with context ID
      */
-    async handleRequest(data) {
+    async getContext() {
         try {
-            const { action } = data;
+            const credentialsService = getCredentialsService();
 
-            // Handle different browser actions
-            switch (action) {
-                case "get":
-                    return await this.handleGetContext();
+            const contextId = await credentialsService.getCredentials(
+                this.contextKey
+            );
+            logger.info(
+                "BrowserAutomationManagerService",
+                `Retrieved context ID: ${contextId}`
+            );
 
-                case "save":
-                    return await this.handleSaveContext(data.data || {});
-
-                case "live_url":
-                    return await this.handleLiveUrl(data.data || {});
-
-                default:
-                    throw new Error(`Unknown browser action: ${action}`);
-            }
+            return {
+                status: "success",
+                data: {
+                    context_id: contextId,
+                },
+            };
         } catch (error) {
             logger.error(
                 "BrowserAutomationManagerService",
-                `Error handling request: ${error.message}`
+                `Error getting context: ${error.message}`
             );
             return {
                 status: "error",
@@ -57,80 +56,82 @@ class BrowserAutomationManagerService {
     }
 
     /**
-     * @description Handle get context ID request
+     * @description Save browser automation context
+     * @param {Object} requestData - Request data containing context_id
      * @returns {Promise<Object>} Response object
      */
-    async handleGetContext() {
-        const credentialsService = getCredentialsService();
+    async saveContext(requestData) {
+        try {
+            const credentialsService = getCredentialsService();
+            const { context_id } = requestData;
 
-        const contextId = await credentialsService.getCredentials(
-            this.contextKey
-        );
-        logger.info(
-            "BrowserAutomationManagerService",
-            `Retrieved context ID: ${contextId}`
-        );
+            if (!context_id) {
+                throw new Error("context_id is required for save action");
+            }
 
-        return {
-            status: "success",
-            data: {
-                context_id: contextId,
-            },
-        };
+            await credentialsService.setCredentials(
+                this.contextKey,
+                context_id
+            );
+            logger.info(
+                "BrowserAutomationManagerService",
+                `Saved context ID: ${context_id}`
+            );
+
+            return {
+                status: "success",
+                data: {
+                    context_id: context_id,
+                },
+            };
+        } catch (error) {
+            logger.error(
+                "BrowserAutomationManagerService",
+                `Error saving context: ${error.message}`
+            );
+            return {
+                status: "error",
+                error: error.message,
+            };
+        }
     }
 
     /**
-     * @description Handle save context ID request
-     * @param {Object} data - Request data
+     * @description Open live URL for browser automation
+     * @param {Object} requestData - Request data containing live_url
      * @returns {Promise<Object>} Response object
      */
-    async handleSaveContext(data) {
-        const credentialsService = getCredentialsService();
-        const { context_id } = data;
+    async openLiveUrl(requestData) {
+        try {
+            const { live_url } = requestData;
 
-        if (!context_id) {
-            throw new Error("context_id is required for save action");
+            if (!live_url) {
+                throw new Error("live_url is required for live_url action");
+            }
+
+            await this.openLiveView(live_url);
+            logger.info(
+                "BrowserAutomationManagerService",
+                `Opened live view: ${live_url}`
+            );
+
+            return {
+                status: "success",
+                data: {
+                    live_url: live_url,
+                    window_opened: true,
+                },
+            };
+        } catch (error) {
+            logger.error(
+                "BrowserAutomationManagerService",
+                `Error opening live URL: ${error.message}`
+            );
+            return {
+                status: "error",
+                error: error.message,
+            };
         }
-
-        await credentialsService.setCredentials(this.contextKey, context_id);
-        logger.info(
-            "BrowserAutomationManagerService",
-            `Saved context ID: ${context_id}`
-        );
-
-        return {
-            status: "success",
-            data: {
-                context_id: context_id,
-            },
-        };
-    }
-
-    /**
-     * @description Handle live URL request
-     * @param {Object} data - Request data
-     * @returns {Promise<Object>} Response object
-     */
-    async handleLiveUrl(data) {
-        const { live_url } = data;
-
-        if (!live_url) {
-            throw new Error("live_url is required for live_url action");
-        }
-
-        await this.openLiveView(live_url);
-        logger.info(
-            "BrowserAutomationManagerService",
-            `Opened live view: ${live_url}`
-        );
-
-        return {
-            status: "success",
-            data: {
-                live_url: live_url,
-                window_opened: true,
-            },
-        };
     }
 
     /**

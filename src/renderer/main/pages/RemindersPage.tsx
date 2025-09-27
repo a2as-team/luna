@@ -34,7 +34,7 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
             setError(null);
 
             // Call the Electron API to get all reminders
-            const result = await window.electron.getAllReminders();
+            const result = await window.electron.listReminders();
 
             if (Array.isArray(result)) {
                 setReminders(result);
