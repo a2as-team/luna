@@ -514,14 +514,14 @@ class EventsService extends EventEmitter {
             await this.sendToRenderer("overlay", "server-text", {
                 data: data.content,
                 session: "text",
-                sessionType: data.sessionType
+                sessionType: data.sessionType,
             });
         });
 
         connectionService.on("text-rewrite-complete", async (data) => {
             try {
                 logger.info(
-                    "EventsService", 
+                    "EventsService",
                     "Processing rewrite completion with automation"
                 );
 
@@ -530,21 +530,29 @@ class EventsService extends EventEmitter {
                     getAutomationService,
                 } = require("./overlay/automation-service");
                 const automationService = getAutomationService();
-                
-                const result = await automationService.replaceSelectedText(data.content);
-                
+
+                const result = await automationService.replaceSelectedText(
+                    data.content
+                );
+
                 if (result.success) {
-                    logger.info("EventsService", "Text replacement completed successfully");
-                    
+                    logger.info(
+                        "EventsService",
+                        "Text replacement completed successfully"
+                    );
+
                     // Close the overlay window
                     const overlayWindow = getOverlayWindow();
                     if (overlayWindow && !overlayWindow.isDestroyed()) {
                         overlayWindow.hide();
-                        await this.sendToRenderer("overlay", "cleanup-text-overlay");
+                        await this.sendToRenderer(
+                            "overlay",
+                            "cleanup-text-overlay"
+                        );
                     }
                 } else {
                     logger.error(
-                        "EventsService", 
+                        "EventsService",
                         `Rewrite automation failed: ${result.error}`
                     );
                 }
