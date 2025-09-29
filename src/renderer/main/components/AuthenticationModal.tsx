@@ -114,7 +114,7 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-[rgb(20,10,30)] bg-opacity-40 flex items-center justify-center z-50 backdrop-blur-lg overflow-hidden">
+        <div className="fixed inset-0 bg-transparent flex items-center justify-center z-50 backdrop-blur-2xl overflow-hidden">
             <div className="flex flex-col items-center justify-center aspect-square border border-borderColor rounded-full w-full max-w-[1000px] mx-4 p-36">
                 <div className="flex flex-col items-center justify-center aspect-square border border-borderColor rounded-full w-full max-w-[1000px] mx-4 p-16">
                     <div className="flex flex-col">
@@ -123,13 +123,13 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                         </h2>
 
                         {/* Tab buttons */}
-                        <div className="flex mb-6 bg-glassy rounded-lg p-1">
+                        <div className="flex mb-6 bg-glassy rounded-lg p-1 gap-1">
                             <button
                                 onClick={() => switchMode("login")}
                                 className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
                                     mode === "login"
-                                        ? "bg-blue-600 text-white"
-                                        : "text-gray-300 hover:text-white"
+                                        ? "bg-white/10 text-white"
+                                        : "text-gray-300 hover:text-white hover:bg-white/5"
                                 }`}
                             >
                                 Login
@@ -138,8 +138,8 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                                 onClick={() => switchMode("register")}
                                 className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
                                     mode === "register"
-                                        ? "bg-blue-600 text-white"
-                                        : "text-gray-300 hover:text-white"
+                                        ? "bg-white/10 text-white"
+                                        : "text-gray-300 hover:text-white hover:bg-white/5"
                                 }`}
                             >
                                 Register
@@ -169,7 +169,7 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                                                 username: e.target.value,
                                             }))
                                         }
-                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#70d8ebaa] focus:border-transparent"
                                         placeholder="Enter username"
                                         required
                                         disabled={loading}
@@ -189,7 +189,7 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                                                 password: e.target.value,
                                             }))
                                         }
-                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#70d8ebaa] focus:border-transparent"
                                         placeholder="Enter password"
                                         required
                                         disabled={loading}
@@ -199,7 +199,7 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 text-white font-medium rounded-md transition-colors"
+                                    className="w-full py-2 px-4 bg-[#70d8eb22] hover:bg-[#9bf0ff55] disabled:bg-white/5 border border-[#70d8ebaa] disabled:text-gray-400 text-white font-medium rounded-md transition-colors"
                                 >
                                     {loading ? "Logging in..." : "Login"}
                                 </button>
@@ -225,7 +225,7 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                                                 username: e.target.value,
                                             }))
                                         }
-                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#70d8ebaa] focus:border-transparent"
                                         placeholder="Choose username"
                                         required
                                         disabled={loading}
@@ -245,7 +245,7 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                                                 email: e.target.value,
                                             }))
                                         }
-                                        className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#70d8ebaa] focus:border-transparent"
                                         placeholder="Enter email"
                                         required
                                         disabled={loading}
@@ -265,7 +265,7 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                                                 password: e.target.value,
                                             }))
                                         }
-                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#70d8ebaa] focus:border-transparent"
                                         placeholder="Choose password"
                                         required
                                         disabled={loading}
@@ -287,7 +287,7 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                                                     | "enterprise",
                                             }))
                                         }
-                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        className="w-full px-3 py-2 bg-glassy border border-borderColor rounded-md text-white focus:outline-none focus:ring-2 focus:ring-[#70d8ebaa] focus:border-transparent"
                                         disabled={loading}
                                     >
                                         <option value="free">Free</option>
@@ -301,7 +301,7 @@ const AuthenticationModal: React.FC<AuthModalProps> = ({
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full py-2 px-4 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white font-medium rounded-md transition-colors"
+                                    className="w-full py-2 px-4 bg-[#70d8eb22] disabled:bg-white/5 border hover:bg-[#9bf0ff55] border-[#70d8ebaa] disabled:text-gray-400 text-white font-medium rounded-md transition-colors"
                                 >
                                     {loading
                                         ? "Creating account..."

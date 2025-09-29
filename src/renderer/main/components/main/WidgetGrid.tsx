@@ -16,6 +16,9 @@ interface WidgetGridProps {
 
 export interface WidgetGridRef {
   addWidget: (type: "reminder" | "time" | "text" | "weather") => void;
+  resetLayout: () => void;
+  exportLayout: () => WidgetItem[];
+  importLayout: (layout: WidgetItem[]) => void;
 }
 
 interface WidgetItem {
@@ -33,10 +36,29 @@ const WidgetGrid = forwardRef<WidgetGridRef, WidgetGridProps>(({ editMode, setEd
     { i: "2", x: 3, y: 2, w: 4, h: 2, type: "time" },
     { i: "3", x: 3, y: 4, w: 4, h: 1, type: "text" },
     { i: "4", x: 4, y: 5, w: 2, h: 2, type: "weather" }
-
   ];
 
-  const [widgets, setWidgets] = useState<WidgetItem[]>(defaultWidgets);
+  // Initialize widgets from localStorage or use defaults
+  const [widgets, setWidgets] = useState<WidgetItem[]>(() => {
+    try {
+      const saved = localStorage.getItem("luna-widget-layout");
+      if (saved) {
+        const parsedWidgets = JSON.parse(saved);
+        // Validate the saved data structure
+        if (Array.isArray(parsedWidgets) && parsedWidgets.every(widget => 
+          widget.i && typeof widget.x === 'number' && typeof widget.y === 'number' &&
+          typeof widget.w === 'number' && typeof widget.h === 'number' && widget.type
+        )) {
+          console.log('Loaded saved widget layout:', parsedWidgets);
+          return parsedWidgets;
+        }
+      }
+    } catch (error) {
+      console.warn('Failed to load saved widget layout:', error);
+    }
+    console.log('Using default widget layout');
+    return defaultWidgets;
+  });
 
   // Create ref for GridLayout to directly manipulate it
   const gridLayoutRef = useRef<any>(null);
@@ -69,16 +91,79 @@ const WidgetGrid = forwardRef<WidgetGridRef, WidgetGridProps>(({ editMode, setEd
     };
   }, []); // Empty dependency array - only run once
 
-  // Load from storage
-  useEffect(() => {
-    const saved = localStorage.getItem("grid-widgets");
-    if (saved) setWidgets(JSON.parse(saved));
-  }, []);
-
+  // Enhanced save system with validation and error handling
   const saveWidgets = (data: WidgetItem[]) => {
-    setWidgets(data);
-    localStorage.setItem("grid-widgets", JSON.stringify(data));
+    try {
+      // Validate data before saving
+      if (!Array.isArray(data)) {
+        throw new Error('Widget data must be an array');
+      }
+      
+      // Ensure all widgets have required properties
+      const validatedData = data.map(widget => ({
+        i: widget.i,
+        x: Math.max(0, Math.round(widget.x)),
+        y: Math.max(0, Math.round(widget.y)),
+        w: Math.max(1, Math.round(widget.w)),
+        h: Math.max(1, Math.round(widget.h)),
+        type: widget.type
+      }));
+
+      setWidgets(validatedData);
+      localStorage.setItem("luna-widget-layout", JSON.stringify(validatedData));
+      console.log('Widget layout saved successfully:', validatedData);
+    } catch (error) {
+      console.error('Failed to save widget layout:', error);
+      // Still update state even if save fails
+      setWidgets(data);
+    }
   };
+
+  // Reset to default layout function
+  const resetToDefaultLayout = () => {
+    console.log('Resetting to default widget layout');
+    saveWidgets(defaultWidgets);
+  };
+
+  // Remove the old localStorage loading effect since we handle it in useState
+  // Load from storage - removed as it's now handled in useState initializer
+
+  // Auto-save mechanism - debounced to prevent excessive saves
+  useEffect(() => {
+    const autoSaveTimer = setTimeout(() => {
+      if (widgets.length > 0) {
+        try {
+          localStorage.setItem("luna-widget-layout", JSON.stringify(widgets));
+          console.log('Auto-saved widget layout');
+        } catch (error) {
+          console.warn('Auto-save failed:', error);
+        }
+      }
+    }, 1000); // Auto-save 1 second after last change
+
+    return () => clearTimeout(autoSaveTimer);
+  }, [widgets]);
+
+  // Backup system - save to a backup key periodically
+  useEffect(() => {
+    const backupInterval = setInterval(() => {
+      if (widgets.length > 0) {
+        try {
+          const backup = {
+            layout: widgets,
+            timestamp: Date.now(),
+            version: '1.0'
+          };
+          localStorage.setItem("luna-widget-layout-backup", JSON.stringify(backup));
+          console.log('Widget layout backup created');
+        } catch (error) {
+          console.warn('Backup creation failed:', error);
+        }
+      }
+    }, 5 * 60 * 1000); // Backup every 5 minutes
+
+    return () => clearInterval(backupInterval);
+  }, [widgets]);
 
   const handleLayoutChange = (newLayout: any) => {
     saveWidgets(
@@ -156,8 +241,31 @@ const WidgetGrid = forwardRef<WidgetGridRef, WidgetGridProps>(({ editMode, setEd
         saveWidgets([...widgets, newWidget]);
     };
 
+    // Export current layout for backup/sharing
+    const exportLayout = (): WidgetItem[] => {
+        return [...widgets];
+    };
+
+    // Import layout from backup/sharing
+    const importLayout = (layout: WidgetItem[]) => {
+        try {
+            if (Array.isArray(layout) && layout.length > 0) {
+                saveWidgets(layout);
+                console.log('Layout imported successfully');
+            } else {
+                throw new Error('Invalid layout data');
+            }
+        } catch (error) {
+            console.error('Failed to import layout:', error);
+            alert('Failed to import layout. Using current layout.');
+        }
+    };
+
     useImperativeHandle(ref, () => ({
-        addWidget
+        addWidget,
+        resetLayout: resetToDefaultLayout,
+        exportLayout,
+        importLayout
     }));
 
     const renderWidget = (w: WidgetItem) => {

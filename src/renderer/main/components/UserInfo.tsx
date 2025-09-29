@@ -23,14 +23,6 @@ const UserInfo: React.FC<UserInfoProps> = ({ user, onLogout }) => {
                 description={`Logged in as ${user.username} (${user.tier} tier)`}
             >
                 <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2">
-                        <div
-                            className={`w-2 h-2 rounded-full ${user.is_active ? "bg-green-500" : "bg-red-500"}`}
-                        ></div>
-                        <span className="text-xs text-textColor">
-                            {user.is_active ? "Active" : "Inactive"}
-                        </span>
-                    </div>
                     <button
                         onClick={onLogout}
                         className="px-3 py-1.5 bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-600/30 rounded-md text-xs font-medium transition-colors"

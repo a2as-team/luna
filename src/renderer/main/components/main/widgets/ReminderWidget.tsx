@@ -52,7 +52,7 @@ const ReminderWidget: React.FC<ReminderWidgetProps> = ({
     if (loading) {
         return (
             <div
-                className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-glassy border border-borderColor backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer"
+                className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-glassy border border-gray-200/30 backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer"
                 onClick={!editMode ? onClick : undefined}
             >
                 <h1 className="text-md text-white mb-2">Reminders</h1>
@@ -65,7 +65,7 @@ const ReminderWidget: React.FC<ReminderWidgetProps> = ({
 
     return (
         <div
-            className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-glassy border border-borderColor backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer"
+            className="overflow-auto p-4 text-white w-full h-full rounded-[12px] bg-glassy border border-gray-200/30 backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-xl hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out cursor-pointer"
             onClick={!editMode ? onClick : undefined}
         >
             <h1 className="text-md text-white mb-[9px]">Reminders</h1>

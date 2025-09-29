@@ -165,7 +165,7 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
             </div>
 
             <h2 className="text-xl text-accent my-4">Memory Management</h2>
-            <p className="text-textColor">
+            <p className="text-textColor mb-3">
                 Manage Luna's persistent memory and knowledge base
             </p>
 

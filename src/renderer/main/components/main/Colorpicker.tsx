@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useDropdownBackground } from '../../hooks/useWallpaperColor';
 
 type ColorPickerProps = {
     value: string;
@@ -40,6 +41,7 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
     const [customColor, setCustomColor] = useState(value || '#8862E3');
     const [customColor2, setCustomColor2] = useState(value || '#ddaaff'); //to implement a second color picker later
     const ref = useRef<HTMLDivElement>(null);
+    const { getDropdownBackgroundColor, getDropdownBackgroundClass } = useDropdownBackground();
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -99,7 +101,12 @@ const ColorPicker: React.FC<ColorPickerProps> = ({
 
             {/* Color Picker Dropdown */}
             {isOpen && (
-                <div className="absolute top-full left-0 right-0 bg-backgroundColor2 border border-borderColor rounded mt-1 z-50 p-4 shadow-lg bg-red backdrop-blur-md">
+                <div 
+                    className={`absolute top-full left-0 right-0 border border-borderColor rounded mt-1 z-50 p-4 shadow-lg backdrop-blur-md ${getDropdownBackgroundClass(isOpen)}`}
+                    style={{
+                        backgroundColor: getDropdownBackgroundColor(isOpen) || undefined
+                    }}
+                >
                     {/* Preset Colors Grid */}
                     <div className="mb-4">
                         <h4 className="text-sm font-medium text-textColor mb-2">Preset Colors</h4>

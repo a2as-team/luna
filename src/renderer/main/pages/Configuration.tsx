@@ -45,7 +45,7 @@ const GeneralContent: React.FC<{
         <div className="h-2"/>
         <div className="text-sm text-textColor">About Luna</div>
         <div className="text-sm text-textColor">
-            Luna is your personal AI assistant developed by shiw x2.
+            Luna the world's first proactive AI assistant.
             It is designed to help you with various tasks and provide information.
             Some features of Luna include:<br /><br />
             - Google Suite (Gmail, Calendar, Drive) and Spotify integration<br />

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useDropdownBackground } from '../../hooks/useWallpaperColor';
 
 type FontDropdownOption = {
     label: string;
@@ -20,6 +21,7 @@ const FontDropdown: React.FC<FontDropdownProps> = ({
 }) => {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
+    const { getDropdownBackgroundColor, getDropdownBackgroundClass } = useDropdownBackground();
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -50,7 +52,7 @@ const FontDropdown: React.FC<FontDropdownProps> = ({
             <button
                 type="button"
                 onClick={() => setOpen(o => !o)}
-                className={`w-full p-2 text-left text-sm bg-backgroundColor border border-borderColor rounded text-textColor hover:bg-backgroundColor2 transition-colors ${
+                className={`w-full p-2 text-left text-sm border border-borderColor rounded text-textColor hover:bg-backgroundColor2 transition-colors ${
                     selected ? getFontClass(selected.value) : ''
                 }`}
             >
@@ -58,7 +60,12 @@ const FontDropdown: React.FC<FontDropdownProps> = ({
                 <span className="pt-1 float-right text-xs">▼</span>
             </button>
             {open && (
-                <ul className="absolute top-full text-sm left-0 right-0 bg-backgroundColor backdrop-blur-lg border border-borderColor rounded mt-1 z-50 max-h-60 overflow-y-auto">
+                <ul 
+                    className={`absolute top-full text-sm left-0 right-0 backdrop-blur-md border border-borderColor rounded mt-1 z-50 max-h-60 overflow-y-auto ${getDropdownBackgroundClass(open)}`}
+                    style={{
+                        backgroundColor: getDropdownBackgroundColor(open) || undefined
+                    }}
+                >
                     {options.map(opt => (
                         <li
                             key={opt.value}
