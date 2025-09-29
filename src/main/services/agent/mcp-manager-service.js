@@ -258,41 +258,26 @@ class MCPManagerService {
         }
 
         try {
-            // Send a simple ping/health check request
-            const healthRequest = {
-                jsonrpc: "2.0",
-                id: `health-check-${Date.now()}`,
-                method: "initialize",
-                params: {
-                    protocolVersion: "2024-11-05",
-                    capabilities: {},
-                    clientInfo: {
-                        name: "luna-ai",
-                        version: "1.0.0",
-                    },
-                },
-            };
-
+            // Simple HTTP GET request to check if the service is responding
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+            const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 second timeout
 
             const response = await fetch(serviceInfo.url, {
-                method: "POST",
+                method: "GET",
                 headers: {
-                    "Content-Type": "application/json",
-                    Accept: "application/json, text/event-stream",
+                    "Accept": "text/html,application/json,*/*",
                 },
-                body: JSON.stringify(healthRequest),
                 signal: controller.signal,
             });
 
             clearTimeout(timeoutId);
 
-            // Service is ready if it responds with any HTTP status
-            // (even error responses mean the service is up and processing requests)
-            return response.status < 500; // Accept 2xx, 3xx, 4xx but not 5xx
-        } catch {
+            // Service is ready if it responds (even with an error status like 404 or 405)
+            // This just means the HTTP server is up and responding
+            return response.status < 600; // Accept all HTTP responses except for 6xx (non-standard)
+        } catch (error) {
             // Connection refused, timeout, or other network errors mean service isn't ready
+            logger.debug("MCPManager", `Health check failed for '${serviceKey}': ${error.message}`);
             return false;
         }
     }
@@ -493,9 +478,47 @@ class MCPManagerService {
     setupMCPEventHandlers(serviceKey, serviceInfo) {
         const { process: mcpProcess } = serviceInfo;
 
+        // Handle stdout logs
+        mcpProcess.stdout.on("data", (data) => {
+            const output = data.toString().trim();
+            if (output) {
+                logger.info("MCP", `[${serviceKey}] ${output}`);
+            }
+        });
+
+        // Handle stderr logs
+        mcpProcess.stderr.on("data", (data) => {
+            const output = data.toString().trim();
+            if (output) {
+                logger.error("MCP", `[${serviceKey}] ${output}`);
+            }
+        });
+
+        // Handle process errors
         mcpProcess.on("error", (error) => {
-            logger.error("MCP", `Service '${serviceKey}' error: ${error}`);
+            logger.error("MCP", `Service '${serviceKey}' process error: ${error.message}`);
             this.mcpServices.delete(serviceKey);
+        });
+
+        // Handle process exit
+        mcpProcess.on("exit", (code, signal) => {
+            if (code !== null) {
+                if (code === 0) {
+                    logger.info("MCP", `Service '${serviceKey}' exited normally (code ${code})`);
+                } else {
+                    logger.error("MCP", `Service '${serviceKey}' exited with code ${code}`);
+                }
+            } else if (signal) {
+                logger.info("MCP", `Service '${serviceKey}' terminated by signal ${signal}`);
+            }
+            
+            // Clean up the service from our tracking
+            this.mcpServices.delete(serviceKey);
+        });
+
+        // Handle unexpected process close
+        mcpProcess.on("close", (code, signal) => {
+            logger.info("MCP", `Service '${serviceKey}' closed (code: ${code}, signal: ${signal})`);
         });
     }
 

@@ -272,12 +272,12 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
     }, [state.chatMessages, state.isProcessing]);
 
     const renderActionButtons = () => (
-        <div className="space-y-1.5">
+        <div className="h-full flex flex-col justify-center gap-1.5">
             {state.isProcessing && state.action === "rewrite" ? (
                 <div className="text-center py-4">
                     <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full mx-auto mb-2"></div>
                     <div className="text-white text-sm">Rewriting text...</div>
-                    <div className="text-gray-400 text-xs mt-1">
+                    <div className="text-white/70 text-xs mt-1">
                         Click outside to cancel
                     </div>
                 </div>
@@ -285,10 +285,10 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                 <>
                     <button
                         onClick={() => handleAction("explain")}
-                        className="p-2 text-white w-full h-full rounded-[8px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-md hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out group"
+                        className="flex-1 p-2 text-white w-full rounded-[8px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-md hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out group"
                     >
-                        <div className="flex items-center space-x-2">
-                            <div className="flex items-center w-6 h-6 bg-[rgb(252,252,252,0.04)] backdrop-blur-sm rounded-md justify-center group-hover:scale-110 transition-transform">
+                        <div className="flex items-center space-x-2 h-full">
+                            <div className="flex items-center w-6 h-6 rounded-md justify-center group-hover:scale-110 transition-transform">
                                 <span className="text-xs font-bold">?</span>
                             </div>
                             <span className="font-medium text-sm">
@@ -299,10 +299,10 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
 
                     <button
                         onClick={() => handleAction("rewrite")}
-                        className="p-2 text-white w-full h-full rounded-[8px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-md hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out group"
+                        className="flex-1 p-2 text-white w-full rounded-[8px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-md hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out group"
                     >
-                        <div className="flex items-center space-x-2">
-                            <div className="flex items-center w-6 h-6 bg-[rgb(252,252,252,0.04)] backdrop-blur-sm rounded-md justify-center group-hover:scale-110 transition-transform">
+                        <div className="flex items-center space-x-2 h-full">
+                            <div className="flex items-center w-6 h-6 rounded-md justify-center group-hover:scale-110 transition-transform">
                                 <svg
                                     width="12"
                                     height="12"
@@ -325,10 +325,10 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
 
                     <button
                         onClick={() => handleAction("chat")}
-                        className="p-2 text-white w-full h-full rounded-[8px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-md hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out group"
+                        className="flex-1 p-2 text-white w-full rounded-[8px] bg-[rgba(252,252,252,0.04)] border border-[rgba(200,200,200,0.1)] backdrop-blur-sm items-start shadow-[rgba(255,255,255,0)] shadow-md hover:shadow-[rgba(255,255,255,0.05)] transition-all duration-300 ease-in-out group"
                     >
-                        <div className="flex items-center space-x-2">
-                            <div className="flex items-center w-6 h-6 bg-[rgb(252,252,252,0.04)] backdrop-blur-sm rounded-md justify-center group-hover:scale-110 transition-transform">
+                        <div className="flex items-center space-x-2 h-full">
+                            <div className="flex items-center w-6 h-6 rounded-md justify-center group-hover:scale-110 transition-transform">
                                 <svg
                                     width="12"
                                     height="12"
@@ -355,7 +355,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
     ////////////////////////////// CHAT AND EXPLAIN BUTOOOONNNNNSSSSSSSS ///////////////////////////////////////////
 
     const renderChatInterface = () => (
-        <div className="flex flex-col min-h-[140px] h-full">
+        <div className="flex flex-col h-full">
             <div className="flex items-center justify-between border-b border-[rgba(200,200,200,0.1)] text-xs p-1 mb-2">
                 <h3 className="text-white font-medium">
                     {state.action === "explain"
@@ -364,7 +364,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                 </h3>
                 <button
                     onClick={handleBack}
-                    className="text-gray-400 hover:text-white"
+                    className="text-white/70 hover:text-white"
                 >
                     ← Back
                 </button>
@@ -372,11 +372,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
 
             <div
                 ref={chatContainerRef}
-                className={`flex-1 h-full overflow-y-auto space-y-2 mb-2 ${
-                    state.action === "explain"
-                        ? "max-h-[106px]"
-                        : "max-h-[73px]"
-                }`}
+                className="h-[100px] overflow-y-auto space-y-2"
             >
                 {state.chatMessages.map((message, index) => (
                     <div
@@ -390,8 +386,8 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                         <div
                             className={
                                 message.role === "user"
-                                    ? "text-blue-100"
-                                    : "text-gray-200"
+                                    ? "text-white/70"
+                                    : "text-white/70"
                             }
                         >
                             {message.content}
@@ -401,7 +397,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
 
                 {state.isProcessing && (
                     <div className="p-2 rounded text-xs bg-gray-700/50 mr-4">
-                        <div className="text-gray-200">
+                        <div className="text-white/70">
                             Luna is thinking...
                             <span className="animate-pulse">▋</span>
                         </div>
@@ -410,10 +406,10 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
             </div>
 
             {state.action === "chat" && (
-                <div className="flex">
+                <div className="flex mt-2">
                     <textarea
                         ref={chatInputRef}
-                        className="flex-1 bg-[rgba(0,0,0,0.2)] border border-[rgba(200,200,200,0.1)] rounded px-2 py-1 text-white text-xs resize-none items-end"
+                        className="flex-1 bg-[rgba(0,0,0,0.2)] border border-[rgba(200,200,200,0.1)] rounded px-2 py-1 text-white text-xs resize-none"
                         placeholder="Ask a question about the selected text..."
                         rows={1}
                         onKeyDown={(e) => {
@@ -439,7 +435,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                             }
                         }}
                         disabled={state.isProcessing}
-                        className="h-[28px] w-[28px] pb-1 bg-[rgba(255,255,255,0)] hover:bg-[rgba(255,255,255,0.1)] disabled:bg-gray-600 text-white rounded text-xs transition-colors duration-300"
+                        className="ml-2 h-[28px] w-[28px] bg-[rgba(255,255,255,0)] hover:bg-[rgba(255,255,255,0.1)] disabled:bg-gray-600 text-white rounded text-xs transition-colors duration-300 flex items-center justify-center"
                     >
                         ↑
                     </button>
@@ -447,7 +443,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
             )}
 
             {state.action === "explain" && (
-                <div className="text-center text-gray-400 text-xs py-2">
+                <div className="text-center text-white/70 text-xs py-2">
                     {state.isProcessing
                         ? "Luna is explaining the selected text..."
                         : "Explanation complete. Click outside or press Esc to close."}
@@ -464,7 +460,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
                 <h3 className="text-white font-medium">Rewrite Style</h3>
                 <button
                     onClick={handleBack}
-                    className="text-gray-400 hover:text-white"
+                    className="text-white/70 hover:text-white"
                 >
                     ← Back
                 </button>
@@ -501,18 +497,20 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
 
     return (
         <div
-            className="w-full h-full bg-gradient-to-br from-[#2b2e32f8] to-[#333346f8] rounded-xl shadow-lg p-2"
+            className="w-full h-full bg-gradient-to-br from-[#f0857ee3] via-[#948ed6e3] to-[#50e4dfe3] rounded-xl shadow-lg p-2"
             ref={containerRef}
         >
-            <div className="">
+            <div className="h-full flex flex-col">
                 {state.error && (
-                    <div className="mb-2 p-2 bg-red-600/20 border border-[rgba(200,200,200,0.1)] rounded text-red-200 text-xs">
+                    <div className="mb-2 p-2 bg-red-6000 border border-[rgba(200,200,200,0.1)] rounded text-red-200 text-xs">
                         {state.error}
                     </div>
                 )}
-                {state.mode === "actions" && renderActionButtons()}
-                {state.mode === "chat" && renderChatInterface()}
-                {state.mode === "rewrite-prompt" && renderRewritePrompt()}
+                <div className="flex-1">
+                    {state.mode === "actions" && renderActionButtons()}
+                    {state.mode === "chat" && renderChatInterface()}
+                    {state.mode === "rewrite-prompt" && renderRewritePrompt()}
+                </div>
             </div>
         </div>
     );

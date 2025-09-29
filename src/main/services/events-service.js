@@ -330,7 +330,7 @@ class EventsService extends EventEmitter {
                     );
                 }
             },
-            "end-session": async () => {
+            endVoiceSession: async () => {
                 try {
                     await connectionService.endSession("all");
                 } catch (error) {

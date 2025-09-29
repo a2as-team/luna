@@ -6,35 +6,42 @@ import { SettingsTab } from "../components/main/SettingsTab";
 import FontDropdown from "../components/main/FontDropdown";
 import ColorPicker from "../components/main/Colorpicker";
 import BackgroundImageUploader from "../components/main/BackgroundImageUploader";
+import UserInfo from "../components/UserInfo";
 import { useFont } from "../contexts/FontContext";
 import { useOrbColors } from "../contexts/OrbColorsContext";
 
+interface User {
+    id: number;
+    username: string;
+    tier: string;
+    email?: string;
+    is_active: boolean;
+    created_at: string;
+}
+
 interface ConfigurationProps {
     goBack: () => void;
-    userInfoComponent?: React.ReactNode;
+    user?: User;
+    onLogout?: () => void;
 }
 
 const GeneralContent: React.FC<{ 
     enabled: boolean; 
     setEnabled: (value: boolean) => void;
-    userInfoComponent?: React.ReactNode;
-}> = ({ enabled, setEnabled, userInfoComponent }) => (
+    user?: User;
+    onLogout?: () => void;
+}> = ({ enabled, setEnabled, user, onLogout }) => (
     <div className="flex flex-col gap-2">
         <h2 className="text-xl text-accent mt-10">General</h2>
         
         {/* User Info Section */}
-        {userInfoComponent && (
+        {user && onLogout && (
             <>
-                {userInfoComponent}
+                <UserInfo user={user} onLogout={onLogout} />
                 <div className="h-4"/>
             </>
         )}
         
-        <PreferencesCard
-            header="Username"
-            description="What you'd like Luna to call you."
-            onClick={() => console.log("General Settings Clicked")}
-        />
         <div className="h-2"/>
         <div className="text-sm text-textColor">About Luna</div>
         <div className="text-sm text-textColor">
@@ -172,7 +179,7 @@ const VoiceContent: React.FC = () => (
     </div>
 );
 
-const Configuration: React.FC<ConfigurationProps> = ({ goBack, userInfoComponent }) => {
+const Configuration: React.FC<ConfigurationProps> = ({ goBack, user, onLogout }) => {
     const [enabled, setEnabled] = useState(false);
     const [windowType, setWindowType] = useState("general");
 
@@ -180,13 +187,13 @@ const Configuration: React.FC<ConfigurationProps> = ({ goBack, userInfoComponent
     const renderContent = () => {
         switch (windowType) {
             case "general":
-                return <GeneralContent enabled={enabled} setEnabled={setEnabled} userInfoComponent={userInfoComponent} />;
+                return <GeneralContent enabled={enabled} setEnabled={setEnabled} user={user} onLogout={onLogout} />;
             case "appearance":
                 return <AppearanceContent />;
             case "voice":
                 return <VoiceContent />;
             default:
-                return <GeneralContent enabled={enabled} setEnabled={setEnabled} userInfoComponent={userInfoComponent} />;
+                return <GeneralContent enabled={enabled} setEnabled={setEnabled} user={user} onLogout={onLogout} />;
         }
     };
     

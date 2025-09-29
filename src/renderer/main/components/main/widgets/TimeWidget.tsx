@@ -20,8 +20,7 @@ const TimeWidget: React.FC<TimeWidgetProps> = ({ editMode }) => {
                 ? 'bg-[rgba(255,255,255,0.05)]' 
                 : 'bg-transparent'
             }`}>
-                12:30 PM
-                {/*currentTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })*/}
+                {currentTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
 
         </div>
     )

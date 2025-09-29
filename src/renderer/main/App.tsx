@@ -114,7 +114,7 @@ function AppContent() {
 
     switch (page) {
         case "configuration":
-            pageComponent = <Configuration goBack={toHomePage} />;
+            pageComponent = <Configuration goBack={toHomePage} user={user || undefined} onLogout={handleLogout} />;
             break;
         case "reminders":
             pageComponent = <RemindersPage goBack={toHomePage} />;
@@ -414,16 +414,7 @@ function AppContent() {
 
                         <div className="flex flex-col items-center justify-center h-full p-12 pt-16">
                             {/* Added pt-16 to account for hover area */}
-                            {/* User Info - show when authenticated */}
-                            {user && (
-                                <div className="absolute top-20 right-6 z-20">
-                                    <UserInfo
-                                        user={user}
-                                        onLogout={handleLogout}
-                                    />
-                                </div>
-                            )}
-
+                            
                             {/* Widget Grid placed in the center content area */}
                             <div className="w-full flex justify-center mb-8">
                                 <WidgetGrid

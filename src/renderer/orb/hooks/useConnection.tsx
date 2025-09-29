@@ -111,10 +111,7 @@ export const useConnection = (): UseConnectionReturn => {
     };
 
     const stopSession = useCallback(async () => {
-        // StreamingService is now simplified - no session management needed
-        console.log(
-            "[useConnection] Session stop requested - handled by main process"
-        );
+        window.electron.endSession();
     }, []);
 
     return {
