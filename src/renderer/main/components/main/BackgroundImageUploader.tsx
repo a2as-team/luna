@@ -94,7 +94,7 @@ const BackgroundImageUploader: React.FC<BackgroundImageUploaderProps> = ({ class
                 <button
                     onClick={handleUploadClick}
                     disabled={isUploading}
-                    className="flex-1 px-3 py-2 text-sm bg-accent text-white rounded hover:bg-accent/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 px-3 py-2 text-sm bg-[rgba(255,255,255,0.1)] border border-borderColor text-textColor rounded hover:bg-[rgba(255,255,255,0.2)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {isUploading ? 'Uploading...' : 'Upload Image'}
                 </button>

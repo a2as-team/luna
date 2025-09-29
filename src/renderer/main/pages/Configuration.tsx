@@ -122,7 +122,7 @@ const AppearanceContent: React.FC = () => {
                     label="Right Color"
                     placeholder="Select right color"
                 />
-                <div className="text-sm text-[rgba(76,80,90,0.5)]">Preview</div>
+                <div className="text-sm text-[rgba(255,255,255,0.5)]">Preview</div>
                 <div className="w-full h-24 rounded-lg flex items-center justify-center">
                     <div
                         className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-xl"
@@ -146,7 +146,7 @@ const AppearanceContent: React.FC = () => {
                     <button
                         onClick={saveColors}
                         disabled={!hasUnsavedChanges}
-                        className="w-full px-3 py-[10px] text-sm bg-accent text-white rounded hover:bg-accent/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full px-3 py-[10px] text-sm bg-[rgba(255,255,255,0.1)] border border-borderColor text-white rounded hover:bg-[rgba(255,255,255,0.2)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {hasUnsavedChanges ? 'Save Changes' : 'Saved'}
                     </button>

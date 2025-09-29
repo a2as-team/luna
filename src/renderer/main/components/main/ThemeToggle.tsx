@@ -19,7 +19,7 @@ export const ThemeToggle: React.FC = () => {
           className={`
             p-2 rounded-md transition-all duration-200 flex items-center justify-center
             ${theme === id 
-              ? 'bg-accent text-white shadow-sm' 
+              ? (id === 'glass' ? 'bg-[rgba(255,255,255,0.1)] text-white shadow-sm' : 'bg-accent text-white shadow-sm')
               : 'text-textColor hover:bg-borderColor hover:text-accent'
             }
           `}
