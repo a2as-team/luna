@@ -36,8 +36,12 @@ class ConnectionService extends EventEmitter {
             browser_automation_request: "browser_automation_response",
         };
 
+        this.isDev = true;
+
         // Configuration
-        this.serverUrl = "ws://localhost:8765";
+        this.serverUrl = this.isDev
+            ? "http://localhost:8765"
+            : "https://luna-ai-server-e32wusaf5a-uc.a.run.app";
         this.reconnectAttempts = 0;
         this.maxReconnectAttempts = 5;
         this.reconnectDelay = 2000;
@@ -45,6 +49,8 @@ class ConnectionService extends EventEmitter {
 
         // Auth service reference
         this.authService = null;
+
+        this.serverInitialized = false;
     }
 
     /**
@@ -255,6 +261,7 @@ class ConnectionService extends EventEmitter {
             this.websocket.onclose = (event) => {
                 const wasConnected = this.isConnected;
                 this.isConnected = false;
+                this.serverInitialized = false;
 
                 logger.warn(
                     "ConnectionService",
@@ -300,6 +307,7 @@ class ConnectionService extends EventEmitter {
 
             switch (message.type) {
                 case "initialized": {
+                    this.serverInitialized = true;
                     this.emit("initialized");
 
                     logger.success(
@@ -368,6 +376,14 @@ class ConnectionService extends EventEmitter {
                 `Error parsing server message: ${error.message}`
             );
         }
+    }
+
+    /**
+     * @description Check if the server has completed initialization sequence
+     * @returns {boolean}
+     */
+    isServerInitialized() {
+        return this.serverInitialized;
     }
 
     /**

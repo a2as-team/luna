@@ -118,8 +118,11 @@ interface Reminder {
     description?: string;
     trigger_time: string;
     trigger_type: "one_time" | "recurring";
-    recurring_pattern?: string;
-    status: "active" | "completed" | "cancelled";
+    type?: "one-shot" | "repeatable";
+    repeat_pattern?: "daily" | "weekly" | "monthly";
+    repeat_interval?: number;
+    end_date?: string;
+    status: "active" | "completed" | "cancelled" | "inactive";
     created_at: string;
     updated_at: string;
 }
@@ -129,8 +132,11 @@ interface ReminderData {
     description?: string;
     trigger_time: string;
     trigger_type: "one_time" | "recurring";
-    recurring_pattern?: string;
-    status?: "active" | "completed" | "cancelled";
+    type?: "one-shot" | "repeatable";
+    repeat_pattern?: "daily" | "weekly" | "monthly";
+    repeat_interval?: number;
+    end_date?: string;
+    status?: "active" | "completed" | "cancelled" | "inactive";
 }
 
 interface ReminderUpdates {
@@ -138,8 +144,11 @@ interface ReminderUpdates {
     description?: string;
     trigger_time?: string;
     trigger_type?: "one_time" | "recurring";
-    recurring_pattern?: string;
-    status?: "active" | "completed" | "cancelled";
+    type?: "one-shot" | "repeatable";
+    repeat_pattern?: "daily" | "weekly" | "monthly";
+    repeat_interval?: number;
+    end_date?: string | null;
+    status?: "active" | "completed" | "cancelled" | "inactive";
 }
 
 // Events service wrapped responses
@@ -204,7 +213,7 @@ declare global {
                 id: string;
                 updates: { text?: string; confidence?: number };
             }) => void;
-            deleteMemory: (id: string) => void;
+            deleteMemory: (data: { id: string }) => void;
             clearAllMemories: () => void;
             listMemories: (query?: {
                 minConfidence?: number;
@@ -220,8 +229,8 @@ declare global {
                 id: string;
                 updates: ReminderUpdates;
             }) => void;
-            deleteReminder: (id: string) => void;
-            listReminders: () => Promise<Reminder[]>;
+            deleteReminder: (data: { id: string }) => void;
+            listReminders: () => Promise<EventsServiceResponse<Reminder[]>>;
 
             // === WORKSPACE OPERATIONS ===
             saveWorkspace: (data: {
@@ -239,11 +248,11 @@ declare global {
                     links?: string[];
                 };
             }) => void;
-            deleteWorkspace: (id: string) => void;
-            launchWorkspace: (id: string) => void;
+            deleteWorkspace: (data: { id: string }) => void;
+            launchWorkspace: (data: { id: string }) => void;
             listWorkspaces: (query?: { searchQuery?: string }) => Promise<{
-                workspaces?: Workspace[];
                 stats?: WorkspaceStats;
+                workspaces?: { status: string; data: Workspace[] };
             }>;
 
             // === AUTHENTICATION ===
@@ -262,6 +271,10 @@ declare global {
 
             // === WEATHER ===
             getWeather: (city?: string) => Promise<WeatherData>;
+
+            getServerInitializationState: () => Promise<{
+                initialized: boolean;
+            }>;
 
             // === EVENT LISTENERS ===
             onServerInitializationChanged: (

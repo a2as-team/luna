@@ -106,6 +106,7 @@ class EventsService extends EventEmitter {
         const authService = await getAuthService();
         const weatherService = getWeatherService();
         const connectionService = await getConnectionService();
+        const memoryService = await getMemoryService();
 
         const invokeHandlers = {
             "screen-capturer:get-sources": getScreenSources,
@@ -169,6 +170,9 @@ class EventsService extends EventEmitter {
             "get-weather": async (city) => {
                 return await weatherService.getWeatherData(city);
             },
+            "get-server-initialization": async () => ({
+                initialized: connectionService.isServerInitialized(),
+            }),
         };
 
         for (const [name, handler] of Object.entries(invokeHandlers)) {
@@ -189,32 +193,27 @@ class EventsService extends EventEmitter {
         this._setupConnectionServiceListeners(connectionService);
 
         const commandHandlers = {
-            // === NEW SIMPLIFIED SEND HANDLERS ===
             // Main window send handlers
             "save-memory": async (data) => {
-                const memoryService = await getMemoryService();
                 await memoryService.saveMemory(data);
             },
             "update-memory": async (data) => {
-                const memoryService = await getMemoryService();
-                await memoryService.updateMemory(data.id, data.updates);
+                await memoryService.updateMemory(data);
             },
-            "delete-memory": async (id) => {
-                const memoryService = await getMemoryService();
-                memoryService.deleteMemory(id);
+            "delete-memory": async (data) => {
+                memoryService.deleteMemory(data);
             },
             "clear-all-memories": async () => {
-                const memoryService = await getMemoryService();
                 await memoryService.clearAllMemories();
             },
             "save-reminder": async (data) => {
                 await reminderService.saveReminder(data);
             },
             "update-reminder": async (data) => {
-                await reminderService.updateReminder(data.id, data.updates);
+                await reminderService.updateReminder(data);
             },
-            "delete-reminder": async (id) => {
-                await reminderService.deleteReminder(id);
+            "delete-reminder": async (data) => {
+                await reminderService.deleteReminder(data);
             },
             "save-workspace": async (data) => {
                 workspaceService.createWorkspace(data);
@@ -222,27 +221,20 @@ class EventsService extends EventEmitter {
             "update-workspace": async (data) => {
                 workspaceService.updateWorkspace(data.id, data.updates);
             },
-            "delete-workspace": async (id) => {
-                const workspaceService = await getWorkspaceService();
-                workspaceService.deleteWorkspace(id);
+            "delete-workspace": async (data) => {
+                workspaceService.deleteWorkspace(data);
             },
-            "launch-workspace": async (id) => {
-                const workspaceService = await getWorkspaceService();
-                await workspaceService.launchWorkspace(id);
+            "launch-workspace": async (data) => {
+                await workspaceService.launchWorkspace(data);
             },
             "update-setting": async (data) => {
-                const settingsService = getSettingsService();
                 await settingsService.setConfig(data.key, data.value);
             },
-
             // === TEXT SESSION MANAGEMENT ===
             startTextSession: async (sessionData) => {
                 try {
-                    // Fetch memories for session context
-                    const memoryService = await getMemoryService();
                     const memories = await memoryService.getAllMemories();
 
-                    // Add memories to session data
                     const sessionWithMemories = {
                         ...sessionData,
                         memories: memories || [],
@@ -253,7 +245,6 @@ class EventsService extends EventEmitter {
                         `Starting text session: ${sessionData.session_type}`
                     );
 
-                    // Start session with connection service, passing the parsed object as initial_message_text
                     await connectionService.startSession(
                         "text",
                         "",
@@ -279,6 +270,7 @@ class EventsService extends EventEmitter {
                         "EventsService",
                         "Triggering text replacement automation"
                     );
+
                     const result =
                         await automationService.replaceSelectedText(text);
 
@@ -354,7 +346,12 @@ class EventsService extends EventEmitter {
         };
 
         for (const [name, handler] of Object.entries(commandHandlers)) {
-            ipcMain.on(name, (event, ...args) => handler(...args));
+            ipcMain.on(name, (event, ...args) => {
+                if (name !== "audio" && name !== "video") {
+                    logger.info("EventsService", `Received IPC event: ${name} with args ${JSON.stringify(...args)}`);
+                }
+                handler(...args);
+            });
         }
     }
 
@@ -636,6 +633,8 @@ async function getEventsService() {
         eventsService = new EventsService();
         await eventsService.initialize();
     }
+
+    logger.info("EventsService", "Events service initialized");
     return eventsService;
 }
 

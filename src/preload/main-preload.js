@@ -8,15 +8,15 @@ const electronAPI = {
     // === MEMORY/REMINDER/WORKSPACE (send operations) ===
     saveMemory: (data) => ipcRenderer.send("save-memory", data),
     updateMemory: (data) => ipcRenderer.send("update-memory", data),
-    deleteMemory: (id) => ipcRenderer.send("delete-memory", id),
+    deleteMemory: (data) => ipcRenderer.send("delete-memory", data),
     clearAllMemories: () => ipcRenderer.send("clear-all-memories"),
     saveReminder: (data) => ipcRenderer.send("save-reminder", data),
     updateReminder: (data) => ipcRenderer.send("update-reminder", data),
-    deleteReminder: (id) => ipcRenderer.send("delete-reminder", id),
+    deleteReminder: (data) => ipcRenderer.send("delete-reminder", data),
     saveWorkspace: (data) => ipcRenderer.send("save-workspace", data),
     updateWorkspace: (data) => ipcRenderer.send("update-workspace", data),
-    deleteWorkspace: (id) => ipcRenderer.send("delete-workspace", id),
-    launchWorkspace: (id) => ipcRenderer.send("launch-workspace", id),
+    deleteWorkspace: (data) => ipcRenderer.send("delete-workspace", data),
+    launchWorkspace: (data) => ipcRenderer.send("launch-workspace", data),
 
     // === MEMORY/REMINDER/WORKSPACE (list operations - invoke) ===
     listMemories: (query) => ipcRenderer.invoke("get-memories", query),
@@ -38,6 +38,9 @@ const electronAPI = {
 
     // === WEATHER ===
     getWeather: (city) => ipcRenderer.invoke("get-weather", city),
+
+    getServerInitializationState: () =>
+        ipcRenderer.invoke("get-server-initialization"),
 
     // === EVENT LISTENERS ===
     onServerInitializationChanged: (callback) =>

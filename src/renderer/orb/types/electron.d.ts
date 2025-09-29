@@ -62,6 +62,9 @@ interface Workspace {
     usage_count: number;
     created_at: string;
     last_used: string | null;
+    getServerInitializationState: () => Promise<{
+        initialized: boolean;
+    }>;
 }
 
 interface WorkspaceStats {

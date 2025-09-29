@@ -33,28 +33,6 @@ async function initialize() {
         await initializeServices();
         logger.info("Main", "Services initialized successfully");
 
-        // Test native modules in packaged mode
-        if (app.isPackaged) {
-            logger.info("Main", "Testing native modules in packaged mode...");
-            try {
-                const keytar = require("keytar");
-                logger.info("Main", "Keytar loaded successfully");
-
-                // Test keytar basic functionality
-                await keytar.findCredentials("test-service");
-                logger.info("Main", "Keytar functionality test passed");
-            } catch (error) {
-                logger.error("Main", `Keytar test failed: ${error.message}`);
-            }
-
-            try {
-                require("@nut-tree-fork/nut-js");
-                logger.info("Main", "Nut.js loaded successfully");
-            } catch (error) {
-                logger.error("Main", `Nut.js test failed: ${error.message}`);
-            }
-        }
-
         logger.info("Main", "Creating tray...");
         await createTray();
         logger.info("Main", "Tray created successfully");

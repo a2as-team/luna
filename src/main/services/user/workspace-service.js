@@ -258,10 +258,7 @@ class WorkspaceService {
      */
     async launchWorkspace(requestData) {
         // Support both new object format and legacy string format for backward compatibility
-        const workspaceId =
-            typeof requestData === "object"
-                ? requestData.workspaceId || requestData.id
-                : requestData;
+        const workspaceId = requestData.id;
         const workspaceResult = this.getWorkspace(workspaceId);
         if (workspaceResult.status !== "success") {
             return workspaceResult;
@@ -467,8 +464,9 @@ class WorkspaceService {
      * @returns {Object} - Result with status
      */
     deleteWorkspace(requestData) {
-        const { identifier } = requestData;
-        const workspaceResult = this.getWorkspace(identifier);
+        logger.debug("WorkspaceService", `Deleting workspace... ${JSON.stringify(requestData)}`);
+        const id = requestData.id;
+        const workspaceResult = this.getWorkspace(id);
 
         if (workspaceResult.status !== "success") {
             return workspaceResult;

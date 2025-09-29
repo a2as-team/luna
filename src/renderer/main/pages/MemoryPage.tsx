@@ -90,7 +90,7 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
         if (!confirm("Are you sure you want to delete this memory?")) return;
 
         try {
-            await window.electron.deleteMemory(memoryId);
+            await window.electron.deleteMemory({ id: memoryId });
             await fetchMemories(); // Refresh the list
             await fetchStats(); // Refresh stats
             // Clear search results if the deleted memory was in search results

@@ -32,7 +32,9 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
             setError(null);
             const result = await window.electron.listWorkspaces();
 
-            setWorkspaces(result.workspaces || []);
+            console.log("Fetched workspaces:", result);
+
+            setWorkspaces(result.workspaces?.data || []);
         } catch (err) {
             console.error("Error loading workspaces:", err);
             setError("Failed to load workspaces");
@@ -44,7 +46,7 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
 
     const launchWorkspace = async (workspaceId: string) => {
         try {
-            await window.electron.launchWorkspace(workspaceId);
+            await window.electron.launchWorkspace({id: workspaceId});
             await loadWorkspaces();
         } catch (err) {
             console.error("Error launching workspace:", err);
@@ -65,7 +67,7 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
         }
 
         try {
-            await window.electron.deleteWorkspace(workspaceId);
+            await window.electron.deleteWorkspace({id: workspaceId});
             await loadWorkspaces();
         } catch (err) {
             console.error("Error deleting workspace:", err);

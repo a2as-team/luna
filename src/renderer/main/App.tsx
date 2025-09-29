@@ -14,7 +14,6 @@ import { OrbColorsProvider } from "./contexts/OrbColorsContext";
 // Authentication components
 import LoadingScreen from "./components/loading/LoadingScreen";
 import AuthenticationModal from "./components/AuthenticationModal";
-import UserInfo from "./components/UserInfo";
 import { useAuth } from "./hooks/useAuth";
 import { useConnection } from "./hooks/useConnection";
 
@@ -107,6 +106,8 @@ function AppContent() {
 
     // Show loading screen while initializing server
     if (isAuthenticated && !isServerInitialized) {
+        console.log("Server initialized?", isServerInitialized);
+        console.log("User authenticated?", isAuthenticated);
         return <LoadingScreen />;
     }
 

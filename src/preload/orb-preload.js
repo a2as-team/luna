@@ -13,6 +13,9 @@ const electronAPI = {
     // === SCREEN CAPTURE ===
     getScreenSources: () => ipcRenderer.invoke("screen-capturer:get-sources"),
 
+    getServerInitializationState: () =>
+        ipcRenderer.invoke("get-server-initialization"),
+
     // === SESSION MANAGEMENT ===
     endSession: () => ipcRenderer.send("endVoiceSession"),
 
