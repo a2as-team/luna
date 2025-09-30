@@ -145,7 +145,7 @@ const AppearanceContent: React.FC = () => {
                     ></div>
                 </div>
                 {hasUnsavedChanges && (
-                    <div className="text-sm text-orange-500 mb-2">
+                    <div className="text-sm text-orange-300 mb-2">
                         You have unsaved changes
                     </div>
                 )}

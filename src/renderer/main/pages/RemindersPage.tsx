@@ -507,12 +507,7 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                 <div className="flex items-center gap-3 ">
                     <Button onClick={goBack} variant="back" />
                 </div>
-                <button
-                    onClick={loadReminders}
-                    className="px-3 py-2 bg-accent text-white text-xs rounded hover:opacity-80 transition-opacity"
-                >
-                    Refresh
-                </button>
+                <Button onClick={loadReminders} variant="refresh" />
             </div>
 
             <section className="bg-glassy border border-borderColor rounded-lg p-6 shadow-sm backdrop-blur-md">
@@ -639,7 +634,7 @@ const RemindersPage: React.FC<RemindersPageProps> = ({ goBack }) => {
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="px-4 py-2 bg-accent text-white text-sm rounded hover:opacity-80 transition-opacity disabled:opacity-50"
+                            className="px-4 py-2 bg-white/10 text-white text-sm rounded hover:opacity-50 transition-opacity disabled:opacity-50"
                         >
                             {isSubmitting ? "Saving..." : "Create reminder"}
                         </button>

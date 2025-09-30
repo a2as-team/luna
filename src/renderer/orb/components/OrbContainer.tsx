@@ -21,9 +21,9 @@ const OrbContainer: React.FC = () => {
         const primary =
             localStorage.getItem("luna-orb-primary-color") || "#8862E3";
         const secondary =
-            localStorage.getItem("luna-orb-secondary-color") || "#ff00ff";
+            localStorage.getItem("luna-orb-secondary-color") || "#C6ADFF";
         const tertiary =
-            localStorage.getItem("luna-orb-tertiary-color") || "#00ffff";
+            localStorage.getItem("luna-orb-tertiary-color") || "#ABF5FA";
 
         console.log("🎨 Orb colors loaded from localStorage:", {
             primary,

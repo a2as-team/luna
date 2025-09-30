@@ -497,7 +497,7 @@ const OverlayContainer: React.FC<OverlayContainerProps> = ({
 
     return (
         <div
-            className="w-full h-full bg-gradient-to-br from-[#f0857ee3] via-[#948ed6e3] to-[#50e4dfe3] rounded-xl shadow-lg p-2"
+            className="w-full h-full bg-gradient-to-br from-[#cc8b8be3] to-[#55b9cce3] rounded-xl shadow-lg p-2"
             ref={containerRef}
         >
             <div className="h-full flex flex-col">

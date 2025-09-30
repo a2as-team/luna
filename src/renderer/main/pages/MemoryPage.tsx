@@ -156,12 +156,7 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
                 <div className="flex items-center gap-3 ">
                     <Button onClick={goBack} variant="back" />
                 </div>
-                <button
-                    onClick={fetchMemories}
-                    className="px-3 py-2 bg-accent text-white text-xs rounded hover:opacity-80 transition-opacity"
-                >
-                    Refresh
-                </button>
+                <Button onClick={fetchMemories} variant="refresh" />
             </div>
 
             <h2 className="text-xl text-accent my-4">Memory Management</h2>
@@ -267,13 +262,10 @@ const MemoryPage: React.FC<MemoryPageProps> = ({ goBack }) => {
                             All Memories ({memories.length})
                         </h2>
                         <div className="flex gap-2">
-                            <button
+                            <Button
                                 onClick={fetchMemories}
-                                disabled={loading}
-                                className="px-4 py-2 bg-backgroundColor2 text-textColor border border-borderColor rounded hover:bg-borderColor transition-colors disabled:opacity-50"
-                            >
-                                {loading ? "Loading..." : "Refresh"}
-                            </button>
+                                variant="refresh"
+                            />
                             <button
                                 onClick={handleClearAll}
                                 className="px-4 py-2 bg-red-500 text-white font-medium rounded hover:bg-red-600 transition-colors"

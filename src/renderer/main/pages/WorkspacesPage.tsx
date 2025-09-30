@@ -106,12 +106,7 @@ const WorkspacesPage: React.FC<WorkspacesPageProps> = ({ goBack }) => {
                 <div className="flex items-center gap-3 ">
                     <Button onClick={goBack} variant="back" />
                 </div>
-                <button
-                    onClick={loadWorkspaces}
-                    className="px-3 py-2 bg-accent text-white text-xs rounded hover:opacity-80 transition-opacity"
-                >
-                    Refresh
-                </button>
+                <Button onClick={loadWorkspaces} variant="refresh" />
             </div>
 
             <h2 className="text-xl text-accent my-4">Workspaces</h2>
