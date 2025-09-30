@@ -216,8 +216,32 @@ class WorkspaceService {
     async createWorkspace(workspaceData) {
         const { programs = [], name, description, links = [] } = workspaceData;
 
-        const foundPrograms =
+        const matchedPrograms =
             programs.length > 0 ? this.searchPrograms(programs) : [];
+
+        const remainingMatches = [...matchedPrograms];
+        const programPaths = [];
+        const resolvedProgramNames = [];
+
+        for (const programName of programs) {
+            const matchIndex = remainingMatches.findIndex(
+                (entry) =>
+                    entry.name.toLowerCase() === programName.toLowerCase()
+            );
+
+            if (matchIndex >= 0) {
+                const match = remainingMatches.splice(matchIndex, 1)[0];
+                programPaths.push(match.path);
+                resolvedProgramNames.push(match.found_name || match.name);
+            } else {
+                programPaths.push(null);
+                resolvedProgramNames.push(programName);
+            }
+        }
+
+        const unresolvedPrograms = programs.filter(
+            (_, index) => !programPaths[index]
+        );
 
         let workspaceName = name;
 
@@ -226,6 +250,7 @@ class WorkspaceService {
             name: workspaceName,
             description,
             programs,
+            programPaths,
             links,
             usage_count: 0,
             created_at: new Date().toISOString(),
@@ -239,15 +264,18 @@ class WorkspaceService {
             `Created workspace: ${workspaceName} (${workspace.id})`
         );
 
+        if (unresolvedPrograms.length > 0) {
+            logger.warn(
+                "WorkspaceService",
+                `Unresolved program paths: ${unresolvedPrograms.join(", ")}`
+            );
+        }
+
         return {
             status: "success",
             workspace,
-            found_programs: foundPrograms.map((p) => ({
-                requested: p.name,
-                found: p.found_name,
-                path: p.path,
-                score: p.score,
-            })),
+            resolvedPrograms: resolvedProgramNames,
+            unresolvedPrograms,
         };
     }
 
@@ -257,24 +285,58 @@ class WorkspaceService {
      * @returns {Object} - Result with status and launch results
      */
     async launchWorkspace(requestData) {
-        // Support both new object format and legacy string format for backward compatibility
-        const workspaceId = requestData.id;
-        const workspaceResult = this.getWorkspace(workspaceId);
-        if (workspaceResult.status !== "success") {
+        logger.debug("WorkspaceService", "Launching workspace", requestData);
+        const { id } = requestData;
+
+        const workspaceResult = this.getWorkspace(id);
+
+        if (workspaceResult.status == "error") {
             return workspaceResult;
         }
 
         const workspace = workspaceResult.data;
 
-        const foundPrograms =
-            workspace.programs.length > 0
-                ? this.searchPrograms(workspace.programs)
-                : [];
+        const programNames = Array.isArray(workspace.programs)
+            ? workspace.programs
+            : [];
+
+        let programPaths = Array.isArray(workspace.programPaths)
+            ? workspace.programPaths
+            : [];
+
+        if (programPaths.length !== programNames.length) {
+            const matchedPrograms =
+                programNames.length > 0
+                    ? this.searchPrograms(programNames)
+                    : [];
+            const remainingMatches = [...matchedPrograms];
+
+            programPaths = programNames.map((programName) => {
+                const matchIndex = remainingMatches.findIndex(
+                    (entry) =>
+                        entry.name.toLowerCase() === programName.toLowerCase()
+                );
+
+                if (matchIndex >= 0) {
+                    const match = remainingMatches.splice(matchIndex, 1)[0];
+                    return match.path;
+                }
+
+                return null;
+            });
+
+            workspace.programPaths = programPaths;
+        }
+
+        const programEntries = programNames.map((name, index) => ({
+            name,
+            path: programPaths[index],
+        }));
 
         const launchResults = {};
 
-        if (foundPrograms.length > 0) {
-            launchResults.programs = await this.launchPrograms(foundPrograms);
+        if (programEntries.length > 0) {
+            launchResults.programs = await this.launchPrograms(programEntries);
         }
 
         if (workspace.links.length > 0) {
@@ -292,59 +354,78 @@ class WorkspaceService {
             `Launched workspace: ${workspace.name}`
         );
 
+        const failedProgramsCount = launchResults.programs?.failed?.length || 0;
+
         return {
-            status: "success",
-            workspace_name: workspace.name,
+            status: failedProgramsCount > 0 ? "partial" : "success",
             launch_results: launchResults,
         };
     }
 
-    async launchPrograms(programs) {
+    async launchPrograms(programEntries) {
+        logger.debug("WorkspaceService", "Launching programs", programEntries);
         const launched = [];
         const failed = [];
         const platform = os.platform();
 
-        for (const program of programs) {
-            const programPath = program.path;
+        for (const entry of programEntries) {
+            const { name, path: programPath } = entry;
 
-            switch (platform) {
-                case "win32":
-                    if (programPath.endsWith(".lnk")) {
-                        spawn("cmd", ["/c", "start", "", programPath], {
-                            shell: true,
-                            detached: true,
-                        });
-                    } else {
-                        spawn(programPath, [], { detached: true });
-                    }
-                    break;
-
-                case "darwin":
-                    if (programPath.endsWith(".app")) {
-                        spawn("open", [programPath], { detached: true });
-                    } else {
-                        spawn(programPath, [], { detached: true });
-                    }
-                    break;
-
-                case "linux":
-                    if (programPath.endsWith(".desktop")) {
-                        spawn("gtk-launch", [path.basename(programPath)], {
-                            detached: true,
-                        });
-                    } else {
-                        spawn(programPath, [], { detached: true });
-                    }
-                    break;
+            if (!programPath) {
+                failed.push({ name, reason: "Program path not resolved" });
+                continue;
             }
 
-            launched.push(program.found_name);
+            try {
+                switch (platform) {
+                    case "win32":
+                        if (programPath.endsWith(".lnk")) {
+                            spawn("cmd", ["/c", "start", "", programPath], {
+                                shell: true,
+                                detached: true,
+                            });
+                        } else {
+                            spawn(programPath, [], { detached: true });
+                        }
+                        break;
+
+                    case "darwin":
+                        if (programPath.endsWith(".app")) {
+                            spawn("open", [programPath], { detached: true });
+                        } else {
+                            spawn(programPath, [], { detached: true });
+                        }
+                        break;
+
+                    case "linux":
+                        if (programPath.endsWith(".desktop")) {
+                            spawn("gtk-launch", [path.basename(programPath)], {
+                                detached: true,
+                            });
+                        } else {
+                            spawn(programPath, [], { detached: true });
+                        }
+                        break;
+
+                    default:
+                        spawn(programPath, [], { detached: true });
+                        break;
+                }
+
+                launched.push(name);
+            } catch (error) {
+                logger.error(
+                    "WorkspaceService",
+                    `Failed to launch program '${name}': ${error.message}`
+                );
+                failed.push({ name, reason: error.message });
+            }
         }
 
         return {
             launched,
             failed,
-            total_requested: programs.length,
+            total_requested: programEntries.length,
             total_launched: launched.length,
         };
     }
@@ -384,7 +465,7 @@ class WorkspaceService {
         try {
             const workspacesData = this.store.get("workspaces", {});
             const workspaces = Object.values(workspacesData);
-            return { status: "success", data: workspaces };
+            return { data: workspaces };
         } catch (error) {
             console.error("[WORKSPACE] Error getting workspaces:", error);
             return { status: "error", message: error.message };
@@ -393,31 +474,28 @@ class WorkspaceService {
 
     /**
      * Get a specific workspace by ID or name
-     * @param {Object|string} requestData - Request data containing identifier, or legacy identifier string
+     * @param {string} id - Identifier string of the workspace
      * @returns {Object} - Result with status and workspace data
      */
-    getWorkspace(requestData) {
-        // Support both new object format and legacy string format for backward compatibility
-        const identifier =
-            typeof requestData === "object"
-                ? requestData.identifier || requestData.id
-                : requestData;
+    getWorkspace(id) {
         try {
             const allWorkspacesResult = this.getAllWorkspaces();
-            if (allWorkspacesResult.status !== "success") {
+
+            if (allWorkspacesResult.status == "error") {
                 return allWorkspacesResult;
             }
 
             const allWorkspaces = allWorkspacesResult.data;
+
             const workspace = allWorkspaces.find(
-                (ws) => ws.id === identifier || ws.name === identifier
+                (ws) => ws.id === id || ws.name === id
             );
 
             if (!workspace) {
                 return { status: "error", message: "Workspace not found" };
             }
 
-            return { status: "success", data: workspace };
+            return { data: workspace };
         } catch (error) {
             console.error("[WORKSPACE] Error getting workspace:", error);
             return { status: "error", message: error.message };
@@ -434,7 +512,7 @@ class WorkspaceService {
         try {
             const queryLower = query.toLowerCase();
             const allWorkspacesResult = this.getAllWorkspaces();
-            if (allWorkspacesResult.status !== "success") {
+            if (allWorkspacesResult.status == "error") {
                 return allWorkspacesResult;
             }
 
@@ -451,7 +529,7 @@ class WorkspaceService {
                     ws.links.some((l) => l.toLowerCase().includes(queryLower))
             );
 
-            return { status: "success", data: workspaces };
+            return { data: workspaces };
         } catch (error) {
             console.error("[WORKSPACE] Error searching workspaces:", error);
             return { status: "error", message: error.message };
@@ -464,11 +542,10 @@ class WorkspaceService {
      * @returns {Object} - Result with status
      */
     deleteWorkspace(requestData) {
-        logger.debug("WorkspaceService", `Deleting workspace... ${JSON.stringify(requestData)}`);
-        const id = requestData.id;
+        const { id } = requestData;
         const workspaceResult = this.getWorkspace(id);
 
-        if (workspaceResult.status !== "success") {
+        if (workspaceResult.status == "error") {
             return workspaceResult;
         }
 
@@ -491,7 +568,7 @@ class WorkspaceService {
     clearAllWorkspaces() {
         try {
             const allWorkspacesResult = this.getAllWorkspaces();
-            if (allWorkspacesResult.status !== "success") {
+            if (allWorkspacesResult.status == "error") {
                 return allWorkspacesResult;
             }
 
@@ -501,7 +578,7 @@ class WorkspaceService {
 
             logger.debug(`[WORKSPACE] Cleared ${count} workspace(s)`);
 
-            return { status: "success", deleted_count: count };
+            return { status: "success" };
         } catch (error) {
             console.error("[WORKSPACE] Error clearing workspaces:", error);
             return { status: "error", message: error.message };
@@ -515,7 +592,7 @@ class WorkspaceService {
     getStats() {
         try {
             const allWorkspacesResult = this.getAllWorkspaces();
-            if (allWorkspacesResult.status !== "success") {
+            if (allWorkspacesResult.status == "error") {
                 return allWorkspacesResult;
             }
 
@@ -531,7 +608,7 @@ class WorkspaceService {
                 workspace_names: allWorkspaces.map((ws) => ws.name),
             };
 
-            return { status: "success", data: stats };
+            return { data: stats };
         } catch (error) {
             console.error("[WORKSPACE] Error getting stats:", error);
             return { status: "error", message: error.message };

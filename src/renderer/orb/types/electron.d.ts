@@ -58,6 +58,7 @@ interface Workspace {
     name: string;
     description?: string;
     programs: string[];
+    programPaths?: (string | null)[];
     links: string[];
     usage_count: number;
     created_at: string;

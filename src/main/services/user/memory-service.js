@@ -19,6 +19,8 @@ class MemoryService {
         });
 
         this.initialized = false;
+
+        this.autoCleanupThreshold = 0.1; // Confidence threshold for auto-deletion
     }
 
     async initialize() {
@@ -55,16 +57,13 @@ class MemoryService {
                 last_updated: now,
             };
 
-            // Store in electron-store
             this.store.set(`memories.${memory.id}`, memory);
 
-            logger.debug(
-                "MemoryService",
-                `Saved memory: ${memory.memory.substring(0, 50)}... (${memory.id})`
-            );
-            return { status: "success", memory, id: memory.id };
+            logger.debug("MEMORY", `Saved memory: ${memory.memory.substring(0, 50)}... (${memory.id})`);
+
+            return { status: "success" };
         } catch (error) {
-            console.error("[MEMORY] Error saving memory:", error);
+            logger.error("MEMORY", "Error saving memory:", error);
             return { status: "error", message: error.message };
         }
     }
@@ -74,18 +73,14 @@ class MemoryService {
      * @param {Object|number} requestData - Request data object containing minConfidence, or legacy minConfidence number
      * @returns {Array|Object} - Memories array on success, or error object on failure
      */
-    getAllMemories(requestData = {}) {
+    getAllMemories(requestData) {
         try {
-            // Support both new object format and legacy number format for backward compatibility
-            const minConfidence =
-                typeof requestData === "object"
-                    ? requestData.minConfidence || 0.1
-                    : requestData;
-
+            const { minConfidence = 0.1 } = requestData
+ 
             const memoriesData = this.store.get("memories", {});
+
             const allMemories = Object.values(memoriesData);
 
-            // Filter by confidence and sort by confidence (desc) then last_updated (desc)
             const memories = allMemories
                 .filter((memory) => memory.confidence >= minConfidence)
                 .sort((a, b) => {
@@ -95,7 +90,7 @@ class MemoryService {
                     return new Date(b.last_updated) - new Date(a.last_updated);
                 });
 
-            return { memories: memories };
+            return { data: memories };
         } catch (error) {
             console.error("[MEMORY] Error getting memories:", error);
             return { status: "error", message: error.message };
@@ -125,12 +120,13 @@ class MemoryService {
         try {
             const { id, updates } = requestData;
             const existingMemory = this.getMemory(id);
+
             if (!existingMemory) {
                 return { status: "error", message: "Memory not found" };
             }
+
             const { text, confidence } = updates;
 
-            // Validate confidence if provided
             if (
                 confidence !== undefined &&
                 (confidence < 0.0 || confidence > 1.0)
@@ -146,26 +142,21 @@ class MemoryService {
                 last_updated: new Date().toISOString(),
             };
 
-            // Update text if provided
             if (text !== undefined) {
                 updatedMemory.memory = text;
             }
 
-            // Update confidence if provided
             if (confidence !== undefined) {
                 updatedMemory.confidence = confidence;
             }
 
-            // Store updated memory
             this.store.set(`memories.${id}`, updatedMemory);
 
-            logger.debug(
-                "MemoryService",
-                `Updated memory: ${updatedMemory.memory.substring(0, 50)}... (${id})`
-            );
-            return { status: "success", memory: updatedMemory };
+            logger.debug("MEMORY", `Updated memory: ${updatedMemory.memory.substring(0, 50)}... (${id})`);
+
+            return { status: "success" };
         } catch (error) {
-            logger.error("[MEMORY] Error updating memory:", error);
+            logger.error("MEMORY", "Error updating memory:", error);
             return { status: "error", message: error.message };
         }
     }
@@ -178,13 +169,15 @@ class MemoryService {
     async reinforceMemory(requestData) {
         try {
             const { id, factor = 0.1 } = requestData;
+
             const memory = this.getMemory(id);
+            
             if (!memory) {
                 return { status: "error", message: "Memory not found" };
             }
 
-            // Increase confidence with diminishing returns (can't exceed 1.0)
             const currentConfidence = memory.confidence;
+
             const newConfidence = Math.min(
                 1.0,
                 currentConfidence + factor * (1.0 - currentConfidence)
@@ -195,7 +188,7 @@ class MemoryService {
                 updates: { confidence: newConfidence },
             });
         } catch (error) {
-            console.error("[MEMORY] Error reinforcing memory:", error);
+            logger.error("[MEMORY] Error reinforcing memory:", error);
             return { status: "error", message: error.message };
         }
     }
@@ -207,17 +200,14 @@ class MemoryService {
      */
     async weakenMemory(requestData) {
         try {
-            const {
-                id,
-                factor = 0.2,
-                autoCleanupThreshold = 0.1,
-            } = requestData;
+            const { id, factor = 0.2 } = requestData;
+
             const memory = this.getMemory(id);
+
             if (!memory) {
                 return { status: "error", message: "Memory not found" };
             }
 
-            // Decrease confidence
             const currentConfidence = memory.confidence;
             const newConfidence = Math.max(
                 0.0,
@@ -225,7 +215,7 @@ class MemoryService {
             );
 
             // Auto-delete if below threshold
-            if (newConfidence < autoCleanupThreshold) {
+            if (newConfidence < this.autoCleanupThreshold) {
                 return this.deleteMemory({ id });
             }
 
@@ -234,7 +224,7 @@ class MemoryService {
                 updates: { confidence: newConfidence },
             });
         } catch (error) {
-            console.error("[MEMORY] Error weakening memory:", error);
+            logger.error("[MEMORY] Error weakening memory:", error);
             return { status: "error", message: error.message };
         }
     }
@@ -248,20 +238,18 @@ class MemoryService {
         try {
             const { id } = requestData;
             const memory = this.getMemory(id);
+
             if (!memory) {
                 return { status: "error", message: "Memory not found" };
             }
 
-            // Remove from storage
             this.store.delete(`memories.${id}`);
 
-            logger.debug(
-                "MemoryService",
-                `Deleted memory: ${memory.memory.substring(0, 50)}... (${id})`
-            );
+            logger.debug("MEMORY", `Deleted memory: ${memory.memory.substring(0, 50)}... (${id})`);
+
             return { status: "success" };
         } catch (error) {
-            logger.error("[MEMORY] Error deleting memory:", error);
+            logger.error("MEMORY", "Error deleting memory:", error);
             return { status: "error", message: error.message };
         }
     }
@@ -272,21 +260,13 @@ class MemoryService {
      */
     clearAllMemories() {
         try {
-            const allMemoriesResult = this.getAllMemories({
-                minConfidence: 0.0,
-            });
-            if (allMemoriesResult.status === "error") {
-                return allMemoriesResult;
-            }
-            const allMemories = allMemoriesResult.memories;
-
-            const count = allMemories.length;
             this.store.delete("memories");
 
-            logger.debug(`[MEMORY] Cleared ${count} memory(ies)`);
-            return { status: "success", deleted_count: count };
+            logger.debug("MEMORY", "Cleared all memories");
+            
+            return { status: "success" };
         } catch (error) {
-            logger.error("[MEMORY] Error clearing memories:", error);
+            logger.error("MEMORY", "Error clearing memories:", error);
             return { status: "error", message: error.message };
         }
     }
@@ -321,12 +301,13 @@ class MemoryService {
             );
 
             logger.debug(
-                `[MEMORY] Logged tool execution: ${tool} (${execution.id})`
+                "MEMORY",
+                `Logged tool execution: ${tool} (${execution.id})`
             );
 
-            return { status: "success", execution, id: execution.id };
+            return { status: "success" };
         } catch (error) {
-            logger.error("[MEMORY] Error logging tool execution:", error);
+            logger.error("MEMORY", "Error logging tool execution:", error);
             return { status: "error", message: error.message };
         }
     }
@@ -371,10 +352,11 @@ class MemoryService {
             const allMemoriesResult = this.getAllMemories({
                 minConfidence: 0.0,
             });
+
             if (allMemoriesResult.status === "error") {
                 return allMemoriesResult;
             }
-            const allMemories = allMemoriesResult.memories;
+            const allMemories = allMemoriesResult.data;
 
             const highConfidenceMemories = allMemories.filter(
                 (m) => m.confidence >= 0.7
@@ -449,7 +431,7 @@ class MemoryService {
                 );
                 return 0;
             }
-            const allMemories = allMemoriesResult.memories;
+            const allMemories = allMemoriesResult.data;
 
             let deletedCount = 0;
 
@@ -463,14 +445,12 @@ class MemoryService {
             }
 
             if (deletedCount > 0) {
-                logger.debug(
-                    `[MEMORY] Cleaned up ${deletedCount} low-confidence memories`
-                );
+                logger.debug("MEMORY", `Cleaned up ${deletedCount} low-confidence memories`);
             }
 
             return deletedCount;
         } catch (error) {
-            logger.error("[MEMORY] Error during cleanup:", error);
+            logger.error("MEMORY", "Error during cleanup:", error);
             return 0;
         }
     }
@@ -492,10 +472,10 @@ class MemoryService {
             const count = allExecutions.length;
             this.toolExecutionStore.delete("executions");
 
-            logger.debug(`[MEMORY] Cleared ${count} tool execution(s)`);
+            logger.debug("MEMORY", `Cleared ${count} tool execution(s)`);
             return { status: "success", deleted_count: count };
         } catch (error) {
-            console.error("[MEMORY] Error clearing tool executions:", error);
+            console.error("MEMORY", "Error clearing tool executions:", error);
             return { status: "error", message: error.message };
         }
     }

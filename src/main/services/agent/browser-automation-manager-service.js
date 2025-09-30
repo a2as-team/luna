@@ -32,6 +32,7 @@ class BrowserAutomationManagerService {
             const contextId = await credentialsService.getCredentials(
                 this.contextKey
             );
+
             logger.info(
                 "BrowserAutomationManagerService",
                 `Retrieved context ID: ${contextId}`
@@ -132,6 +133,30 @@ class BrowserAutomationManagerService {
                 error: error.message,
             };
         }
+    }
+
+    /**
+     * @description Handle task stopped action by closing any active live view window
+     * @returns {Promise<Object>} Response object indicating the live view state
+     */
+    async handleTaskStopped() {
+        const wasOpen = this.isLiveViewOpen();
+
+        if (wasOpen) {
+            logger.info(
+                "BrowserAutomationManagerService",
+                "Task stopped - closing live view window"
+            );
+        }
+
+        this.closeLiveView();
+
+        return {
+            status: "success",
+            data: {
+                window_closed: wasOpen,
+            },
+        };
     }
 
     /**

@@ -112,7 +112,6 @@ class StreamingService {
 
         // Handle audio from server/agent
         electronAPI.onServerAudio((data: any) => {
-            console.log("[StreamingService] Received server audio:", data);
             this.playAudioFromAgent(data);
         });
     }

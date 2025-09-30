@@ -39,31 +39,36 @@ class ReminderService {
      */
     async saveReminder(reminderData) {
         try {
+            logger.debug("ReminderService", "Saving new reminder:", JSON.stringify(reminderData));
+
             const now = new Date().toISOString();
+
+            const { title, description, trigger_time, type, repeat_pattern } = reminderData;
+
             const reminder = {
                 id: uuidv4(),
-                ...reminderData,
                 created_at: now,
                 updated_at: now,
                 status: "active",
+                title,
+                description,
+                trigger_time,
+                type,
+                repeat_pattern,
             };
 
-            // Store in electron-store
             this.store.set(`reminders.${reminder.id}`, reminder);
 
-            // Schedule the reminder if it's active
-            if (reminder.status === "active") {
-                await this.scheduleReminder(reminder);
-            }
+            await this.scheduleReminder(reminder);
 
             logger.debug(
                 "ReminderService",
                 `Saved reminder: ${reminder.title} (${reminder.id})`
             );
 
-            return { status: "success", reminder };
+            return { status: "success" };
         } catch (error) {
-            logger.error("[REMINDER] Error saving reminder:", error);
+            logger.error("ReminderService", "Error saving reminder:", error);
             return { status: "error", message: error.message };
         }
     }
@@ -109,12 +114,15 @@ class ReminderService {
     async updateReminder(requestData) {
         try {
             const { id, updates } = requestData;
+
             const reminderResult = this.getReminder(id);
+
             if (reminderResult.status !== "success") {
                 return reminderResult;
             }
 
             const existingReminder = reminderResult.data;
+
             const updatedReminder = {
                 ...existingReminder,
                 ...updates,
@@ -134,7 +142,7 @@ class ReminderService {
                 `Updated reminder: ${updatedReminder.title} (${id})`
             );
 
-            return { status: "success", reminder: updatedReminder };
+            return { status: "success" };
         } catch (error) {
             logger.error("[REMINDER] Error updating reminder:", error);
             return { status: "error", message: error.message };
@@ -289,16 +297,6 @@ class ReminderService {
      * @param {Object} reminder - The reminder to trigger
      */
     async triggerReminder(reminder) {
-        const message = {
-            type: "trigger_reminder",
-            reminder: reminder,
-            initial_message: `Hey, you asked me to remind you: ${reminder.title}`,
-        };
-
-        logger.info(
-            `[REMINDER] Triggering proactive conversation with message: "${message.initial_message}"`
-        );
-
         await this.eventsService.triggerProactiveReminder(reminder);
     }
 

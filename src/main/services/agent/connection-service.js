@@ -33,18 +33,18 @@ class ConnectionService extends EventEmitter {
             reminder_request: "reminder_response",
             workspace_request: "workspace_response",
             mcp_request: "mcp_response",
-            browser_automation_request: "browser_automation_response",
+            browser_request: "browser_response",
         };
 
-        this.isDev = true;
+        this.isDev = false;
 
         // Configuration
         this.serverUrl = this.isDev
             ? "http://localhost:8765"
             : "https://luna-ai-server-e32wusaf5a-uc.a.run.app";
         this.reconnectAttempts = 0;
-        this.maxReconnectAttempts = 5;
         this.reconnectDelay = 2000;
+        this.maxReconnectDelay = 30000; // Cap at 30 seconds
         this.reconnectTimer = null;
 
         // Auth service reference
@@ -409,6 +409,10 @@ class ConnectionService extends EventEmitter {
      */
     async _handleRequestMessage(message) {
         try {
+            logger.debug(
+                "ConnectionService",
+                `Received message: ${JSON.stringify(message).slice(0, 250)}`
+            );
             let result = null;
 
             switch (message.type) {
@@ -428,7 +432,7 @@ class ConnectionService extends EventEmitter {
                     result = await this._handleMCPRequestDirect(message);
                     break;
 
-                case "browser_automation_request":
+                case "browser_request":
                     result =
                         await this._handleBrowserAutomationRequestDirect(
                             message
@@ -462,45 +466,54 @@ class ConnectionService extends EventEmitter {
     }
 
     /**
-     * @description Attempt to reconnect to server
+     * @description Attempt to reconnect to server (infinite retries with exponential backoff)
      * @private
      */
     _attemptReconnect() {
-        if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-            logger.error(
-                "ConnectionService",
-                "Max reconnection attempts reached"
-            );
-
-            this.emit("connection-change", false);
+        if (this.isConnected) {
             return;
         }
 
+        if (this.reconnectTimer) {
+            clearTimeout(this.reconnectTimer);
+            this.reconnectTimer = null;
+        }
+
         this.reconnectAttempts++;
-        const delay =
-            this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1); // Exponential backoff
+        const exponentialDelay =
+            this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1);
+        const delay = Math.min(exponentialDelay, this.maxReconnectDelay); // Cap at maxReconnectDelay
 
         logger.info(
             "ConnectionService",
-            `Attempting reconnection ${this.reconnectAttempts}/${this.maxReconnectAttempts} in ${delay}ms`
+            `Attempting reconnection #${this.reconnectAttempts} in ${delay}ms`
         );
 
         this.reconnectTimer = setTimeout(async () => {
+            this.reconnectTimer = null;
             try {
                 const token = this.authService.getToken();
                 if (token) {
                     await this._connectWebSocket(token);
+                    if (!this.isConnected) {
+                        this._attemptReconnect();
+                    }
                 } else {
                     logger.warn(
                         "ConnectionService",
                         "No token available for reconnection"
                     );
+                    this._attemptReconnect();
                 }
             } catch (error) {
+                const errorMessage = error?.message || "Unknown error";
                 logger.error(
                     "ConnectionService",
-                    `Reconnection attempt ${this.reconnectAttempts} failed: ${error.message}`
+                    `Reconnection attempt ${this.reconnectAttempts} failed: ${errorMessage}`
                 );
+                if (!this.isConnected) {
+                    this._attemptReconnect();
+                }
             }
         }, delay);
     }
@@ -577,7 +590,7 @@ class ConnectionService extends EventEmitter {
      */
     async _handleReminderRequestDirect(message) {
         try {
-            const { action, requestData } = message;
+            const { action, data: requestData } = message;
             const reminderService = await getReminderService();
             let result;
 
@@ -622,7 +635,7 @@ class ConnectionService extends EventEmitter {
      */
     async _handleWorkspaceRequestDirect(message) {
         try {
-            const { action, requestData } = message;
+            const { action, data: requestData } = message;
             const workspaceService = await getWorkspaceService();
             let result;
 
@@ -701,7 +714,7 @@ class ConnectionService extends EventEmitter {
      */
     async _handleBrowserAutomationRequestDirect(message) {
         try {
-            const { action, requestData } = message;
+            const { action, data: requestData } = message;
             const browserService = await getBrowserAutomationManagerService();
             let result;
 
@@ -716,6 +729,11 @@ class ConnectionService extends EventEmitter {
 
                 case "live_url":
                     result = await browserService.openLiveUrl(requestData);
+                    break;
+
+                case "task_stopped":
+                    result =
+                        await browserService.handleTaskStopped(requestData);
                     break;
 
                 default:

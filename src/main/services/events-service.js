@@ -324,7 +324,7 @@ class EventsService extends EventEmitter {
             },
             endVoiceSession: async () => {
                 try {
-                    await connectionService.endSession("all");
+                    await connectionService.endSession("voice");
                 } catch (error) {
                     logger.error(
                         "EventsService",
@@ -401,10 +401,6 @@ class EventsService extends EventEmitter {
 
         try {
             window.webContents.send(channel, data);
-            logger.debug(
-                "EventsService",
-                `Successfully sent message to ${windowName} window on channel ${channel}`
-            );
         } catch (error) {
             logger.error(
                 "EventsService",

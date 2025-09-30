@@ -13,7 +13,7 @@ const { getCredentialsService } = require("./credentials-service");
 class AuthService extends EventEmitter {
     constructor() {
         super();
-        this.isDev = true;
+        this.isDev = false;
         this.baseUrl = this.isDev
             ? "http://localhost:8765/auth"
             : "https://luna-ai-server-e32wusaf5a-uc.a.run.app/auth";
