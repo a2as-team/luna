@@ -40,11 +40,16 @@ class ReminderService {
      */
     async saveReminder(reminderData) {
         try {
-            logger.debug("ReminderService", "Saving new reminder:", JSON.stringify(reminderData));
+            logger.debug(
+                "ReminderService",
+                "Saving new reminder:",
+                JSON.stringify(reminderData)
+            );
 
             const now = new Date().toISOString();
 
-            const { title, description, trigger_time, type, repeat_pattern } = reminderData;
+            const { title, description, trigger_time, type, repeat_pattern } =
+                reminderData;
 
             const reminder = {
                 id: uuidv4(),

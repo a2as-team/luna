@@ -57,7 +57,10 @@ function resolveSupergatewayEntryPoint() {
 }
 
 function quoteIfNeeded(value) {
-    if (!/[\s"]/.test(value) || (value.startsWith("\"") && value.endsWith("\""))) {
+    if (
+        !/[\s"]/.test(value) ||
+        (value.startsWith('"') && value.endsWith('"'))
+    ) {
         return value;
     }
 

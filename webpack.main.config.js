@@ -52,7 +52,8 @@ module.exports = {
         bindings: "commonjs bindings",
         supergateway: "commonjs supergateway",
         "supergateway/dist/index.js": "commonjs supergateway/dist/index.js",
-        "@modelcontextprotocol/server-filesystem": "commonjs @modelcontextprotocol/server-filesystem",
+        "@modelcontextprotocol/server-filesystem":
+            "commonjs @modelcontextprotocol/server-filesystem",
     },
     resolve: {
         extensions: [".js", ".ts", ".jsx", ".tsx", ".css", ".json"],

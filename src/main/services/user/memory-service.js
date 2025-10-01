@@ -61,7 +61,10 @@ class MemoryService {
 
             this.store.set(`memories.${memory.id}`, memory);
 
-            logger.debug("MEMORY", `Saved memory: ${memory.memory.substring(0, 50)}... (${memory.id})`);
+            logger.debug(
+                "MEMORY",
+                `Saved memory: ${memory.memory.substring(0, 50)}... (${memory.id})`
+            );
 
             return { status: "success" };
         } catch (error) {
@@ -77,8 +80,8 @@ class MemoryService {
      */
     getAllMemories(requestData) {
         try {
-            const { minConfidence = 0.1 } = requestData
- 
+            const { minConfidence = 0.1 } = requestData;
+
             const memoriesData = this.store.get("memories", {});
 
             const allMemories = Object.values(memoriesData);
@@ -154,7 +157,10 @@ class MemoryService {
 
             this.store.set(`memories.${id}`, updatedMemory);
 
-            logger.debug("MEMORY", `Updated memory: ${updatedMemory.memory.substring(0, 50)}... (${id})`);
+            logger.debug(
+                "MEMORY",
+                `Updated memory: ${updatedMemory.memory.substring(0, 50)}... (${id})`
+            );
 
             return { status: "success" };
         } catch (error) {
@@ -173,7 +179,7 @@ class MemoryService {
             const { id, factor = 0.1 } = requestData;
 
             const memory = this.getMemory(id);
-            
+
             if (!memory) {
                 return { status: "error", message: "Memory not found" };
             }
@@ -247,7 +253,10 @@ class MemoryService {
 
             this.store.delete(`memories.${id}`);
 
-            logger.debug("MEMORY", `Deleted memory: ${memory.memory.substring(0, 50)}... (${id})`);
+            logger.debug(
+                "MEMORY",
+                `Deleted memory: ${memory.memory.substring(0, 50)}... (${id})`
+            );
 
             return { status: "success" };
         } catch (error) {
@@ -265,7 +274,7 @@ class MemoryService {
             this.store.delete("memories");
 
             logger.debug("MEMORY", "Cleared all memories");
-            
+
             return { status: "success" };
         } catch (error) {
             logger.error("MEMORY", "Error clearing memories:", error);
@@ -447,7 +456,10 @@ class MemoryService {
             }
 
             if (deletedCount > 0) {
-                logger.debug("MEMORY", `Cleaned up ${deletedCount} low-confidence memories`);
+                logger.debug(
+                    "MEMORY",
+                    `Cleaned up ${deletedCount} low-confidence memories`
+                );
             }
 
             return deletedCount;

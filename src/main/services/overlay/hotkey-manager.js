@@ -34,7 +34,10 @@ class HotkeyManager {
         if (success) {
             this.registeredShortcuts.add(shortcut);
         } else {
-            logger.warn("HotkeyManager", `Failed to register shortcut: ${shortcut}`);
+            logger.warn(
+                "HotkeyManager",
+                `Failed to register shortcut: ${shortcut}`
+            );
         }
 
         return success;
