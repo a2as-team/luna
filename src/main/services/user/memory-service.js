@@ -10,11 +10,13 @@ class MemoryService {
     constructor() {
         this.store = new Store({
             name: "luna-memories",
+            projectName: "luna-ai",
             clearInvalidConfig: true,
         });
 
         this.toolExecutionStore = new Store({
             name: "luna-tool-executions",
+            projectName: "luna-ai",
             clearInvalidConfig: true,
         });
 
@@ -25,7 +27,7 @@ class MemoryService {
 
     async initialize() {
         this.initialized = true;
-        logger.info("[MEMORY] Memory service initialized.");
+        logger.info("MEMORY", "Memory service initialized.");
     }
 
     /**

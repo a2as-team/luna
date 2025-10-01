@@ -20,12 +20,23 @@ class HotkeyManager {
      * @returns {boolean} True if registration was successful
      */
     register(shortcut, callback) {
-        const success = globalShortcut.register(shortcut, callback);
+        let success = globalShortcut.register(shortcut, callback);
+
+        if (!success && globalShortcut.isRegistered(shortcut)) {
+            // Shortcut was already registered from a previous run; keep it tracked without noise
+            logger.debug(
+                "HotkeyManager",
+                `Shortcut already registered, skipping duplicate registration: ${shortcut}`
+            );
+            success = true;
+        }
+
         if (success) {
             this.registeredShortcuts.add(shortcut);
         } else {
             logger.warn("HotkeyManager", `Failed to register shortcut: ${shortcut}`);
         }
+
         return success;
     }
 

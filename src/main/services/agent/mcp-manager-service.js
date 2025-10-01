@@ -439,20 +439,24 @@ class MCPManagerService {
 
         this.allocatedPorts.add(port);
 
-        const command = generateMCPCommand(config, port);
+        const commandConfig = generateMCPCommand(config, port);
+        const spawnCommand = commandConfig.command;
+        const spawnArgs = commandConfig.args || [];
+        const commandEnv = commandConfig.env || {};
 
         logger.info(
             "MCPManager",
-            `Starting MCP service '${serviceKey}' on port ${port}: ${command} in ${workingDir}`
+            `Starting MCP service '${serviceKey}' on port ${port}: ${[spawnCommand, ...spawnArgs].join(" ")} in ${workingDir}`
         );
 
-        const mcpProcess = spawn(command, {
+        const mcpProcess = spawn(spawnCommand, spawnArgs, {
             cwd: workingDir,
             stdio: ["pipe", "pipe", "pipe"],
-            shell: true,
+            shell: false,
             env: {
                 ...process.env,
                 ...env,
+                ...commandEnv,
                 NODE_ENV: "production",
             },
         });
@@ -463,6 +467,7 @@ class MCPManagerService {
             url: `http://localhost:${port}/mcp`,
             ready: false, // Will be set to true after health check passes
             startTime: Date.now(),
+            port,
         };
 
         this.setupMCPEventHandlers(serviceKey, serviceInfo);

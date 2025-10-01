@@ -10,6 +10,7 @@ class ReminderService {
     constructor() {
         this.store = new Store({
             name: "luna-reminders",
+            projectName: "luna-ai",
             clearInvalidConfig: true,
         });
 

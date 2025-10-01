@@ -107,13 +107,15 @@ class ConnectionService extends EventEmitter {
             );
             return;
         }
+        
+        const memories = getMemoryService().getAllMemories();
 
-        // For text sessions, use the parsed object if provided, otherwise use string format
-        let payload;
+        let payload = { memories: memories.data };
+
         if (sessionType === "text" && initial_message_text) {
-            payload = { initial_message: initial_message_text };
+            payload["initial_message_text"] = initial_message_text;
         } else {
-            payload = { initial_message };
+            payload["initial_message"] = initial_message;
         }
 
         this.sendToSession(`start_${sessionType}_session`, payload);
@@ -356,7 +358,7 @@ class ConnectionService extends EventEmitter {
                 }
 
                 case "interrupted": {
-                    this.emit("stop-audio-playback", message);
+                    this.emit("stop-audio-playback");
                     break;
                 }
 

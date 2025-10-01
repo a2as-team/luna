@@ -1,4 +1,4 @@
-const { BrowserWindow, screen, ipcMain } = require("electron");
+const { BrowserWindow, screen, ipcMain, app } = require("electron");
 
 let orbWindow = null;
 
@@ -32,10 +32,12 @@ async function createOrbWindow() {
         });
 
         orbWindow.setAlwaysOnTop(true, "floating");
-
-        orbWindow.webContents.once("did-finish-load", () => {
-            orbWindow.webContents.openDevTools({ mode: "detach" });
-        });
+        
+        if (!app.isPackaged) {
+            orbWindow.webContents.once("did-finish-load", () => {
+                orbWindow.webContents.openDevTools({ mode: "detach" });
+            });
+        }
 
         orbWindow.webContents.once("did-finish-load", () => {
             resolve(orbWindow);

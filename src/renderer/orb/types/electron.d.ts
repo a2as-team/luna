@@ -208,6 +208,8 @@ declare global {
                 callback: (data: any) => void
             ) => void;
             onStopAudioPlayback: (callback: (data: any) => void) => void;
+            onServerAudio: (callback: (data: any) => void) => void;
+            onUnmute: (callback: () => void) => void;
             removeServerInitializationChangedListener: (
                 callback: (data: any) => void
             ) => void;

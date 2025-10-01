@@ -493,8 +493,10 @@ class EventsService extends EventEmitter {
             this.showOrbWindow();
         });
 
-        connectionService.on("voice-session-ended", () => {
+        connectionService.on("voice-session-ended", async () => {
             this.hideOrbWindow();
+            await this.sendToRenderer("orb", "stop-audio-playback");
+            await this.sendToRenderer("orb", "unmute")
         });
 
         connectionService.on("audio", async (data) => {

@@ -8,6 +8,7 @@ class SettingsService {
     constructor() {
         this.store = new Store({
             name: "luna-settings-storage",
+            projectName: "luna-ai",
             clearInvalidConfig: true,
         });
     }

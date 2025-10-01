@@ -1,14 +1,16 @@
 const { FusesPlugin } = require("@electron-forge/plugin-fuses");
 const { FuseV1Options, FuseVersion } = require("@electron/fuses");
+const path = require("path");
 
 module.exports = {
     packagerConfig: {
         asar: {
-            unpack: "{**/assets/**,**/*.{node,dll},**/keytar/**,**/@nut-tree-fork/**,**/@ffmpeg-installer/**}", // Unpack assets and native modules
+            unpack: "{**/assets/**,**/*.{node,dll},**/keytar/**,**/@nut-tree-fork/**,**/@ffmpeg-installer/**,**/supergateway/**,**/@modelcontextprotocol/server-filesystem/**}", // Unpack assets, native modules, and supergateway CLI
         },
         // The following properties are moved from package.json's build section
         appId: "com.luna.assistant",
         productName: "Luna AI Assistant",
+        extraResource: [path.resolve(__dirname, "supergateway-patched")],
         // Include only necessary files, exclude development files
         ignore: [
             /\.venv/,
@@ -46,6 +48,7 @@ module.exports = {
             name: "@electron-forge/plugin-webpack",
             config: {
                 mainConfig: "./webpack.main.config.js",
+                externals: ["supergateway", "@modelcontextprotocol/server-filesystem"],
                 renderer: {
                     config: "./webpack.renderer.config.js",
                     entryPoints: [
@@ -85,7 +88,7 @@ module.exports = {
         // at package time, before code signing the application
         new FusesPlugin({
             version: FuseVersion.V1,
-            [FuseV1Options.RunAsNode]: false,
+            [FuseV1Options.RunAsNode]: true,
             [FuseV1Options.EnableCookieEncryption]: true,
             [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
             [FuseV1Options.EnableNodeCliInspectArguments]: false,

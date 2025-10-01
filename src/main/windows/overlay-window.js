@@ -1,4 +1,4 @@
-const { BrowserWindow, screen, ipcMain } = require("electron");
+const { BrowserWindow, screen, ipcMain, app } = require("electron");
 const { logger } = require("../utils");
 
 let overlayWindow = null;
@@ -30,11 +30,12 @@ function createOverlayWindow() {
         // Set window level to float above all other windows
         overlayWindow.setAlwaysOnTop(true, "floating");
 
-        // Resolve promise when window is ready
-        overlayWindow.webContents.once("did-finish-load", () => {
-            overlayWindow.webContents.openDevTools({ mode: "detach" });
-            resolve(overlayWindow);
-        });
+        if (!app.isPackaged) {
+            overlayWindow.webContents.once("did-finish-load", () => {
+                overlayWindow.webContents.openDevTools({ mode: "detach" });
+                resolve(overlayWindow);
+            });
+        }
 
         overlayWindow.webContents.on("crashed", (event, killed) => {
             console.error(

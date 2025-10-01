@@ -15,6 +15,7 @@ class WorkspaceService {
     constructor() {
         this.store = new Store({
             name: "luna-workspaces",
+            projectName: "luna-ai",
             clearInvalidConfig: true,
         });
 

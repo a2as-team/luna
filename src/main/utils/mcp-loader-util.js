@@ -3,21 +3,179 @@
  * Handles parsing MCP server configurations and generating appropriate supergateway commands
  */
 const os = require("os");
+const path = require("path");
+const fs = require("fs");
+const Module = require("module");
+const { app } = require("electron");
+
+let supergatewayEntryPoint = null;
+
+function getRuntimeRequire() {
+    if (app && app.isPackaged) {
+        const appPath = app.getAppPath();
+        return Module.createRequire(path.join(appPath, "package.json"));
+    }
+
+    return Module.createRequire(__dirname);
+}
+
+function resolveSupergatewayEntryPoint() {
+    if (supergatewayEntryPoint) {
+        return supergatewayEntryPoint;
+    }
+
+    let resolvedPath;
+
+    if (app && app.isPackaged) {
+        resolvedPath = path.join(
+            process.resourcesPath,
+            "supergateway-patched",
+            "dist",
+            "index.js"
+        );
+    } else {
+        const runtimeRequire = getRuntimeRequire();
+
+        try {
+            resolvedPath = runtimeRequire.resolve("supergateway/dist/index.js");
+        } catch {
+            throw new Error(
+                "Failed to resolve supergateway entry point. Ensure the dependency is installed."
+            );
+        }
+    }
+
+    if (!fs.existsSync(resolvedPath)) {
+        throw new Error(
+            `Resolved supergateway entry point does not exist at ${resolvedPath}`
+        );
+    }
+
+    supergatewayEntryPoint = path.normalize(resolvedPath);
+
+    return supergatewayEntryPoint;
+}
+
+function quoteIfNeeded(value) {
+    if (!/[\s"]/.test(value) || (value.startsWith("\"") && value.endsWith("\""))) {
+        return value;
+    }
+
+    const escapedValue = value.replace(/"/g, '\\"');
+    return `"${escapedValue}"`;
+}
 /**
  * Generate the original command string from MCP config
  * @param {Object} config - MCP server configuration
  * @returns {string} - Command string for stdio parameter
  */
+function resolvePackageBinary(packageName) {
+    const runtimeRequire = getRuntimeRequire();
+
+    let packageJsonPath;
+    try {
+        packageJsonPath = runtimeRequire.resolve(`${packageName}/package.json`);
+    } catch (error) {
+        throw new Error(
+            `Failed to resolve package '${packageName}' defined in MCP configuration: ${error.message}`
+        );
+    }
+
+    const packageDir = path.dirname(packageJsonPath);
+    const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
+
+    let binEntry = packageJson.bin;
+    let executableRelative = null;
+
+    if (typeof binEntry === "string") {
+        executableRelative = binEntry;
+    } else if (binEntry && typeof binEntry === "object") {
+        executableRelative =
+            binEntry[packageName] ||
+            (packageJson.name && binEntry[packageJson.name]) ||
+            Object.values(binEntry)[0];
+    }
+
+    if (!executableRelative) {
+        throw new Error(
+            `Package '${packageName}' does not expose a CLI binary. Please specify an explicit command in the MCP configuration.`
+        );
+    }
+
+    const executablePath = path.resolve(packageDir, executableRelative);
+
+    if (!fs.existsSync(executablePath)) {
+        throw new Error(
+            `Resolved binary for '${packageName}' does not exist at ${executablePath}`
+        );
+    }
+
+    return executablePath;
+}
+
+function normalizeCommandForRuntime(command, args) {
+    if (typeof command !== "string") {
+        return { command, args };
+    }
+
+    if (command !== "npx") {
+        return { command, args };
+    }
+
+    const filteredArgs = (args || []).filter(
+        (arg) => arg !== "-y" && arg !== "--yes"
+    );
+
+    const packageIndex = filteredArgs.findIndex((arg) => !arg.startsWith("-"));
+    if (packageIndex === -1) {
+        return { command, args };
+    }
+
+    const packageName = filteredArgs[packageIndex];
+    const packageArgs = filteredArgs.slice(packageIndex + 1);
+
+    const executablePath = resolvePackageBinary(packageName);
+
+    const normalizedArgs = [];
+
+    normalizedArgs.push(executablePath, ...packageArgs);
+
+    return {
+        command: process.execPath,
+        args: normalizedArgs,
+    };
+}
+
 function generateOriginalCommand(config) {
     let { command, args = [] } = config;
 
-    if (os.platform() !== "win32" && !command.startsWith("./") && !command.startsWith("npx")) {
-        // On Windows, wrap the command in double quotes
+    ({ command, args } = normalizeCommandForRuntime(command, args));
+
+    if (command === undefined || command === null) {
+        throw new Error("MCP configuration is missing a command entry");
+    }
+
+    if (typeof command !== "string") {
+        command = String(command);
+    }
+
+    const isWindows = os.platform() === "win32";
+
+    if (!isWindows && !command.startsWith("./") && !path.isAbsolute(command)) {
         command = "./" + command;
     }
 
-    // Join command and args into a single string for supergateway --stdio parameter
-    return [command, ...args].join(" ");
+    const formattedCommand = quoteIfNeeded(command);
+    const formattedArgs = args.map((arg) => {
+        if (arg === undefined || arg === null) {
+            return "";
+        }
+
+        const normalizedArg = typeof arg === "string" ? arg : String(arg);
+        return quoteIfNeeded(normalizedArg);
+    });
+
+    return [formattedCommand, ...formattedArgs].join(" ");
 }
 
 /**
@@ -52,18 +210,27 @@ function generateMCPCommand(mcpConfig, port) {
  */
 function generateSTDIOCommand(mcpConfig, port) {
     const originalCommand = generateOriginalCommand(mcpConfig);
+    const supergatewayEntry = resolveSupergatewayEntryPoint();
+    const gatewayArgs = [];
 
-    const supergatewaArgs = [
-        "supergateway", // Use local patched version instead of npx
+    gatewayArgs.push(
+        supergatewayEntry,
         "--port",
         port.toString(),
         "--stdio",
-        '"' + originalCommand + '"',
+        originalCommand,
         "--outputTransport",
-        "streamableHTTP",
-    ];
+        "streamableHTTP"
+    );
 
-    return supergatewaArgs.join(" ");
+    return {
+        command: process.execPath,
+        args: gatewayArgs,
+        env: {
+            ...process.env,
+            ELECTRON_RUN_AS_NODE: "1",
+        },
+    };
 }
 
 module.exports = {

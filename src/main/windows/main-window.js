@@ -1,4 +1,4 @@
-const { BrowserWindow } = require("electron");
+const { BrowserWindow, app } = require("electron");
 
 let mainWindow = null;
 
@@ -29,9 +29,11 @@ function createMainWindow() {
             },
         });
 
-        mainWindow.webContents.once("did-finish-load", () => {
-            mainWindow.webContents.openDevTools({ mode: "detach" });
-        });
+        if (!app.isPackaged) {
+            mainWindow.webContents.once("did-finish-load", () => {
+                mainWindow.webContents.openDevTools({ mode: "detach" });
+            });
+        }
 
         // Enable zoom functionality for Windows
         if (process.platform !== "darwin") {

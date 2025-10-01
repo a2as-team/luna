@@ -25,9 +25,11 @@ const electronAPI = {
             callback(data)
         ),
     onStopAudioPlayback: (callback) =>
-        ipcRenderer.on("stop-audio-playback", (event, data) => callback(data)),
+        ipcRenderer.on("stop-audio-playback", () => callback()),
     onServerAudio: (callback) =>
         ipcRenderer.on("server-audio", (event, data) => callback(data)),
+    onUnmute: (callback) =>
+        ipcRenderer.on("unmute", () => callback()),
     removeServerInitializationChangedListener: (callback) =>
         ipcRenderer.removeListener("server-initialization-changed", callback),
     removeStopAudioPlaybackListener: (callback) =>

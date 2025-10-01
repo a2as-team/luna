@@ -103,7 +103,7 @@ class StreamingService {
         );
 
         // Handle audio interruption - clear the queue immediately
-        electronAPI.onStopAudioPlayback((message: any) => {
+        electronAPI.onStopAudioPlayback(() => {
             console.log(
                 "[StreamingService] Received stop-audio-playback, clearing queue"
             );
@@ -113,6 +113,10 @@ class StreamingService {
         // Handle audio from server/agent
         electronAPI.onServerAudio((data: any) => {
             this.playAudioFromAgent(data);
+        });
+
+        electronAPI.onUnmute(() => {
+            this.setMicrophoneMuted(false);
         });
     }
 
