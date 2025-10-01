@@ -265,7 +265,7 @@ class MCPManagerService {
             const response = await fetch(serviceInfo.url, {
                 method: "GET",
                 headers: {
-                    "Accept": "text/html,application/json,*/*",
+                    Accept: "text/html,application/json,*/*",
                 },
                 signal: controller.signal,
             });
@@ -277,7 +277,10 @@ class MCPManagerService {
             return response.status < 600; // Accept all HTTP responses except for 6xx (non-standard)
         } catch (error) {
             // Connection refused, timeout, or other network errors mean service isn't ready
-            logger.debug("MCPManager", `Health check failed for '${serviceKey}': ${error.message}`);
+            logger.debug(
+                "MCPManager",
+                `Health check failed for '${serviceKey}': ${error.message}`
+            );
             return false;
         }
     }
@@ -501,7 +504,10 @@ class MCPManagerService {
 
         // Handle process errors
         mcpProcess.on("error", (error) => {
-            logger.error("MCP", `Service '${serviceKey}' process error: ${error.message}`);
+            logger.error(
+                "MCP",
+                `Service '${serviceKey}' process error: ${error.message}`
+            );
             this.mcpServices.delete(serviceKey);
         });
 
@@ -509,21 +515,33 @@ class MCPManagerService {
         mcpProcess.on("exit", (code, signal) => {
             if (code !== null) {
                 if (code === 0) {
-                    logger.info("MCP", `Service '${serviceKey}' exited normally (code ${code})`);
+                    logger.info(
+                        "MCP",
+                        `Service '${serviceKey}' exited normally (code ${code})`
+                    );
                 } else {
-                    logger.error("MCP", `Service '${serviceKey}' exited with code ${code}`);
+                    logger.error(
+                        "MCP",
+                        `Service '${serviceKey}' exited with code ${code}`
+                    );
                 }
             } else if (signal) {
-                logger.info("MCP", `Service '${serviceKey}' terminated by signal ${signal}`);
+                logger.info(
+                    "MCP",
+                    `Service '${serviceKey}' terminated by signal ${signal}`
+                );
             }
-            
+
             // Clean up the service from our tracking
             this.mcpServices.delete(serviceKey);
         });
 
         // Handle unexpected process close
         mcpProcess.on("close", (code, signal) => {
-            logger.info("MCP", `Service '${serviceKey}' closed (code: ${code}, signal: ${signal})`);
+            logger.info(
+                "MCP",
+                `Service '${serviceKey}' closed (code: ${code}, signal: ${signal})`
+            );
         });
     }
 

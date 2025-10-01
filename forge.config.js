@@ -48,7 +48,10 @@ module.exports = {
             name: "@electron-forge/plugin-webpack",
             config: {
                 mainConfig: "./webpack.main.config.js",
-                externals: ["supergateway", "@modelcontextprotocol/server-filesystem"],
+                externals: [
+                    "supergateway",
+                    "@modelcontextprotocol/server-filesystem",
+                ],
                 renderer: {
                     config: "./webpack.renderer.config.js",
                     entryPoints: [
