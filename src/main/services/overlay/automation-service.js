@@ -247,7 +247,12 @@ let automationService = null;
  */
 function getAutomationService() {
     if (!automationService) {
+        logger.debug(
+            "AutomationService",
+            "Creating automation service instance"
+        );
         automationService = new AutomationService();
+        logger.success("AutomationService", "Automation service ready");
     }
     return automationService;
 }

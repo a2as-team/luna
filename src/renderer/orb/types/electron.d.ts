@@ -191,31 +191,27 @@ type BrowserAutomationRequestData = {
 };
 
 declare global {
-    interface Window {
-        electron: {
-            // === AUDIO/VIDEO STREAMING ===
-            sendAudio: (data: any) => void;
-            sendVideo: (data: any) => void;
+    interface ElectronAPI {
+        // === AUDIO/VIDEO STREAMING ===
+        sendAudio: (data: any) => void;
+        sendVideo: (data: any) => void;
 
-            // === SCREEN CAPTURE ===
-            getScreenSources: () => Promise<ScreenSource[]>;
+        // === SCREEN CAPTURE ===
+        getScreenSources: () => Promise<ScreenSource[]>;
 
-            // === SESSION MANAGEMENT ===
-            endSession: () => void;
+        // === SESSION MANAGEMENT ===
+        endSession: () => void;
 
-            // === EVENT LISTENERS ===
-            onServerInitializationChanged: (
-                callback: (data: any) => void
-            ) => void;
-            onStopAudioPlayback: (callback: (data: any) => void) => void;
-            onServerAudio: (callback: (data: any) => void) => void;
-            onUnmute: (callback: () => void) => void;
-            removeServerInitializationChangedListener: (
-                callback: (data: any) => void
-            ) => void;
-            removeStopAudioPlaybackListener: (
-                callback: (data: any) => void
-            ) => void;
-        };
+        // === EVENT LISTENERS ===
+        onServerInitializationChanged: (callback: (data: any) => void) => void;
+        onStopAudioPlayback: (callback: (data: any) => void) => void;
+        onServerAudio: (callback: (data: any) => void) => void;
+        onUnmute: (callback: () => void) => void;
+        removeServerInitializationChangedListener: (
+            callback: (data: any) => void
+        ) => void;
+        removeStopAudioPlaybackListener: (
+            callback: (data: any) => void
+        ) => void;
     }
 }

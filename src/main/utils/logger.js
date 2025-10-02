@@ -1,4 +1,5 @@
 const chalk = require("chalk");
+const { app } = require("electron");
 
 // Force color support and set to basic level for Windows compatibility
 process.env.FORCE_COLOR = "1";
@@ -85,7 +86,7 @@ class Logger {
         if (typeof message === "object") {
             try {
                 formattedMessage = JSON.stringify(message, null, 2);
-            // eslint-disable-next-line no-unused-vars
+                // eslint-disable-next-line no-unused-vars
             } catch (e) {
                 formattedMessage = String(message);
             }
@@ -95,7 +96,7 @@ class Logger {
             if (typeof arg === "object") {
                 try {
                     return JSON.stringify(arg, null, 2);
-                // eslint-disable-next-line no-unused-vars
+                    // eslint-disable-next-line no-unused-vars
                 } catch (e) {
                     return String(arg);
                 }
@@ -115,7 +116,7 @@ class Logger {
      * Debug level logging - detailed debugging information
      */
     debug(component, message, ...args) {
-        if (!this.isEnabled) return;
+        if (!this.isEnabled || app.isPackaged) return;
         console.log(
             this.getTimestamp(),
             this.formatComponent(component),

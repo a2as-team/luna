@@ -39,8 +39,11 @@ class EventsService extends EventEmitter {
      * @description Initialize the events service.
      */
     async initialize() {
+        logger.info("EventsService", "Setting up IPC handlers...");
         await this._setupIpcHandlers();
-        await this._setupAuthServiceListeners();
+        logger.info("EventsService", "Setting up service listeners...");
+        await this._setupServiceListeners();
+        logger.info("EventsService", "Creating windows...");
         await this._createWindows();
     }
 
@@ -50,16 +53,19 @@ class EventsService extends EventEmitter {
      */
     async _createWindows() {
         try {
-            logger.info("EventsService", "Creating application windows...");
+            logger.debug("EventsService", "Creating main window...");
+            await createMainWindow();
+            logger.success("EventsService", "Main window created");
 
-            // Create all windows in parallel for faster startup
-            await Promise.all([
-                createMainWindow(),
-                createOrbWindow(),
-                createOverlayWindow(),
-            ]);
+            logger.debug("EventsService", "Creating orb window...");
+            await createOrbWindow();
+            logger.success("EventsService", "Orb window created");
 
-            logger.info(
+            logger.debug("EventsService", "Creating overlay window...");
+            await createOverlayWindow();
+            logger.success("EventsService", "Overlay window created");
+
+            logger.debug(
                 "EventsService",
                 "All application windows created successfully"
             );
@@ -113,7 +119,6 @@ class EventsService extends EventEmitter {
 
             // Main window handlers
             "get-memories": async () => {
-                const memoryService = await getMemoryService();
                 const memoriesResult = memoryService.getAllMemories(0.0);
                 const stats = memoryService.getStats();
                 return { memories: memoriesResult.memories, stats };
@@ -240,7 +245,7 @@ class EventsService extends EventEmitter {
                         memories: memories || [],
                     };
 
-                    logger.info(
+                    logger.debug(
                         "EventsService",
                         `Starting text session: ${sessionData.session_type}`
                     );
@@ -266,7 +271,7 @@ class EventsService extends EventEmitter {
                     } = require("./overlay/automation-service");
                     const automationService = getAutomationService();
 
-                    logger.info(
+                    logger.debug(
                         "EventsService",
                         "Triggering text replacement automation"
                     );
@@ -291,7 +296,7 @@ class EventsService extends EventEmitter {
             // === TEXT SESSION END ===
             endTextSession: async () => {
                 try {
-                    logger.info("EventsService", "Ending text session");
+                    logger.debug("EventsService", "Ending text session");
                     await connectionService.endSession("text");
                 } catch (error) {
                     logger.error(
@@ -348,7 +353,10 @@ class EventsService extends EventEmitter {
         for (const [name, handler] of Object.entries(commandHandlers)) {
             ipcMain.on(name, (event, ...args) => {
                 if (name !== "audio" && name !== "video") {
-                    logger.info("EventsService", `Received IPC event: ${name} with args ${JSON.stringify(...args)}`);
+                    logger.debug(
+                        "EventsService",
+                        `Received IPC event: ${name} with args ${JSON.stringify(...args)}`
+                    );
                 }
                 handler(...args);
             });
@@ -414,8 +422,9 @@ class EventsService extends EventEmitter {
      */
     async handleLogout() {
         try {
-            logger.info(
-                "[EVENTS] Logout detected, notifying renderers and disconnecting"
+            logger.debug(
+                "EventsService",
+                "Logout detected, notifying renderers and disconnecting"
             );
 
             // Emit authentication state change to all renderers
@@ -496,7 +505,7 @@ class EventsService extends EventEmitter {
         connectionService.on("voice-session-ended", async () => {
             this.hideOrbWindow();
             await this.sendToRenderer("orb", "stop-audio-playback");
-            await this.sendToRenderer("orb", "unmute")
+            await this.sendToRenderer("orb", "unmute");
         });
 
         connectionService.on("audio", async (data) => {
@@ -515,7 +524,7 @@ class EventsService extends EventEmitter {
 
         connectionService.on("text-rewrite-complete", async (data) => {
             try {
-                logger.info(
+                logger.debug(
                     "EventsService",
                     "Processing rewrite completion with automation"
                 );
@@ -531,7 +540,7 @@ class EventsService extends EventEmitter {
                 );
 
                 if (result.success) {
-                    logger.info(
+                    logger.debug(
                         "EventsService",
                         "Text replacement completed successfully"
                     );
@@ -559,7 +568,10 @@ class EventsService extends EventEmitter {
             }
         });
 
-        logger.info("EventsService", "Connection service listeners configured");
+        logger.debug(
+            "EventsService",
+            "Connection service listeners configured"
+        );
     }
 
     /**
@@ -594,11 +606,12 @@ class EventsService extends EventEmitter {
      * @description Set up auth service event listeners
      * @private
      */
-    async _setupAuthServiceListeners() {
+    async _setupServiceListeners() {
         const authService = await getAuthService();
+        const reminderService = await getReminderService();
 
         authService.on("authenticated", async (authData) => {
-            logger.info(
+            logger.debug(
                 "EventsService",
                 "Received authenticated event from auth service"
             );
@@ -618,7 +631,29 @@ class EventsService extends EventEmitter {
             });
         });
 
-        logger.info("EventsService", "Auth service listeners configured");
+        reminderService.on("reminderTriggered", async (reminder) => {
+            try {
+                await this.triggerProactiveReminder(reminder);
+            } catch (error) {
+                this.logError(error, "EventsService:reminderTriggeredHandler");
+            }
+        });
+
+        reminderService.on("groupReminderTriggered", async (reminders) => {
+            try {
+                await this.triggerProactiveReminder(reminders);
+            } catch (error) {
+                this.logError(
+                    error,
+                    "EventsService:groupReminderTriggeredHandler"
+                );
+            }
+        });
+
+        logger.debug(
+            "EventsService",
+            "Auth and reminder service listeners configured"
+        );
     }
 }
 
@@ -628,11 +663,11 @@ class EventsService extends EventEmitter {
  */
 async function getEventsService() {
     if (!eventsService) {
+        logger.debug("EventsService", "Initializing events service");
         eventsService = new EventsService();
         await eventsService.initialize();
+        logger.success("EventsService", "Events service initialized");
     }
-
-    logger.info("EventsService", "Events service initialized");
     return eventsService;
 }
 

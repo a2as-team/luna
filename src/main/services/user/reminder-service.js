@@ -1,4 +1,5 @@
 const Store = require("electron-store").default;
+const { EventEmitter } = require("events");
 const { v4: uuidv4 } = require("uuid");
 const { logger } = require("../../utils");
 
@@ -6,8 +7,10 @@ const { logger } = require("../../utils");
  * @class ReminderService
  * @description A service for storing and managing user reminders with intelligent scheduling.
  */
-class ReminderService {
+class ReminderService extends EventEmitter {
     constructor() {
+        super();
+
         this.store = new Store({
             name: "luna-reminders",
             projectName: "luna-ai",
@@ -19,18 +22,12 @@ class ReminderService {
 
         // Track active intervals for repeatable reminders
         this.activeIntervals = new Map();
-
-        // Reference to events service for proactive triggers
-        this.eventsService = null;
     }
 
     async initialize() {
-        const { getEventsService } = require("../events-service");
-        this.eventsService = await getEventsService();
-
         await this.restoreActiveReminders();
 
-        logger.info("[REMINDER] Reminder service initialized.");
+        logger.success("ReminderService", "Reminder service initialized.");
     }
 
     /**
@@ -303,7 +300,7 @@ class ReminderService {
      * @param {Object} reminder - The reminder to trigger
      */
     async triggerReminder(reminder) {
-        await this.eventsService.triggerProactiveReminder(reminder);
+        this.emit("reminderTriggered", reminder);
     }
 
     /**
@@ -408,20 +405,13 @@ class ReminderService {
      */
     async triggerGroupedReminders(reminders) {
         try {
-            if (!this.eventsService) {
-                console.error(
-                    "[REMINDER] Events service not available for grouped reminder trigger"
-                );
-                return;
-            }
-
             logger.debug(
                 `[REMINDER] Triggering ${reminders.length} grouped reminders`
             );
 
             // Pass the reminders array directly to triggerProactiveReminder
             // The events service and message generator will handle the grouping
-            await this.eventsService.triggerProactiveReminder(reminders);
+            this.emit("groupReminderTriggered", reminders);
         } catch (error) {
             logger.error(
                 "[REMINDER] Error triggering grouped reminders:",
@@ -472,8 +462,10 @@ let reminderService = null;
  */
 async function getReminderService() {
     if (!reminderService) {
+        logger.debug("ReminderService", "Initializing reminder service");
         reminderService = new ReminderService();
         await reminderService.initialize();
+        logger.success("ReminderService", "Reminder service ready");
     }
     return reminderService;
 }

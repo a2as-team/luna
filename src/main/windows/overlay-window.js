@@ -10,6 +10,10 @@ let overlayWindow = null;
  */
 function createOverlayWindow() {
     return new Promise((resolve, reject) => {
+        logger.debug(
+            "OverlayWindow",
+            "Creating overlay BrowserWindow instance"
+        );
         // Create the overlay window but don't show it yet
         overlayWindow = new BrowserWindow({
             width: 320,
@@ -27,15 +31,22 @@ function createOverlayWindow() {
             },
         });
 
+        logger.debug("OverlayWindow", "Overlay BrowserWindow created");
+
         // Set window level to float above all other windows
         overlayWindow.setAlwaysOnTop(true, "floating");
 
-        if (!app.isPackaged) {
-            overlayWindow.webContents.once("did-finish-load", () => {
+        overlayWindow.webContents.once("did-finish-load", () => {
+            logger.success("OverlayWindow", "Overlay window finished loading");
+            if (!app.isPackaged) {
+                logger.debug(
+                    "OverlayWindow",
+                    "Opening devtools for overlay window in development"
+                );
                 overlayWindow.webContents.openDevTools({ mode: "detach" });
-                resolve(overlayWindow);
-            });
-        }
+            }
+            resolve(overlayWindow);
+        });
 
         overlayWindow.webContents.on("crashed", (event, killed) => {
             console.error(
@@ -50,20 +61,33 @@ function createOverlayWindow() {
                 const error = new Error(
                     `Failed to load overlay window: ${errorDescription} (${errorCode})`
                 );
+                logger.error(
+                    "OverlayWindow",
+                    `Overlay window failed to load: ${errorDescription} (${errorCode})`
+                );
                 reject(error);
             }
         );
 
+        logger.debug(
+            "OverlayWindow",
+            "Loading overlay window URL via webpack entry"
+        );
         // Always use webpack entry - it handles both dev and production URLs
         overlayWindow.loadURL(OVERLAY_WINDOW_WEBPACK_ENTRY);
 
         // Handle close event
         overlayWindow.on("closed", () => {
+            logger.debug(
+                "OverlayWindow",
+                "Overlay window closed and reference cleared"
+            );
             overlayWindow = null;
         });
 
         // Handle window events
         overlayWindow.on("blur", () => {
+            logger.debug("OverlayWindow", "Overlay window lost focus, hiding");
             // Auto-hide when window loses focus
             hideOverlay();
         });

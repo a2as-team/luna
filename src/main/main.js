@@ -31,11 +31,11 @@ async function initialize() {
     try {
         logger.info("Main", "Initializing services...");
         await initializeServices();
-        logger.info("Main", "Services initialized successfully");
+        logger.success("Main", "All services initialized successfully");
 
         logger.info("Main", "Creating tray...");
         await createTray();
-        logger.info("Main", "Tray created successfully");
+        logger.success("Main", "Tray created successfully");
     } catch (error) {
         logger.error("Main", `Initialization failed: ${error.message}`);
         logger.error("Main", `Stack: ${error.stack}`);

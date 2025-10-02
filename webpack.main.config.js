@@ -33,6 +33,11 @@ module.exports = {
                     },
                 },
                 {
+                    // Copy tray and other static images
+                    from: "assets/images/",
+                    to: "assets/images/",
+                },
+                {
                     from: ".env",
                     to: ".env",
                     noErrorOnMissing: true,

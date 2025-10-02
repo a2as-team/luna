@@ -61,22 +61,22 @@ class ConnectionService extends EventEmitter {
 
         // Listen for authenticated events from auth service
         this.authService.on("authenticated", () => {
-            logger.info("ConnectionService", "Received authenticated event");
+            logger.debug("ConnectionService", "Received authenticated event");
             this.handleAuthSuccess();
         });
 
-        logger.info("ConnectionService", "Connection service initialized");
+        logger.debug("ConnectionService", "Connection service initialized");
 
         // If user is already authenticated, trigger the event handler immediately
         // This avoids duplicate connections by using the same code path
         if (this.authService.isAuthenticated()) {
-            logger.info(
+            logger.debug(
                 "ConnectionService",
                 "User already authenticated - triggering connection"
             );
             this.handleAuthSuccess();
         } else {
-            logger.info(
+            logger.debug(
                 "ConnectionService",
                 "User not authenticated - waiting for authentication event"
             );
@@ -101,13 +101,13 @@ class ConnectionService extends EventEmitter {
                 : this.textSessionActive;
 
         if (isCurrentlyActive) {
-            logger.info(
+            logger.debug(
                 "ConnectionService",
                 `${sessionType} session already active`
             );
             return;
         }
-        
+
         const memories = getMemoryService().getAllMemories();
 
         let payload = { memories: memories.data };
@@ -135,7 +135,7 @@ class ConnectionService extends EventEmitter {
                 : this.textSessionActive;
 
         if (!isCurrentlyActive) {
-            logger.info(
+            logger.debug(
                 "ConnectionService",
                 `No active ${sessionType} session to end`
             );
@@ -178,7 +178,7 @@ class ConnectionService extends EventEmitter {
                 const token = this.authService.getToken();
                 if (token) {
                     await this._connectWebSocket(token);
-                    logger.info(
+                    logger.debug(
                         "ConnectionService",
                         "Connected after authentication success"
                     );
@@ -189,7 +189,7 @@ class ConnectionService extends EventEmitter {
                     );
                 }
             } else {
-                logger.info(
+                logger.debug(
                     "ConnectionService",
                     "Already connected after auth success"
                 );
@@ -216,7 +216,7 @@ class ConnectionService extends EventEmitter {
                 await this.endSession("text");
             }
 
-            logger.info(
+            logger.debug(
                 "ConnectionService",
                 "Handled logout - sessions ended, connection maintained"
             );
@@ -237,7 +237,7 @@ class ConnectionService extends EventEmitter {
     async _connectWebSocket(token) {
         // Don't attempt to connect if already connected
         if (this.isConnected) {
-            logger.info("ConnectionService", "Already connected to WebSocket");
+            logger.debug("ConnectionService", "Already connected to WebSocket");
             return;
         }
 
@@ -486,7 +486,7 @@ class ConnectionService extends EventEmitter {
             this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1);
         const delay = Math.min(exponentialDelay, this.maxReconnectDelay); // Cap at maxReconnectDelay
 
-        logger.info(
+        logger.debug(
             "ConnectionService",
             `Attempting reconnection #${this.reconnectAttempts} in ${delay}ms`
         );

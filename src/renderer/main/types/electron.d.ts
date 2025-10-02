@@ -206,100 +206,100 @@ type WorkspaceRequestData =
     | { action: "stats" };
 
 declare global {
-    interface Window {
-        electron: {
-            // === MEMORY OPERATIONS ===
-            saveMemory: (data: { text: string; confidence?: number }) => void;
-            updateMemory: (data: {
-                id: string;
-                updates: { text?: string; confidence?: number };
-            }) => void;
-            deleteMemory: (data: { id: string }) => void;
-            clearAllMemories: () => void;
-            listMemories: (query?: {
-                minConfidence?: number;
-                searchQuery?: string;
-            }) => Promise<{
-                memories?: Memory[];
-                stats?: MemoryStats;
-            }>;
+    interface ElectronAPI {
+        // === MEMORY OPERATIONS ===
+        saveMemory: (data: { text: string; confidence?: number }) => void;
+        updateMemory: (data: {
+            id: string;
+            updates: { text?: string; confidence?: number };
+        }) => void;
+        deleteMemory: (data: { id: string }) => void;
+        clearAllMemories: () => void;
+        listMemories: (query?: {
+            minConfidence?: number;
+            searchQuery?: string;
+        }) => Promise<{
+            memories?: Memory[];
+            stats?: MemoryStats;
+        }>;
 
-            // === REMINDER OPERATIONS ===
-            saveReminder: (data: ReminderData) => void;
-            updateReminder: (data: {
-                id: string;
-                updates: ReminderUpdates;
-            }) => void;
-            deleteReminder: (data: { id: string }) => void;
-            listReminders: () => Promise<EventsServiceResponse<Reminder[]>>;
+        // === REMINDER OPERATIONS ===
+        saveReminder: (data: ReminderData) => void;
+        updateReminder: (data: {
+            id: string;
+            updates: ReminderUpdates;
+        }) => void;
+        deleteReminder: (data: { id: string }) => void;
+        listReminders: () => Promise<EventsServiceResponse<Reminder[]>>;
 
-            // === WORKSPACE OPERATIONS ===
-            saveWorkspace: (data: {
+        // === WORKSPACE OPERATIONS ===
+        saveWorkspace: (data: {
+            name?: string;
+            description?: string;
+            programs?: string[];
+            links?: string[];
+        }) => void;
+        updateWorkspace: (data: {
+            id: string;
+            updates: {
                 name?: string;
                 description?: string;
                 programs?: string[];
                 links?: string[];
-            }) => void;
-            updateWorkspace: (data: {
-                id: string;
-                updates: {
-                    name?: string;
-                    description?: string;
-                    programs?: string[];
-                    links?: string[];
-                };
-            }) => void;
-            deleteWorkspace: (data: { id: string }) => void;
-            launchWorkspace: (data: { id: string }) => void;
-            listWorkspaces: (query?: { searchQuery?: string }) => Promise<{
-                stats?: WorkspaceStats;
-                workspaces?: { status: string; data: Workspace[] };
-            }>;
+            };
+        }) => void;
+        deleteWorkspace: (data: { id: string }) => void;
+        launchWorkspace: (data: { id: string }) => void;
+        listWorkspaces: (query?: { searchQuery?: string }) => Promise<{
+            stats?: WorkspaceStats;
+            workspaces?: { status: string; data: Workspace[] };
+        }>;
 
-            // === AUTHENTICATION ===
-            login: (credentials: LoginCredentials) => Promise<User>;
-            register: (userData: RegisterData) => Promise<User>;
-            logout: () => Promise<void>;
-            getUserInfo: () => Promise<User>;
-            getAuthStatus: () => Promise<{
+        // === AUTHENTICATION ===
+        login: (credentials: LoginCredentials) => Promise<User>;
+        register: (userData: RegisterData) => Promise<User>;
+        logout: () => Promise<void>;
+        getUserInfo: () => Promise<User>;
+        getAuthStatus: () => Promise<{
+            isAuthenticated: boolean;
+        }>;
+
+        // === SETTINGS ===
+        getSetting: (key: string) => Promise<any>;
+        getAllSettings: () => Promise<any>;
+        updateSetting: (key: string, value: any) => void;
+
+        // === WEATHER ===
+        getWeather: (city?: string) => Promise<WeatherData>;
+
+        getServerInitializationState: () => Promise<{
+            initialized: boolean;
+        }>;
+
+        // === EVENT LISTENERS ===
+        onServerInitializationChanged: (callback: (data: any) => void) => void;
+        onConnectionStateChanged: (callback: (data: any) => void) => void;
+        onAuthenticationChanged: (
+            callback: (data: {
                 isAuthenticated: boolean;
-            }>;
+                user: User | null;
+            }) => void
+        ) => void;
+        removeServerInitializationChangedListener: (
+            callback: (data: any) => void
+        ) => void;
+        removeConnectionStateChangedListener: (
+            callback: (data: any) => void
+        ) => void;
+        removeAuthenticationChangedListener: (
+            callback: (data: {
+                isAuthenticated: boolean;
+                user: User | null;
+            }) => void
+        ) => void;
+    }
 
-            // === SETTINGS ===
-            getSetting: (key: string) => Promise<any>;
-            getAllSettings: () => Promise<any>;
-            updateSetting: (key: string, value: any) => void;
-
-            // === WEATHER ===
-            getWeather: (city?: string) => Promise<WeatherData>;
-
-            getServerInitializationState: () => Promise<{
-                initialized: boolean;
-            }>;
-
-            // === EVENT LISTENERS ===
-            onServerInitializationChanged: (
-                callback: (data: any) => void
-            ) => void;
-            onConnectionStateChanged: (callback: (data: any) => void) => void;
-            onAuthenticationChanged: (
-                callback: (data: {
-                    isAuthenticated: boolean;
-                    user: User | null;
-                }) => void
-            ) => void;
-            removeServerInitializationChangedListener: (
-                callback: (data: any) => void
-            ) => void;
-            removeConnectionStateChangedListener: (
-                callback: (data: any) => void
-            ) => void;
-            removeAuthenticationChangedListener: (
-                callback: (data: {
-                    isAuthenticated: boolean;
-                    user: User | null;
-                }) => void
-            ) => void;
-        };
+    interface Window {
+        electron: ElectronAPI;
     }
 }

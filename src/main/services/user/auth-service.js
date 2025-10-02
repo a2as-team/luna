@@ -62,7 +62,7 @@ class AuthService extends EventEmitter {
                     const userData = await this.getCurrentUser(persistedToken);
                     this.token = persistedToken;
                     this.startTokenRefreshTimer();
-                    logger.info(
+                    logger.debug(
                         "AuthService",
                         "Restored valid token from keychain"
                     );
@@ -73,7 +73,7 @@ class AuthService extends EventEmitter {
                 } catch (error) {
                     // Token is invalid, clear it
                     await this.clearPersistedToken();
-                    logger.info(
+                    logger.debug(
                         "AuthService",
                         `Cleared invalid persisted token: ${error.message}`
                     );
@@ -235,7 +235,7 @@ class AuthService extends EventEmitter {
             throw new Error(errorMessage);
         }
 
-        logger.info(
+        logger.debug(
             "AuthService",
             `User registered successfully: ${JSON.stringify(responseData)}`
         );
@@ -276,7 +276,7 @@ class AuthService extends EventEmitter {
             throw new Error(errorMessage);
         }
 
-        logger.info(
+        logger.debug(
             "AuthService",
             `User logged in successfully: ${credentials.username}`
         );
@@ -313,11 +313,11 @@ class AuthService extends EventEmitter {
             throw new Error(errorMessage);
         }
 
-        logger.info(
+        logger.debug(
             "AuthService",
             `Retrieved user info for user ID: ${responseData.id}`
         );
-        
+
         return responseData;
     }
 
@@ -348,7 +348,7 @@ class AuthService extends EventEmitter {
             throw new Error(errorMessage);
         }
 
-        logger.info("AuthService", "Token refreshed successfully");
+        logger.debug("AuthService", "Token refreshed successfully");
         return responseData;
     }
 
@@ -372,7 +372,7 @@ class AuthService extends EventEmitter {
         const needsRefresh = result.needs_refresh || false;
 
         if (needsRefresh) {
-            logger.info("AuthService", "Token needs refresh");
+            logger.debug("AuthService", "Token needs refresh");
         }
 
         return needsRefresh;
@@ -394,7 +394,7 @@ class AuthService extends EventEmitter {
         this.token = token;
         await this.persistToken(token);
         this.startTokenRefreshTimer();
-        logger.info("AuthService", "Token stored and persisted securely");
+        logger.debug("AuthService", "Token stored and persisted securely");
     }
 
     /**
@@ -404,7 +404,7 @@ class AuthService extends EventEmitter {
         this.token = null;
         await this.clearPersistedToken();
         this.clearRefreshTimer();
-        logger.info("AuthService", "Token cleared from memory and keychain");
+        logger.debug("AuthService", "Token cleared from memory and keychain");
     }
 
     /**
@@ -426,7 +426,7 @@ class AuthService extends EventEmitter {
         this.refreshTimer = setInterval(
             async () => {
                 if (this.token && (await this.checkTokenRefresh(this.token))) {
-                    logger.info(
+                    logger.debug(
                         "AuthService",
                         "Token expiring soon, refreshing..."
                     );
@@ -458,8 +458,11 @@ let authService = null;
  */
 async function getAuthService() {
     if (!authService) {
+        logger.debug("AuthService", "Initializing authentication service");
         authService = new AuthService();
         await authService.initialize(); // Initialize and restore any persisted tokens
+
+        logger.success("AuthService", "Authentication service initialized.");
     }
     return authService;
 }

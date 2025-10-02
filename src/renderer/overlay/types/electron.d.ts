@@ -90,22 +90,20 @@ type MemoryRequestData =
       };
 
 declare global {
-    interface Window {
-        electron: {
-            // === TEXT SESSION COMMUNICATION ===
-            startTextSession: (sessionData: any) => void;
-            sendText: (text: string) => void;
-            endTextSession: () => void;
-            replaceText: (text: string) => void;
+    interface ElectronAPI {
+        // === TEXT SESSION COMMUNICATION ===
+        startTextSession: (sessionData: any) => void;
+        sendText: (text: string) => void;
+        endTextSession: () => void;
+        replaceText: (text: string) => void;
 
-            // === EVENT LISTENERS ===
-            onServerText: (callback: (data: any) => void) => void;
-            removeServerTextListener: (callback: (data: any) => void) => void;
+        // === EVENT LISTENERS ===
+        onServerText: (callback: (data: any) => void) => void;
+        removeServerTextListener: (callback: (data: any) => void) => void;
 
-            // === OVERLAY SPECIFIC EVENTS ===
-            onShowTextOverlay: (callback: (data: any) => void) => void;
-            onHideTextOverlay: (callback: () => void) => void;
-            onCleanupTextOverlay: (callback: () => void) => void;
-        };
+        // === OVERLAY SPECIFIC EVENTS ===
+        onShowTextOverlay: (callback: (data: any) => void) => void;
+        onHideTextOverlay: (callback: () => void) => void;
+        onCleanupTextOverlay: (callback: () => void) => void;
     }
 }

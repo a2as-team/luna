@@ -21,34 +21,63 @@ class OverlayService {
      * @description Initialize the overlay service and register hotkeys
      */
     async initialize() {
-        const success = this.hotkeyManager.register(
-            "CmdOrCtrl+Shift+L",
-            async () => {
-                try {
-                    const selectionData =
-                        await this.automationService.captureSelectionWithCoordinates();
+        logger.debug("OverlayService", "Initializing overlay service");
 
-                    if (
-                        selectionData.text &&
-                        selectionData.text.trim().length > 0
-                    ) {
-                        showOverlay({
-                            text: selectionData.text,
-                            position: null,
-                        });
+        try {
+            logger.debug(
+                "OverlayService",
+                "Registering overlay hotkey CmdOrCtrl+Shift+L"
+            );
+            const success = this.hotkeyManager.register(
+                "CmdOrCtrl+Shift+L",
+                async () => {
+                    try {
+                        const selectionData =
+                            await this.automationService.captureSelectionWithCoordinates();
+
+                        if (
+                            selectionData.text &&
+                            selectionData.text.trim().length > 0
+                        ) {
+                            showOverlay({
+                                text: selectionData.text,
+                                position: null,
+                            });
+                        }
+                    } catch (error) {
+                        logger.error(
+                            "OverlayService",
+                            `Error processing overlay shortcut: ${error.message}`
+                        );
                     }
-
-                } catch {
-                    // Silent error handling
                 }
+            );
+
+            logger.debug(
+                "OverlayService",
+                `Hotkey registration result for CmdOrCtrl+Shift+L: ${success}`
+            );
+
+            if (!success) {
+                logger.error(
+                    "OverlayService",
+                    "Failed to register overlay hotkey CmdOrCtrl+Shift+L"
+                );
             }
-        );
 
-        if (!success) {
-            logger.error("OverlayService", "Failed to register overlay hotkey CmdOrCtrl+Shift+L");
+            this.startHealthCheck();
+
+            logger.success(
+                "OverlayService",
+                "Overlay service initialization complete"
+            );
+        } catch (error) {
+            logger.error(
+                "OverlayService",
+                `Overlay service initialization failed: ${error.message}`
+            );
+            throw error;
         }
-
-        this.startHealthCheck();
     }
 
     /**
@@ -120,7 +149,10 @@ class OverlayService {
         );
 
         if (!success) {
-            logger.error("OverlayService", "Failed to re-register overlay hotkey CmdOrCtrl+Shift+L");
+            logger.error(
+                "OverlayService",
+                "Failed to re-register overlay hotkey CmdOrCtrl+Shift+L"
+            );
         }
     }
 }
@@ -133,8 +165,11 @@ let overlayService = null;
  */
 async function getOverlayService() {
     if (!overlayService) {
+        logger.debug("OverlayService", "Initializing overlay service");
         overlayService = new OverlayService();
         await overlayService.initialize();
+
+        logger.success("OverlayService", "Overlay service initialized.");
     }
     return overlayService;
 }

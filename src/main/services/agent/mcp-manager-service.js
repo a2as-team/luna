@@ -120,21 +120,21 @@ class MCPManagerService {
                 );
 
                 if (userWorkingDir && typeof userWorkingDir === "string") {
-                    logger.info(
+                    logger.debug(
                         "MCPManager",
                         `Using user-configured working directory: ${userWorkingDir}`
                     );
                     return userWorkingDir;
                 }
             } catch {
-                logger.info(
+                logger.debug(
                     "MCPManager",
                     "No MCP working directory configured, using home directory"
                 );
             }
 
             const homeDir = os.homedir();
-            logger.info(
+            logger.debug(
                 "MCPManager",
                 `Using home directory as working directory: ${homeDir}`
             );
@@ -143,7 +143,7 @@ class MCPManagerService {
 
         // For all other MCP services, use the service-specific directory
         const serviceDir = getMCPResourcePath(serviceKey);
-        logger.info(
+        logger.debug(
             "MCPManager",
             `Using service directory as working directory: ${serviceDir}`
         );
@@ -212,7 +212,7 @@ class MCPManagerService {
             throw new Error(`Service '${serviceKey}' not found`);
         }
 
-        logger.info(
+        logger.debug(
             "MCPManager",
             `Waiting for service '${serviceKey}' to be ready...`
         );
@@ -230,7 +230,7 @@ class MCPManagerService {
                     return true;
                 }
             } catch (error) {
-                logger.debug(
+                logger.error(
                     "MCPManager",
                     `Health check failed for '${serviceKey}' (attempt ${attempt}): ${error.message}`
                 );
@@ -277,7 +277,7 @@ class MCPManagerService {
             return response.status < 600; // Accept all HTTP responses except for 6xx (non-standard)
         } catch (error) {
             // Connection refused, timeout, or other network errors mean service isn't ready
-            logger.debug(
+            logger.error(
                 "MCPManager",
                 `Health check failed for '${serviceKey}': ${error.message}`
             );
@@ -298,7 +298,7 @@ class MCPManagerService {
             await this.startMCPService(serviceKey, config);
         }
 
-        logger.info(
+        logger.debug(
             "MCPManager",
             "Waiting for all MCP services to be ready..."
         );
@@ -306,7 +306,7 @@ class MCPManagerService {
         // Wait for all services to be ready using health checks
         await this.waitForAllServicesReady();
 
-        logger.info("MCPManager", "MCP services initialization complete");
+        logger.success("MCPManager", "MCP services initialization complete.");
     }
 
     /**
@@ -335,7 +335,7 @@ class MCPManagerService {
                     path.join(serviceKey, `${staticFile}.json`)
                 );
                 env[staticFile] = staticFilePath;
-                logger.info(
+                logger.debug(
                     "MCPManager",
                     `Setting static file env var: ${staticFile}=${staticFilePath}`
                 );
@@ -353,20 +353,20 @@ class MCPManagerService {
                 const dynamicDir = path.dirname(dynamicFilePath);
                 if (!fs.existsSync(dynamicDir)) {
                     fs.mkdirSync(dynamicDir, { recursive: true });
-                    logger.info(
+                    logger.debug(
                         "MCPManager",
                         `Created directory for dynamic file: ${dynamicDir}`
                     );
                 }
 
                 env[dynamicFile] = dynamicFilePath;
-                logger.info(
+                logger.debug(
                     "MCPManager",
                     `Setting dynamic file env var: ${dynamicFile}=${dynamicFilePath}`
                 );
             }
 
-            logger.info(
+            logger.debug(
                 "MCPManager",
                 `Starting auth process for '${serviceKey}' at ${getMCPResourcePath(path.join(serviceKey, authScriptPath))} and env: ${JSON.stringify(env)}`
             );
@@ -391,7 +391,7 @@ class MCPManagerService {
             authProcess.stdout.on("data", (data) => {
                 const output = data.toString();
                 stdoutBuffer += output;
-                logger.info(
+                logger.debug(
                     "MCPManager",
                     `Auth stdout for '${serviceKey}': ${output.trim()}`
                 );
@@ -409,7 +409,7 @@ class MCPManagerService {
             await new Promise((resolve, reject) => {
                 authProcess.on("exit", (code) => {
                     if (code === 0) {
-                        logger.info(
+                        logger.debug(
                             "MCPManager",
                             `Authentication completed successfully for '${serviceKey}'`
                         );
@@ -447,7 +447,7 @@ class MCPManagerService {
         const spawnArgs = commandConfig.args || [];
         const commandEnv = commandConfig.env || {};
 
-        logger.info(
+        logger.debug(
             "MCPManager",
             `Starting MCP service '${serviceKey}' on port ${port}: ${[spawnCommand, ...spawnArgs].join(" ")} in ${workingDir}`
         );
@@ -490,7 +490,7 @@ class MCPManagerService {
         mcpProcess.stdout.on("data", (data) => {
             const output = data.toString().trim();
             if (output) {
-                logger.info("MCP", `[${serviceKey}] ${output}`);
+                logger.debug("MCP", `[${serviceKey}] ${output}`);
             }
         });
 
@@ -498,13 +498,13 @@ class MCPManagerService {
         mcpProcess.stderr.on("data", (data) => {
             const output = data.toString().trim();
             if (output) {
-                logger.error("MCP", `[${serviceKey}] ${output}`);
+                logger.debug("MCP", `[${serviceKey}] ${output}`);
             }
         });
 
         // Handle process errors
         mcpProcess.on("error", (error) => {
-            logger.error(
+            logger.debug(
                 "MCP",
                 `Service '${serviceKey}' process error: ${error.message}`
             );
@@ -515,7 +515,7 @@ class MCPManagerService {
         mcpProcess.on("exit", (code, signal) => {
             if (code !== null) {
                 if (code === 0) {
-                    logger.info(
+                    logger.debug(
                         "MCP",
                         `Service '${serviceKey}' exited normally (code ${code})`
                     );
@@ -526,7 +526,7 @@ class MCPManagerService {
                     );
                 }
             } else if (signal) {
-                logger.info(
+                logger.debug(
                     "MCP",
                     `Service '${serviceKey}' terminated by signal ${signal}`
                 );
@@ -538,7 +538,7 @@ class MCPManagerService {
 
         // Handle unexpected process close
         mcpProcess.on("close", (code, signal) => {
-            logger.info(
+            logger.debug(
                 "MCP",
                 `Service '${serviceKey}' closed (code: ${code}, signal: ${signal})`
             );
@@ -553,7 +553,7 @@ class MCPManagerService {
             return;
         }
 
-        logger.info(
+        logger.debug(
             "MCPManager",
             `Stopping ${this.mcpServices.size} MCP service(s)...`
         );
@@ -597,7 +597,7 @@ class MCPManagerService {
             this.allocatedPorts.delete(serviceInfo.port);
         }
 
-        logger.info("MCP", `Service '${serviceKey}' stopped`);
+        logger.debug("MCP", `Service '${serviceKey}' stopped`);
     }
 }
 
@@ -609,8 +609,10 @@ let mcpManagerService = null;
  */
 async function getMCPManagerService() {
     if (!mcpManagerService) {
+        logger.debug("MCPManager", "Initializing MCP manager service");
         mcpManagerService = new MCPManagerService();
         await mcpManagerService.initialize();
+        logger.success("MCPManager", "MCP manager service ready");
     }
     return mcpManagerService;
 }

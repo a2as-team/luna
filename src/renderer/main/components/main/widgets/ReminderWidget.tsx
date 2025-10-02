@@ -23,12 +23,12 @@ const ReminderWidget: React.FC<ReminderWidgetProps> = ({
             setLoading(true);
             setError(null);
 
-            // Call the Electron API to get all reminders
             const result = await window.electron.listReminders();
 
-            if (Array.isArray(result)) {
-                setReminders(result);
+            if (result?.status === "success") {
+                setReminders(result.data || []);
             } else {
+                setError(result?.message || "Failed to load reminders");
                 setReminders([]);
             }
         } catch (err) {

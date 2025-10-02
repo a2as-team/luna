@@ -625,8 +625,10 @@ let workspaceService = null;
  */
 async function getWorkspaceService() {
     if (!workspaceService) {
+        logger.debug("WorkspaceService", "Initializing workspace service");
         workspaceService = new WorkspaceService();
         await workspaceService.initialize();
+        logger.success("WorkspaceService", "Workspace service ready");
     }
     return workspaceService;
 }

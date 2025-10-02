@@ -27,7 +27,7 @@ class MemoryService {
 
     async initialize() {
         this.initialized = true;
-        logger.info("MEMORY", "Memory service initialized.");
+        logger.debug("MEMORY", "Memory service initialized.");
     }
 
     /**
@@ -503,8 +503,10 @@ let memoryService = null;
  */
 async function getMemoryService() {
     if (!memoryService) {
+        logger.debug("MEMORY", "Initializing memory service");
         memoryService = new MemoryService();
         await memoryService.initialize();
+        logger.success("MEMORY", "Memory service ready");
     }
     return memoryService;
 }

@@ -1,4 +1,5 @@
 const keytar = require("keytar");
+const { logger } = require("../../utils");
 
 const SERVICE_NAME = "Luna";
 
@@ -53,7 +54,12 @@ let credentialsService = null;
  */
 function getCredentialsService() {
     if (!credentialsService) {
+        logger.debug(
+            "CredentialsService",
+            "Creating credentials service instance"
+        );
         credentialsService = new CredentialsService();
+        logger.success("CredentialsService", "Credentials service ready");
     }
     return credentialsService;
 }

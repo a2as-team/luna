@@ -1,4 +1,5 @@
 const Store = require("electron-store").default;
+const { logger } = require("../../utils");
 
 /**
  * @class SettingsService
@@ -64,7 +65,9 @@ let settingsService = null;
  */
 function getSettingsService() {
     if (!settingsService) {
+        logger.debug("SettingsService", "Creating settings service instance");
         settingsService = new SettingsService();
+        logger.success("SettingsService", "Settings service ready");
     }
     return settingsService;
 }

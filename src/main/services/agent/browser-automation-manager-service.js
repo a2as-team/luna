@@ -18,7 +18,7 @@ class BrowserAutomationManagerService {
      * @description Initialize the browser automation manager service
      */
     async initialize() {
-        logger.info("BrowserAutomationManagerService", "Initialized");
+        logger.debug("BrowserAutomationManagerService", "Initialized");
     }
 
     /**
@@ -33,7 +33,7 @@ class BrowserAutomationManagerService {
                 this.contextKey
             );
 
-            logger.info(
+            logger.debug(
                 "BrowserAutomationManagerService",
                 `Retrieved context ID: ${contextId}`
             );
@@ -74,7 +74,7 @@ class BrowserAutomationManagerService {
                 this.contextKey,
                 context_id
             );
-            logger.info(
+            logger.debug(
                 "BrowserAutomationManagerService",
                 `Saved context ID: ${context_id}`
             );
@@ -111,7 +111,7 @@ class BrowserAutomationManagerService {
             }
 
             await this.openLiveView(live_url);
-            logger.info(
+            logger.debug(
                 "BrowserAutomationManagerService",
                 `Opened live view: ${live_url}`
             );
@@ -143,7 +143,7 @@ class BrowserAutomationManagerService {
         const wasOpen = this.isLiveViewOpen();
 
         if (wasOpen) {
-            logger.info(
+            logger.debug(
                 "BrowserAutomationManagerService",
                 "Task stopped - closing live view window"
             );
@@ -196,7 +196,7 @@ class BrowserAutomationManagerService {
             // Handle window closed
             liveViewWindow.on("closed", () => {
                 liveViewWindow = null;
-                logger.info(
+                logger.debug(
                     "BrowserAutomationManagerService",
                     "Live view window closed"
                 );
@@ -215,7 +215,7 @@ class BrowserAutomationManagerService {
 
             await liveViewWindow.loadURL(url);
 
-            logger.info(
+            logger.debug(
                 "BrowserAutomationManagerService",
                 `Live view window created for URL: ${url}`
             );

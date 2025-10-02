@@ -19,7 +19,10 @@ class WeatherService {
         try {
             const url = `${this.baseUrl}?city=${encodeURIComponent(city)}`;
 
-            logger.info("WeatherService", `Fetching weather for city: ${city}`);
+            logger.debug(
+                "WeatherService",
+                `Fetching weather for city: ${city}`
+            );
 
             const response = await fetch(url);
 
@@ -41,7 +44,7 @@ class WeatherService {
 
             const data = await response.json();
 
-            logger.info(
+            logger.debug(
                 "WeatherService",
                 `Successfully fetched weather for ${city}`
             );
@@ -116,7 +119,9 @@ let weatherService = null;
  */
 function getWeatherService() {
     if (!weatherService) {
+        logger.debug("WeatherService", "Creating weather service instance");
         weatherService = new WeatherService();
+        logger.success("WeatherService", "Weather service ready");
     }
     return weatherService;
 }
