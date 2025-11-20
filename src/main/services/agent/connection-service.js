@@ -1,7 +1,7 @@
 const WebSocket = require("ws");
 const { EventEmitter } = require("events");
+const { URL } = require("url");
 const { logger } = require("../../utils");
-const { getAuthService } = require("../user/auth-service");
 const { getReminderService } = require("../user/reminder-service");
 const { getWorkspaceService } = require("../user/workspace-service");
 const { getMemoryService } = require("../user/memory-service");
@@ -9,6 +9,7 @@ const { getMCPManagerService } = require("./mcp-manager-service");
 const {
     getBrowserAutomationManagerService,
 } = require("./browser-automation-manager-service");
+const { getLocalServerService } = require("../system/local-server-service");
 
 /**
  * @class ConnectionService
@@ -36,19 +37,13 @@ class ConnectionService extends EventEmitter {
             browser_request: "browser_response",
         };
 
-        this.isDev = false;
-
         // Configuration
-        this.serverUrl = this.isDev
-            ? "http://localhost:8765"
-            : "https://luna-ai-server-e32wusaf5a-uc.a.run.app";
+        this.baseHttpUrl = null;
         this.reconnectAttempts = 0;
         this.reconnectDelay = 2000;
         this.maxReconnectDelay = 30000; // Cap at 30 seconds
         this.reconnectTimer = null;
-
-        // Auth service reference
-        this.authService = null;
+        this.localServerService = null;
 
         this.serverInitialized = false;
     }
@@ -57,30 +52,12 @@ class ConnectionService extends EventEmitter {
      * @description Initialize the connection service and establish persistent connection
      */
     async initialize() {
-        this.authService = await getAuthService();
+        logger.debug("ConnectionService", "Initializing local connection service");
 
-        // Listen for authenticated events from auth service
-        this.authService.on("authenticated", () => {
-            logger.debug("ConnectionService", "Received authenticated event");
-            this.handleAuthSuccess();
-        });
+        this.localServerService = await getLocalServerService();
+        this.baseHttpUrl = this.localServerService.getHttpBaseUrl();
 
-        logger.debug("ConnectionService", "Connection service initialized");
-
-        // If user is already authenticated, trigger the event handler immediately
-        // This avoids duplicate connections by using the same code path
-        if (this.authService.isAuthenticated()) {
-            logger.debug(
-                "ConnectionService",
-                "User already authenticated - triggering connection"
-            );
-            this.handleAuthSuccess();
-        } else {
-            logger.debug(
-                "ConnectionService",
-                "User not authenticated - waiting for authentication event"
-            );
-        }
+        await this._connectWebSocket();
     }
 
     /**
@@ -170,71 +147,11 @@ class ConnectionService extends EventEmitter {
     }
 
     /**
-     * @description Handle authentication success by connecting to server
-     */
-    async handleAuthSuccess() {
-        try {
-            if (!this.isConnected) {
-                const token = this.authService.getToken();
-                if (token) {
-                    await this._connectWebSocket(token);
-                    logger.debug(
-                        "ConnectionService",
-                        "Connected after authentication success"
-                    );
-                } else {
-                    logger.warn(
-                        "ConnectionService",
-                        "Auth success but no token available"
-                    );
-                }
-            } else {
-                logger.debug(
-                    "ConnectionService",
-                    "Already connected after auth success"
-                );
-            }
-        } catch (error) {
-            logger.error(
-                "ConnectionService",
-                `Failed to connect after auth success: ${error.message}`
-            );
-        }
-    }
-
-    /**
-     * @description Handle logout by ending session and preparing for disconnection
-     */
-    async handleLogout() {
-        try {
-            // End any active sessions
-            if (this.voiceSessionActive) {
-                await this.endSession("voice");
-            }
-
-            if (this.textSessionActive) {
-                await this.endSession("text");
-            }
-
-            logger.debug(
-                "ConnectionService",
-                "Handled logout - sessions ended, connection maintained"
-            );
-        } catch (error) {
-            logger.error(
-                "ConnectionService",
-                `Error handling logout: ${error.message}`
-            );
-        }
-    }
-
-    /**
-     * @description Establish WebSocket connection with authentication
-     * @param {string} token - JWT authentication token
+     * @description Establish WebSocket connection to the local server
      * @returns {Promise<void>}
      * @private
      */
-    async _connectWebSocket(token) {
+    async _connectWebSocket() {
         // Don't attempt to connect if already connected
         if (this.isConnected) {
             logger.debug("ConnectionService", "Already connected to WebSocket");
@@ -242,8 +159,15 @@ class ConnectionService extends EventEmitter {
         }
 
         return new Promise((resolve, reject) => {
-            const wsUrl = `${this.serverUrl}/ws?token=${encodeURIComponent(token)}`;
-            this.websocket = new WebSocket(wsUrl);
+            if (!this.baseHttpUrl) {
+                reject(new Error("Base server URL is not set"));
+                return;
+            }
+
+            const wsUrl = new URL("/ws", this.baseHttpUrl);
+            wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:";
+
+            this.websocket = new WebSocket(wsUrl.toString());
 
             this.websocket.onopen = () => {
                 this.isConnected = true;
@@ -494,17 +418,8 @@ class ConnectionService extends EventEmitter {
         this.reconnectTimer = setTimeout(async () => {
             this.reconnectTimer = null;
             try {
-                const token = this.authService.getToken();
-                if (token) {
-                    await this._connectWebSocket(token);
-                    if (!this.isConnected) {
-                        this._attemptReconnect();
-                    }
-                } else {
-                    logger.warn(
-                        "ConnectionService",
-                        "No token available for reconnection"
-                    );
+                await this._connectWebSocket();
+                if (!this.isConnected) {
                     this._attemptReconnect();
                 }
             } catch (error) {

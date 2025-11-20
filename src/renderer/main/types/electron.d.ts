@@ -28,36 +28,6 @@ declare module "*.svg" {
 
 // === CORE TYPES ===
 
-// Authentication types
-interface User {
-    id: number;
-    username: string;
-    tier: string;
-    email?: string;
-    is_active: boolean;
-    created_at: string;
-}
-
-interface AuthResponse {
-    access_token: string;
-    token_type: string;
-    user_id: number;
-    username: string;
-    tier: string;
-}
-
-interface LoginCredentials {
-    username: string;
-    password: string;
-}
-
-interface RegisterData {
-    username: string;
-    password: string;
-    email?: string;
-    tier?: "free" | "premium" | "enterprise";
-}
-
 // Weather types
 interface WeatherData {
     temp: number;
@@ -255,15 +225,6 @@ declare global {
             workspaces?: { status: string; data: Workspace[] };
         }>;
 
-        // === AUTHENTICATION ===
-        login: (credentials: LoginCredentials) => Promise<User>;
-        register: (userData: RegisterData) => Promise<User>;
-        logout: () => Promise<void>;
-        getUserInfo: () => Promise<User>;
-        getAuthStatus: () => Promise<{
-            isAuthenticated: boolean;
-        }>;
-
         // === SETTINGS ===
         getSetting: (key: string) => Promise<any>;
         getAllSettings: () => Promise<any>;
@@ -279,23 +240,11 @@ declare global {
         // === EVENT LISTENERS ===
         onServerInitializationChanged: (callback: (data: any) => void) => void;
         onConnectionStateChanged: (callback: (data: any) => void) => void;
-        onAuthenticationChanged: (
-            callback: (data: {
-                isAuthenticated: boolean;
-                user: User | null;
-            }) => void
-        ) => void;
         removeServerInitializationChangedListener: (
             callback: (data: any) => void
         ) => void;
         removeConnectionStateChangedListener: (
             callback: (data: any) => void
-        ) => void;
-        removeAuthenticationChangedListener: (
-            callback: (data: {
-                isAuthenticated: boolean;
-                user: User | null;
-            }) => void
         ) => void;
     }
 

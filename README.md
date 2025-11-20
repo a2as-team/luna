@@ -7,7 +7,7 @@ An Electron-based multimodal AI assistant that combines Google's ADK (Agent Deve
 ### Prerequisites
 
 - Node.js 20.x or higher
-- Python 3.8+ (for MCP servers)
+- Python 3.11+ (used for the bundled local server and MCP servers)
 - Git
 
 ### Installation
@@ -37,6 +37,27 @@ An Electron-based multimodal AI assistant that combines Google's ADK (Agent Deve
     ```bash
     npm start
     ```
+
+    This command builds the Electron renderer and automatically launches the bundled Python server from `src/server`. The server runs on a random free localhost port and shuts down when the Electron app closes—no cloud deployment, login flow, or database required.
+
+## Local Python Server (optional)
+
+The Python server can also be run independently for debugging:
+
+```bash
+cd src/server
+uv sync        # or python -m pip install -e .
+uv run python server/__main__.py
+```
+
+Environment variables:
+
+- `BROWSERBASE_API_KEY` (required for browser automation tools)
+- `BROWSERBASE_PROJECT_ID` (optional, narrows Browserbase sessions)
+- `WEATHERAPI_KEY` (optional; enables `/weather` endpoint)
+- `LUNA_LOCAL_USERNAME` / `LUNA_LOCAL_TIER` (optional labels shown in logs)
+
+When launched via Electron these values are read from the desktop environment, so add them to your shell profile or `.env` before running `npm start` if needed.
 
 ### Manual Supergateway Setup (Alternative)
 

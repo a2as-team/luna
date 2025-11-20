@@ -1,6 +1,5 @@
 const { getSettingsService } = require("./user/settings-service.js");
 const { getCredentialsService } = require("./user/credentials-service.js");
-const { getAuthService } = require("./user/auth-service.js");
 const { getWeatherService } = require("./user/weather-service.js");
 const { getReminderService } = require("./user/reminder-service.js");
 const { getMemoryService } = require("./user/memory-service.js");
@@ -9,6 +8,7 @@ const { getEventsService } = require("./events-service.js");
 const { getAutomationService } = require("./overlay/automation-service.js");
 const { getOverlayService } = require("./overlay");
 const { getMCPManagerService } = require("./agent/mcp-manager-service.js");
+const { getLocalServerService } = require("./system/local-server-service.js");
 
 /**
  * @description Initializes all application services.
@@ -20,8 +20,8 @@ async function initializeServices() {
     const weatherService = getWeatherService();
     const automationService = getAutomationService();
 
+    const localServerService = await getLocalServerService();
     const mcpManagerService = await getMCPManagerService();
-    const authService = await getAuthService();
     const workspaceService = await getWorkspaceService();
     const memoryService = await getMemoryService();
     const reminderService = await getReminderService();
@@ -33,8 +33,8 @@ async function initializeServices() {
         credentialsService,
         weatherService,
         automationService,
+        localServerService,
         mcpManagerService,
-        authService,
         workspaceService,
         memoryService,
         reminderService,
@@ -46,7 +46,6 @@ async function initializeServices() {
 module.exports = {
     initializeServices,
     getCredentialsService,
-    getAuthService,
     getWeatherService,
     getSettingsService,
     getReminderService,
@@ -56,4 +55,5 @@ module.exports = {
     getAutomationService,
     getOverlayService,
     getMCPManagerService,
+    getLocalServerService,
 };

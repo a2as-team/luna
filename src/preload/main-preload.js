@@ -2,7 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 /**
  * @description Main window electron API - Full application interface
- * Handles authentication, settings, reminders, memory, workspaces, weather
+ * Handles settings, reminders, memory, workspaces, weather, and connection state
  */
 const electronAPI = {
     // === MEMORY/REMINDER/WORKSPACE (send operations) ===
@@ -22,13 +22,6 @@ const electronAPI = {
     listMemories: (query) => ipcRenderer.invoke("get-memories", query),
     listReminders: () => ipcRenderer.invoke("get-reminders"),
     listWorkspaces: (query) => ipcRenderer.invoke("get-workspaces", query),
-
-    // === AUTHENTICATION ===
-    getAuthStatus: () => ipcRenderer.invoke("get-auth-status"),
-    login: (credentials) => ipcRenderer.invoke("login", credentials),
-    register: (userData) => ipcRenderer.invoke("register", userData),
-    logout: () => ipcRenderer.invoke("logout"),
-    getUserInfo: () => ipcRenderer.invoke("get-user-info"),
 
     // === SETTINGS ===
     getSetting: (key) => ipcRenderer.invoke("get-settings", key),
@@ -51,16 +44,10 @@ const electronAPI = {
         ipcRenderer.on("connection-state-changed", (event, data) =>
             callback(data)
         ),
-    onAuthenticationChanged: (callback) =>
-        ipcRenderer.on("authentication-changed", (event, data) =>
-            callback(data)
-        ),
     removeServerInitializationChangedListener: (callback) =>
         ipcRenderer.removeListener("server-initialization-changed", callback),
     removeConnectionStateChangedListener: (callback) =>
         ipcRenderer.removeListener("connection-state-changed", callback),
-    removeAuthenticationChangedListener: (callback) =>
-        ipcRenderer.removeListener("authentication-changed", callback),
 };
 
 /**

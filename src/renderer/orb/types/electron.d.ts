@@ -2,36 +2,6 @@ export {};
 
 // === CORE TYPES ===
 
-// Authentication types
-interface User {
-    id: number;
-    username: string;
-    tier: string;
-    email?: string;
-    is_active: boolean;
-    created_at: string;
-}
-
-interface AuthResponse {
-    access_token: string;
-    token_type: string;
-    user_id: number;
-    username: string;
-    tier: string;
-}
-
-interface LoginCredentials {
-    username: string;
-    password: string;
-}
-
-interface RegisterData {
-    username: string;
-    password: string;
-    email?: string;
-    tier?: "free" | "premium" | "enterprise";
-}
-
 // Memory types
 interface Memory {
     id: string;

@@ -12,7 +12,6 @@ const { getSettingsService } = require("./user/settings-service");
 const { getReminderService } = require("./user/reminder-service");
 const { getWorkspaceService } = require("./user/workspace-service");
 const { getMemoryService } = require("./user/memory-service");
-const { getAuthService } = require("./user/auth-service");
 const { getWeatherService } = require("./user/weather-service");
 const { getConnectionService } = require("./agent/connection-service");
 
@@ -109,7 +108,6 @@ class EventsService extends EventEmitter {
         const settingsService = getSettingsService();
         const reminderService = await getReminderService();
         const workspaceService = await getWorkspaceService();
-        const authService = await getAuthService();
         const weatherService = getWeatherService();
         const connectionService = await getConnectionService();
         const memoryService = await getMemoryService();
@@ -137,37 +135,6 @@ class EventsService extends EventEmitter {
                     const stats = workspaceService.getStats();
                     return { workspaces, stats };
                 }
-            },
-            "get-auth-status": async () => {
-                try {
-                    const isAuthenticated = authService.isAuthenticated();
-                    return { isAuthenticated };
-                } catch (error) {
-                    logger.error(
-                        "EventsService",
-                        `Error getting auth status: ${error.message}`
-                    );
-                    return { isAuthenticated: false };
-                }
-            },
-            "get-user-info": async () => {
-                const token = authService.getToken();
-                return await authService.getCurrentUser(token);
-            },
-            login: async (credentials) => {
-                await authService.login(credentials);
-                const token = authService.getToken();
-                return await authService.getCurrentUser(token);
-            },
-            register: async (userData) => {
-                await authService.register(userData);
-                const token = authService.getToken();
-                return await authService.getCurrentUser(token);
-            },
-            logout: async () => {
-                await authService.clearToken();
-                this.handleLogout();
-                return { success: true };
             },
             "get-settings": async (key) => {
                 return settingsService.getConfig(key);
@@ -418,37 +385,6 @@ class EventsService extends EventEmitter {
     }
 
     /**
-     * @description Handle logout by notifying renderers and disconnecting from server
-     */
-    async handleLogout() {
-        try {
-            logger.debug(
-                "EventsService",
-                "Logout detected, notifying renderers and disconnecting"
-            );
-
-            // Emit authentication state change to all renderers
-            await this.sendToRenderer("main", "authentication-changed", {
-                isAuthenticated: false,
-                user: null,
-            });
-            await this.sendToRenderer("orb", "authentication-changed", {
-                isAuthenticated: false,
-                user: null,
-            });
-            await this.sendToRenderer("overlay", "authentication-changed", {
-                isAuthenticated: false,
-                user: null,
-            });
-
-            const connectionService = await getConnectionService();
-            connectionService.handleLogout();
-        } catch (error) {
-            this.logError(error, "[EVENTS] Failed to handle logout");
-        }
-    }
-
-    /**
      * @description Trigger a proactive reminder by sending reminder data to renderer
      * Session management and orb visibility are handled by the renderer where the WebSocket connection exists
      * @param {Object|Array} reminderData - The reminder object to trigger, or array of reminders for grouped reminders
@@ -607,29 +543,7 @@ class EventsService extends EventEmitter {
      * @private
      */
     async _setupServiceListeners() {
-        const authService = await getAuthService();
         const reminderService = await getReminderService();
-
-        authService.on("authenticated", async (authData) => {
-            logger.debug(
-                "EventsService",
-                "Received authenticated event from auth service"
-            );
-
-            // Emit authentication state change to all renderers
-            await this.sendToRenderer("main", "authentication-changed", {
-                isAuthenticated: true,
-                user: authData,
-            });
-            await this.sendToRenderer("orb", "authentication-changed", {
-                isAuthenticated: true,
-                user: authData,
-            });
-            await this.sendToRenderer("overlay", "authentication-changed", {
-                isAuthenticated: true,
-                user: authData,
-            });
-        });
 
         reminderService.on("reminderTriggered", async (reminder) => {
             try {
@@ -652,7 +566,7 @@ class EventsService extends EventEmitter {
 
         logger.debug(
             "EventsService",
-            "Auth and reminder service listeners configured"
+            "Reminder service listeners configured"
         );
     }
 }

@@ -30,7 +30,7 @@ async function initialize() {
 
     try {
         logger.info("Main", "Initializing services...");
-        await initializeServices();
+        global.lunaServices = await initializeServices();
         logger.success("Main", "All services initialized successfully");
 
         logger.info("Main", "Creating tray...");
@@ -97,7 +97,11 @@ app.on("before-quit", async (event) => {
     logger.info("Main", "App is quitting, cleaning up services...");
 
     try {
-        // TODO: Add any necessary cleanup logic here
+        const localServerService = global.lunaServices?.localServerService;
+        if (localServerService) {
+            await localServerService.stop();
+            logger.info("Main", "Local server stopped");
+        }
         logger.success("Main", "Services cleaned up successfully");
     } catch (error) {
         logger.error("Main", `Error during cleanup: ${error.message}`);

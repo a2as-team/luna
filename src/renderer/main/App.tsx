@@ -10,17 +10,12 @@ import { Button } from "./components/main/Button";
 import { ThemeProvider, useTheme } from "./contexts/ThemeContext";
 import { FontProvider } from "./contexts/FontContext";
 import { OrbColorsProvider } from "./contexts/OrbColorsContext";
-
-// Authentication components
 import LoadingScreen from "./components/loading/LoadingScreen";
-import AuthenticationModal from "./components/AuthenticationModal";
-import { useAuth } from "./hooks/useAuth";
 import { useConnection } from "./hooks/useConnection";
 
 // Main App content component (needs to be separate to use useTheme hook)
 function AppContent() {
     const { theme } = useTheme();
-    const { user, isAuthenticated, login, register, logout } = useAuth();
     const { isServerInitialized } = useConnection();
     const [page, setPage] = useState("");
     const [menuOpen, setMenuOpen] = useState(false);
@@ -33,8 +28,6 @@ function AppContent() {
         );
     });
     const widgetGridRef = useRef<WidgetGridRef>(null);
-
-    const [authModalOpen, setAuthModalOpen] = useState(false);
 
     useEffect(() => {
         // Trigger the blur-in effect after component mounts
@@ -64,11 +57,6 @@ function AppContent() {
         };
     }, []);
 
-    // Set modal visibility based on authentication state from useAuth
-    useEffect(() => {
-        setAuthModalOpen(!isAuthenticated);
-    }, [isAuthenticated]);
-
     const toggleMenu = () => {
         setMenuOpen(!menuOpen);
     };
@@ -93,21 +81,8 @@ function AppContent() {
         setPage("");
     };
 
-    const handleAuthSuccess = (authenticatedUser: any) => {
-        // Just close the modal - user state is managed by useAuth hook
-        setAuthModalOpen(false);
-    };
-
-    const handleLogout = async () => {
-        await logout();
-        // Just open the modal - user clearing is handled by useAuth hook
-        setAuthModalOpen(true);
-    };
-
-    // Show loading screen while initializing server
-    if (isAuthenticated && !isServerInitialized) {
-        console.log("Server initialized?", isServerInitialized);
-        console.log("User authenticated?", isAuthenticated);
+    // Show loading screen while initializing local server
+    if (!isServerInitialized) {
         return <LoadingScreen />;
     }
 
@@ -115,7 +90,7 @@ function AppContent() {
 
     switch (page) {
         case "configuration":
-            pageComponent = <Configuration goBack={toHomePage} user={user || undefined} onLogout={handleLogout} />;
+            pageComponent = <Configuration goBack={toHomePage} />;
             break;
         case "reminders":
             pageComponent = <RemindersPage goBack={toHomePage} />;
@@ -456,14 +431,6 @@ function AppContent() {
             <div className="relative min-h-screen w-full">
                 <div className="relative z-10">{pageComponent}</div>
 
-                {/* Authentication Modal */}
-                <AuthenticationModal
-                    isOpen={authModalOpen}
-                    onClose={() => (user ? setAuthModalOpen(false) : null)} // Only allow closing if authenticated (user exists)
-                    onAuthenticated={handleAuthSuccess}
-                    login={login}
-                    register={register}
-                />
             </div>
         </div>
     );

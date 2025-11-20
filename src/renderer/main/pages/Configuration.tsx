@@ -6,41 +6,19 @@ import { SettingsTab } from "../components/main/SettingsTab";
 import FontDropdown from "../components/main/FontDropdown";
 import ColorPicker from "../components/main/Colorpicker";
 import BackgroundImageUploader from "../components/main/BackgroundImageUploader";
-import UserInfo from "../components/UserInfo";
 import { useFont } from "../contexts/FontContext";
 import { useOrbColors } from "../contexts/OrbColorsContext";
 
-interface User {
-    id: number;
-    username: string;
-    tier: string;
-    email?: string;
-    is_active: boolean;
-    created_at: string;
-}
-
 interface ConfigurationProps {
     goBack: () => void;
-    user?: User;
-    onLogout?: () => void;
 }
 
 const GeneralContent: React.FC<{ 
     enabled: boolean; 
     setEnabled: (value: boolean) => void;
-    user?: User;
-    onLogout?: () => void;
-}> = ({ enabled, setEnabled, user, onLogout }) => (
+}> = ({ enabled, setEnabled }) => (
     <div className="flex flex-col gap-2">
         <h2 className="text-xl text-accent mt-10">General</h2>
-        
-        {/* User Info Section */}
-        {user && onLogout && (
-            <>
-                <UserInfo user={user} onLogout={onLogout} />
-                <div className="h-4"/>
-            </>
-        )}
         
         <div className="h-2"/>
         <div className="text-sm text-textColor">About Luna</div>
@@ -179,7 +157,7 @@ const VoiceContent: React.FC = () => (
     </div>
 );
 
-const Configuration: React.FC<ConfigurationProps> = ({ goBack, user, onLogout }) => {
+const Configuration: React.FC<ConfigurationProps> = ({ goBack }) => {
     const [enabled, setEnabled] = useState(false);
     const [windowType, setWindowType] = useState("general");
 
@@ -187,13 +165,13 @@ const Configuration: React.FC<ConfigurationProps> = ({ goBack, user, onLogout })
     const renderContent = () => {
         switch (windowType) {
             case "general":
-                return <GeneralContent enabled={enabled} setEnabled={setEnabled} user={user} onLogout={onLogout} />;
+                return <GeneralContent enabled={enabled} setEnabled={setEnabled} />;
             case "appearance":
                 return <AppearanceContent />;
             case "voice":
                 return <VoiceContent />;
             default:
-                return <GeneralContent enabled={enabled} setEnabled={setEnabled} user={user} onLogout={onLogout} />;
+                return <GeneralContent enabled={enabled} setEnabled={setEnabled} />;
         }
     };
     
