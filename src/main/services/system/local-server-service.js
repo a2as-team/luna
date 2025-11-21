@@ -120,17 +120,11 @@ class LocalServerService extends EventEmitter {
         });
 
         this.serverProcess.stdout?.on("data", (data) => {
-            logger.info(
-                "LocalServerService",
-                data.toString().trimEnd()
-            );
+            logger.info("LocalServerService", data.toString().trimEnd());
         });
 
         this.serverProcess.stderr?.on("data", (data) => {
-            logger.error(
-                "LocalServerService",
-                data.toString().trimEnd()
-            );
+            logger.error("LocalServerService", data.toString().trimEnd());
         });
 
         this.serverProcess.once("exit", (code, signal) => {

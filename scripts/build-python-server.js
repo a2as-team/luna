@@ -32,7 +32,9 @@ function run(command, args, options = {}) {
     });
 
     if (result.status !== 0) {
-        throw new Error(`Command '${command}' exited with code ${result.status}`);
+        throw new Error(
+            `Command '${command}' exited with code ${result.status}`
+        );
     }
 }
 
@@ -40,7 +42,10 @@ function cleanOutput() {
     if (fs.existsSync(OUTPUT_DIR)) {
         for (const entry of fs.readdirSync(OUTPUT_DIR)) {
             if (entry === ".gitkeep") continue;
-            fs.rmSync(path.join(OUTPUT_DIR, entry), { recursive: true, force: true });
+            fs.rmSync(path.join(OUTPUT_DIR, entry), {
+                recursive: true,
+                force: true,
+            });
         }
     }
 
@@ -94,10 +99,14 @@ function main() {
     ensureUvAvailable();
     cleanOutput();
 
-    console.log("[build-python-server] Syncing Python dependencies via uv lockfile...");
+    console.log(
+        "[build-python-server] Syncing Python dependencies via uv lockfile..."
+    );
     run(UV_CMD, ["sync"], { cwd: SERVER_DIR });
 
-    console.log("[build-python-server] Building standalone server binary with PyInstaller...");
+    console.log(
+        "[build-python-server] Building standalone server binary with PyInstaller..."
+    );
     buildBinary();
 
     console.log(`\n[build-python-server] Server binary ready in ${OUTPUT_DIR}`);

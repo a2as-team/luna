@@ -34,6 +34,7 @@ An Electron-based multimodal AI assistant that combines Google's ADK (Agent Deve
     This will automatically clone the patched supergateway with auto_init fixes, build it locally, and build the MCP servers (Google Workspace MCP server and auth script).
 
 4. **Start the application:**
+
     ```bash
     npm start
     ```
