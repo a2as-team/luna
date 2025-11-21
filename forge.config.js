@@ -1,6 +1,17 @@
+const fs = require("fs");
 const { FusesPlugin } = require("@electron-forge/plugin-fuses");
 const { FuseV1Options, FuseVersion } = require("@electron/fuses");
 const path = require("path");
+
+const extraResource = [
+    path.resolve(__dirname, "supergateway-patched"),
+    path.resolve(__dirname, "resources", "server"),
+];
+
+const envFilePath = path.resolve(__dirname, ".env");
+if (fs.existsSync(envFilePath)) {
+    extraResource.push(envFilePath);
+}
 
 module.exports = {
     packagerConfig: {
@@ -10,7 +21,7 @@ module.exports = {
         // The following properties are moved from package.json's build section
         appId: "com.luna.assistant",
         productName: "Luna AI Assistant",
-        extraResource: [path.resolve(__dirname, "supergateway-patched")],
+        extraResource,
         // Include only necessary files, exclude development files
         ignore: [
             /\.venv/,

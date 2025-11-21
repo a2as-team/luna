@@ -144,6 +144,11 @@ GOOGLE_CLIENT_SECRETS.json
 *.exe
 supergateway-patched
 
+# Generated local server binaries
+resources/server/bin/*
+!resources/server/bin/.gitkeep
+src/server/.pyinstaller/
+
 # Mac/Linux executables
 assets/servers/google/get_credentials
 assets/servers/google/mcp_server

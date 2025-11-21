@@ -28,7 +28,7 @@ An Electron-based multimodal AI assistant that combines Google's ADK (Agent Deve
 3. **Setup patched supergateway:**
 
     ```bash
-    npm run setup-supergateway
+    npm run setup
     ```
 
     This will automatically clone the patched supergateway with auto_init fixes, build it locally, and build the MCP servers (Google Workspace MCP server and auth script).
@@ -90,6 +90,40 @@ _Note: These commands are automatically executed by `npm run setup-supergateway`
 ```bash
 npm run build:mcp-google
 ```
+
+## Packaging & Installer (Electron Forge)
+
+Electron Forge is already configured (see `forge.config.js`) to bundle the renderer, preload scripts, and a prebuilt Python server so that the desktop app runs standalone.
+
+### Requirements
+
+- [uv](https://github.com/astral-sh/uv) installed and available on your `PATH` (used to lock and run the Python build)
+- `.env` populated with the API keys you want to ship (it is copied next to the executable)
+
+### Build steps
+
+1. **Build the local server binary** – this syncs the Python environment via `uv` and invokes PyInstaller:
+
+    ```bash
+    npm run build:server
+    ```
+
+    The resulting binary is placed in `resources/server/bin/luna-server(.exe)` and will be embedded by Forge.
+
+2. **Generate the installer** – Forge automatically runs `npm run build:server` before `package`/`make`, but you can run it explicitly if you want a fresh binary:
+
+    ```bash
+    npm run make          # Produces platform-specific installers under out/
+    # or use npm run package for unpackaged bundles
+    ```
+
+3. **Install/Distribute** – grab the installer inside `out/` (e.g., `luna-ai-win32-x64-<version>-Setup.exe`) and ship it. On launch, `LocalServerService` starts the bundled `luna-server` binary automatically—no system Python required.
+
+### Environment variables inside the installer
+
+- `.env` is copied to the packaged resources directory and loaded at runtime (both in the Electron main/renderer processes and inside the packaged Python server).
+- Renderer code has access to the same values via Webpack's `EnvironmentPlugin`, so `process.env.MY_KEY` works as expected.
+- Override the timezone the agent should use by editing `LUNA_TIME_ZONE` in `.env` (defaults to `America/New_York`).
 
 ### Build server only:
 

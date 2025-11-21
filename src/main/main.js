@@ -1,9 +1,36 @@
+const fs = require("fs");
+const path = require("path");
+const dotenv = require("dotenv");
 const { app, session, BrowserWindow } = require("electron");
 const { createTray } = require("./tray");
 const { initializeServices } = require("./services");
 const { logger } = require("./utils");
 
-require("dotenv").config();
+function loadEnvironmentVariables() {
+    const searchPaths = [];
+
+    if (app.isPackaged) {
+        searchPaths.push(path.join(process.resourcesPath, ".env"));
+        searchPaths.push(path.join(process.resourcesPath, "app.asar.unpacked", ".env"));
+        searchPaths.push(path.join(app.getAppPath(), ".env"));
+    } else {
+        searchPaths.push(path.join(process.cwd(), ".env"));
+        searchPaths.push(path.join(__dirname, "..", "..", ".env"));
+    }
+
+    for (const candidate of searchPaths) {
+        if (candidate && fs.existsSync(candidate)) {
+            dotenv.config({ path: candidate });
+            logger.info("Main", `Loaded environment variables from ${candidate}`);
+            return;
+        }
+    }
+
+    dotenv.config();
+    logger.warn("Main", "Loaded default environment variables; .env file not found.");
+}
+
+loadEnvironmentVariables();
 
 // Global error handlers for debugging
 process.on("uncaughtException", (error) => {

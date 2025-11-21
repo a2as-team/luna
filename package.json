@@ -17,10 +17,13 @@
         "publish": "electron-forge publish",
         "type-check": "tsc --noEmit -p tsconfig.json",
         "setup": "node scripts/setup-dev-environment.js",
+        "build:server": "node scripts/build-python-server.js",
         "build:mcp-google-server": "cd assets/servers/google && pyinstaller --onefile --name mcp_server --hidden-import=google --hidden-import=google.oauth2.credentials --hidden-import=google.auth --hidden-import=google.auth.transport.requests --hidden-import=googleapiclient.discovery --hidden-import=googleapiclient.errors --hidden-import=googleapiclient.http --hidden-import=google_auth_oauthlib.flow --hidden-import=pydantic --hidden-import=mcp.servers.fastmcp mcp_server.py",
         "build:mcp-google-auth": "cd assets/servers/google && pyinstaller --onefile --name get_credentials --hidden-import=google --hidden-import=google.oauth2.credentials --hidden-import=google.auth --hidden-import=google.auth.transport.requests --hidden-import=google_auth_oauthlib.flow get_credentials.py",
         "build:mcp-google": "npm run build:mcp-google-server && npm run build:mcp-google-auth",
-        "build": "npm run package"
+        "build": "npm run package",
+        "prepackage": "npm run build:server",
+        "premake": "npm run build:server"
     },
     "keywords": [],
     "author": {

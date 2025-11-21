@@ -7,7 +7,7 @@ const getPortModule = require("get-port");
 const getPort = getPortModule.default || getPortModule;
 const { portNumbers } = getPortModule;
 
-const { logger, getResourcesPath } = require("../../utils");
+const { logger } = require("../../utils");
 
 const DEFAULT_HOST = "127.0.0.1";
 const DEFAULT_PORT_RANGE_START = 8765;
@@ -160,21 +160,22 @@ class LocalServerService extends EventEmitter {
     }
 
     _buildSpawnConfig() {
-        if (app.isPackaged) {
-            const binaryPath = this._resolvePackagedBinary();
-            if (binaryPath) {
-                return {
-                    command: binaryPath,
-                    args: [],
-                    cwd: path.dirname(binaryPath),
-                    env: {},
-                };
-            }
+        const envFilePath = this._resolveEnvFilePath();
+        const baseEnv = envFilePath ? { LUNA_ENV_FILE: envFilePath } : {};
+
+        const binaryPath = this._resolvePackagedBinary();
+        if (binaryPath) {
+            return {
+                command: binaryPath,
+                args: [],
+                cwd: path.dirname(binaryPath),
+                env: baseEnv,
+            };
         }
 
         const projectRoot = process.cwd();
         const serverRoot = path.join(projectRoot, "src", "server");
-        const entryPoint = path.join(serverRoot, "server", "__main__.py");
+        const entryPoint = path.join(serverRoot, "src", "__main__.py");
         const pythonCommand =
             process.env.LUNA_PYTHON_PATH ||
             (process.platform === "win32" ? "python" : "python3");
@@ -183,29 +184,50 @@ class LocalServerService extends EventEmitter {
             command: pythonCommand,
             args: [entryPoint],
             cwd: serverRoot,
-            env: {},
+            env: baseEnv,
         };
     }
 
     _resolvePackagedBinary() {
         const binaryName =
             process.platform === "win32" ? "luna-server.exe" : "luna-server";
-        const candidatePath = path.join(
-            getResourcesPath(),
-            "server",
-            "bin",
-            binaryName
-        );
+        const basePath = app.isPackaged
+            ? path.join(process.resourcesPath, "server", "bin")
+            : path.join(process.cwd(), "resources", "server", "bin");
+        const candidatePath = path.join(basePath, binaryName);
 
         if (fs.existsSync(candidatePath)) {
             return candidatePath;
         }
 
-        logger.warn(
-            "LocalServerService",
-            `Packaged server binary not found at ${candidatePath}. Falling back to system Python.`
-        );
+        if (app.isPackaged) {
+            logger.error(
+                "LocalServerService",
+                `Packaged server binary not found at ${candidatePath}. Run 'npm run build:server' before packaging.`
+            );
+        } else {
+            logger.info(
+                "LocalServerService",
+                "No prebuilt server binary detected; falling back to system Python."
+            );
+        }
         return null;
+    }
+
+    _resolveEnvFilePath() {
+        const candidates = [];
+
+        if (app.isPackaged) {
+            candidates.push(path.join(process.resourcesPath, ".env"));
+            candidates.push(
+                path.join(process.resourcesPath, "app.asar.unpacked", ".env")
+            );
+        } else {
+            candidates.push(path.join(process.cwd(), ".env"));
+            candidates.push(path.join(__dirname, "../../../..", ".env"));
+        }
+
+        return candidates.find((candidate) => fs.existsSync(candidate)) || null;
     }
 
     async _waitForHealth() {

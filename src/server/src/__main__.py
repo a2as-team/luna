@@ -7,7 +7,8 @@ import logging
 import sys
 import asyncio
 import os
-from dotenv import load_dotenv
+from pathlib import Path
+from dotenv import load_dotenv, find_dotenv
 
 import colorama
 from colorama import Fore, Style
@@ -56,8 +57,37 @@ root_logger.addHandler(console_handler)
 
 logger = logging.getLogger(__name__)
 
-from .runner.websocket_server import WebSocketServer
-load_dotenv()
+SERVER_PACKAGE_ROOT = Path(__file__).resolve().parent.parent
+if str(SERVER_PACKAGE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SERVER_PACKAGE_ROOT))
+
+from src.runner.websocket_server import WebSocketServer
+
+env_file = os.getenv("LUNA_ENV_FILE")
+
+if env_file:
+    candidate = Path(env_file)
+    if not candidate.exists():
+        env_file = None
+    else:
+        env_file = str(candidate)
+
+if not env_file:
+    env_file = find_dotenv(usecwd=True) or None
+
+if not env_file:
+    reference_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[0]))
+    repo_root_env = reference_root
+    # Attempt to walk up to project root when running from source
+    try:
+        repo_root_env = Path(__file__).resolve().parents[3] / ".env"
+    except Exception:
+        repo_root_env = reference_root.parent / ".env"
+
+    if repo_root_env.exists():
+        env_file = str(repo_root_env)
+
+load_dotenv(env_file if env_file else None)
 
 async def start_streaming_server_async():
     """Async method to start the server"""

@@ -5,7 +5,9 @@ Core utility functions and tool coordination
 """
 
 import logging
+import os
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 # Import tools from separate modules
 from .memory_tools import memory_tools
@@ -15,19 +17,39 @@ from .browser_tools import browser_tools
 
 logger = logging.getLogger(__name__)
 
+def _resolve_local_timezone() -> ZoneInfo | timezone:
+    """Resolve configured timezone, defaulting to America/New_York."""
+    tz_name = os.getenv("LUNA_TIME_ZONE", "America/New_York")
+    try:
+        return ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError:
+        logger.warning(
+            "Falling back to UTC because timezone '%s' is unavailable.",
+            tz_name,
+        )
+    except Exception as exc:  # pragma: no cover - defensive guard
+        logger.warning(
+            "Falling back to UTC because timezone '%s' could not be loaded (%s).",
+            tz_name,
+            exc,
+        )
+    return timezone.utc
+
+LOCAL_TIMEZONE = _resolve_local_timezone()
+
 def get_current_datetime() -> str:
     """
-    Get the current date and time in UTC timezone for reminder scheduling.
-    Use this tool whenever you need to know the current time for scheduling reminders,
-    calculating relative times (like "in 2 hours", "tomorrow", "next week"), or 
-    understanding temporal context.
-    
-    IMPORTANT: This returns UTC time for consistency with reminder system requirements.
-    When creating reminders, use this UTC time as your base and add time offsets to get 
-    the trigger_time in the correct "YYYY-MM-DDTHH:MM:SSZ" format.
+    Get the current date and time in the configured local timezone (defaults to EST / America/New_York).
+    Use this tool whenever you need to know the current local time for conversational context,
+    scheduling reminders, calculating relative times (like "in 2 hours", "tomorrow", "next week"),
+    or any other task that depends on the user's local time of day.
+
+    IMPORTANT: Reminder APIs still require UTC trigger times (ending with 'Z'). After receiving
+    this local timestamp, convert it to UTC before constructing reminder payloads. Example: if the
+    tool returns "2025-08-18T09:00:00-04:00", add four hours to produce "2025-08-18T13:00:00Z".
     
     Returns:
-        str: Current datetime in UTC ISO format ending with 'Z' (e.g., "2025-08-18T19:30:00Z")
+        str: Current datetime in ISO format with local timezone offset (e.g., "2025-08-18T15:30:00-04:00")
         
     Example:
         - get_current_datetime() -> "2025-08-18T19:30:00Z"
@@ -35,9 +57,8 @@ def get_current_datetime() -> str:
         - For "remind me tomorrow at 9 AM UTC": next day at "2025-08-19T09:00:00Z"
     """
     # Get current UTC time
-    current_time = datetime.now(timezone.utc)
-    # Return in UTC ISO format with 'Z' suffix
-    return current_time.isoformat().replace('+00:00', 'Z')
+    current_time = datetime.now(LOCAL_TIMEZONE)
+    return current_time.isoformat()
 
 def stop_streaming(function_name: str):
     """Stop the streaming
