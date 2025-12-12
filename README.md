@@ -103,15 +103,15 @@ Electron Forge is already configured (see `forge.config.js`) to bundle the rende
 
 ### Build steps
 
-1. **Build the local server binary** – this syncs the Python environment via `uv` and invokes PyInstaller:
+1. **Build assets** – generate the Windows ICO from `assets/images/luna-tray.png` and the Python server binary:
 
     ```bash
-    npm run build:server
+    npm run prep:dist   # runs build:icons + build:server
     ```
 
     The resulting binary is placed in `resources/server/bin/luna-server(.exe)` and will be embedded by Forge.
 
-2. **Generate the installer** – Forge automatically runs `npm run build:server` before `package`/`make`, but you can run it explicitly if you want a fresh binary:
+2. **Generate the installer** – Forge automatically runs `npm run prep:dist` before `package`/`make`, but you can run it explicitly if you want a fresh binary/icon:
 
     ```bash
     npm run make          # Produces platform-specific installers under out/

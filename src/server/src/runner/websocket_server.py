@@ -38,6 +38,9 @@ class WebSocketServer:
         # Per-client wake word detection
         self.client_wake_word_detectors: Dict[str, WakeWordDetector] = {}
         self.client_wake_word_tasks: Dict[str, asyncio.Task] = {}
+        
+        # Per-client prewarming state
+        self.client_prewarming_states: Dict[str, bool] = {}
 
         # Setup routes directly in constructor
         self._setup_routes()
@@ -85,19 +88,23 @@ class WebSocketServer:
     async def _pre_initialize_agent(self, client_id: str):
         """Pre-initialize agent and warm up MCP connections for instant session starts"""
         try:
+            self.client_prewarming_states[client_id] = True
+            logger.info(f"[WEBSOCKET] Starting pre-initialization for client {client_id}...")
+            
             agent_runner = self.client_runners[client_id]
             websocket = self.client_websockets[client_id]
 
             await agent_runner._initialize_voice()  # This includes MCP warming
             logger.info(f"[WEBSOCKET] Pre-initialized voice agent for client {client_id} - ready for instant session start")
 
-            
             await websocket.send_text(json.dumps({
                 "type": "initialized",
             }))
         except Exception as e:
             logger.error(f"[WEBSOCKET] Failed to pre-initialize agent for client {client_id}: {e}")
             # Don't raise - let the voice session initialization handle it gracefully
+        finally:
+            self.client_prewarming_states[client_id] = False
     
     def _setup_routes(self):
         """Set up WebSocket routes"""
@@ -456,6 +463,10 @@ class WebSocketServer:
                 "type": "voice_session_ended",
             }))
             
+            # Re-initialize agent for next session (pre-warming)
+            logger.info(f"[WEBSOCKET] Re-initializing agent for client {client_id} after session end...")
+            asyncio.create_task(self._pre_initialize_agent(client_id))
+            
         except Exception as e:
             logger.error(f"[WEBSOCKET] Error stopping voice session for client {client_id}: {e}")
 
@@ -513,6 +524,11 @@ class WebSocketServer:
                 try:
                     async for event in detector.start():
                         if isinstance(event, WakeWordEvent) and event.detected:
+                            # Check if prewarming is in progress
+                            if self.client_prewarming_states.get(client_id, False):
+                                logger.warning(f"[WEBSOCKET] Wake word detected for client {client_id} but ignored due to active prewarming")
+                                continue
+
                             logger.info(f"[WEBSOCKET] Wake word detected for client {client_id}: {event.wake_word} (confidence: {event.confidence:.3f})")
                             
                             # Automatically start voice session (client will know from voice_session_started event)

@@ -2,8 +2,14 @@ const fs = require("fs");
 const path = require("path");
 const dotenv = require("dotenv");
 const { app, session, BrowserWindow } = require("electron");
+
+// Handle creating/removing shortcuts on Windows when installing/uninstalling.
+if (require("electron-squirrel-startup")) {
+    app.quit();
+}
+
 const { createTray } = require("./tray");
-const { initializeServices } = require("./services");
+const { initializeServices, getServerInstance } = require("./services");
 const { logger } = require("./utils");
 
 function loadEnvironmentVariables() {
@@ -132,7 +138,10 @@ app.on("before-quit", async (event) => {
     logger.info("Main", "App is quitting, cleaning up services...");
 
     try {
-        const localServerService = global.lunaServices?.localServerService;
+        // Try to get the server instance directly, in case global.lunaServices wasn't fully initialized
+        const localServerService =
+            global.lunaServices?.localServerService || getServerInstance();
+
         if (localServerService) {
             await localServerService.stop();
             logger.info("Main", "Local server stopped");

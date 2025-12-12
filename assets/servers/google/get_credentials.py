@@ -1,4 +1,5 @@
 import os
+import sys
 import google.oauth2.credentials
 from google.auth.transport.requests import Request
 from google_auth_oauthlib.flow import InstalledAppFlow
@@ -33,11 +34,19 @@ def get_credentials():
                 print(f"Failed to refresh credentials: {e}")
                 print("Starting new authorization flow...")
                 flow = InstalledAppFlow.from_client_secrets_file(CLIENT_SECRETS_PATH, SCOPES)
-                creds = flow.run_local_server(port=0, prompt='consent')
+                try:
+                    creds = flow.run_local_server(port=0, prompt='consent', timeout_seconds=300)
+                except Exception as auth_error:
+                    print(f"Authorization failed: {auth_error}")
+                    sys.exit(1)
         else:
             print("No valid credentials found. Starting authorization flow...")
             flow = InstalledAppFlow.from_client_secrets_file(CLIENT_SECRETS_PATH, SCOPES) # This can be static.
-            creds = flow.run_local_server(port=0, prompt='consent')
+            try:
+                creds = flow.run_local_server(port=0, prompt='consent', timeout_seconds=300)
+            except Exception as auth_error:
+                print(f"Authorization failed: {auth_error}")
+                sys.exit(1)
 
         os.makedirs(os.path.dirname(TOKEN_PATH), exist_ok=True)
         

@@ -8,7 +8,10 @@ const { getEventsService } = require("./events-service.js");
 const { getAutomationService } = require("./overlay/automation-service.js");
 const { getOverlayService } = require("./overlay");
 const { getMCPManagerService } = require("./agent/mcp-manager-service.js");
-const { getLocalServerService } = require("./system/local-server-service.js");
+const {
+    getLocalServerService,
+    getServerInstance,
+} = require("./system/local-server-service.js");
 
 /**
  * @description Initializes all application services.
@@ -56,4 +59,5 @@ module.exports = {
     getOverlayService,
     getMCPManagerService,
     getLocalServerService,
+    getServerInstance,
 };

@@ -4,8 +4,11 @@ const { FuseV1Options, FuseVersion } = require("@electron/fuses");
 const path = require("path");
 
 const extraResource = [
-    path.resolve(__dirname, "supergateway-patched"),
     path.resolve(__dirname, "resources", "server"),
+    path.resolve(__dirname, "assets"),
+    // Ship the local supergateway source folder (file: dependency) in packaged builds.
+    // This also helps when npm installs it as a symlink/junction on Windows.
+    path.resolve(__dirname, "supergateway-patched"),
 ];
 
 const envFilePath = path.resolve(__dirname, ".env");
@@ -13,33 +16,43 @@ if (fs.existsSync(envFilePath)) {
     extraResource.push(envFilePath);
 }
 
+const windowsIconPath = path.resolve(
+    __dirname,
+    "assets",
+    "images",
+    "luna-tray.ico"
+);
+
 module.exports = {
     packagerConfig: {
+        derefSymlinks: true,
         asar: {
-            unpack: "{**/assets/**,**/*.{node,dll},**/keytar/**,**/@nut-tree-fork/**,**/@ffmpeg-installer/**,**/supergateway/**,**/@modelcontextprotocol/server-filesystem/**}", // Unpack assets, native modules, and supergateway CLI
+            // Native modules are handled via @electron-forge/plugin-auto-unpack-natives.
+            // We still unpack common runtime binaries (Windows DLLs / exe files).
+            unpack: "**/*.{dll,exe}",
         },
-        // The following properties are moved from package.json's build section
-        appId: "com.luna.assistant",
-        productName: "Luna AI Assistant",
+        icon: windowsIconPath,
+        win32metadata: {
+            CompanyName: "LunaeAI",
+            FileDescription: "Luna AI Assistant",
+            ProductName: "Luna AI Assistant",
+            OriginalFilename: "LunaAI.exe",
+            InternalName: "LunaAI",
+            LegalCopyright:
+                "Copyright © " + new Date().getFullYear() + " LunaeAI",
+        },
         extraResource,
-        // Include only necessary files, exclude development files
-        ignore: [
-            /\.venv/,
-            /\.git/,
-            /\.github/,
-            /src.*\.py$/,
-            /__pycache__/,
-            /\.pyc$/,
-            /requirements\.txt$/,
-            /\.env\.example$/,
-            /\.md$/,
-        ],
     },
     rebuildConfig: {},
     makers: [
         {
             name: "@electron-forge/maker-squirrel",
-            config: {},
+            config: {
+                name: "LunaAI",
+                authors: "LunaeAI",
+                setupExe: "LunaAI-Setup.exe",
+                setupIcon: windowsIconPath,
+            },
         },
         {
             name: "@electron-forge/maker-zip",
@@ -59,10 +72,9 @@ module.exports = {
             name: "@electron-forge/plugin-webpack",
             config: {
                 mainConfig: "./webpack.main.config.js",
-                externals: [
-                    "supergateway",
-                    "@modelcontextprotocol/server-filesystem",
-                ],
+                // These packages are resolved dynamically at runtime (e.g. via `require.resolve(.../package.json)`
+                // or executed as on-disk entrypoints). Keep them as externals so they ship in node_modules.
+                externals: ["supergateway", "keytar", "@nut-tree-fork/nut-js"],
                 renderer: {
                     config: "./webpack.renderer.config.js",
                     entryPoints: [

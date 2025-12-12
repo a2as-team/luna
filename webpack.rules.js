@@ -1,9 +1,4 @@
 module.exports = [
-    // Add support for native node modules
-    {
-        test: /\.node$/,
-        use: "native-ext-loader",
-    },
     {
         test: /\.tsx?$/,
         exclude: /(node_modules|\.webpack)/,

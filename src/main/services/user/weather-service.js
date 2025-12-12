@@ -7,7 +7,7 @@ const { logger } = require("../../utils");
  */
 class WeatherService {
     constructor() {
-        this.baseUrl = "https://luna-ai-server-e32wusaf5a-uc.a.run.app/weather";
+        this.baseUrl = "http://localhost:8765/weather";
     }
 
     /**

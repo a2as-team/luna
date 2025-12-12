@@ -1,4 +1,4 @@
-const CopyWebpackPlugin = require("copy-webpack-plugin");
+const rules = require("./webpack.rules");
 
 module.exports = {
     /**
@@ -8,59 +8,32 @@ module.exports = {
     entry: "./src/main/main.js",
     // Put your normal webpack config below here
     module: {
-        rules: require("./webpack.rules"),
-    },
-    plugins: [
-        new CopyWebpackPlugin({
-            patterns: [
-                {
-                    // Copy MCP server executables and configuration files
-                    from: "assets/servers/",
-                    to: "assets/servers/",
-                    filter: (resourcePath) => {
-                        // Include executables, JSON configs, and other static files
-                        // Exclude Python source files, venv, and __pycache__
-                        return (
-                            resourcePath.endsWith(".exe") ||
-                            resourcePath.endsWith(".json") ||
-                            resourcePath.endsWith(".dll") ||
-                            (!resourcePath.includes("__pycache__") &&
-                                !resourcePath.includes(".venv") &&
-                                !resourcePath.endsWith(".py") &&
-                                !resourcePath.endsWith(".pyc") &&
-                                !resourcePath.endsWith("requirements.txt"))
-                        );
+        rules: [
+            {
+                // The asset relocator loader generates a "fake" .node file (really CJS)
+                // under `native_modules`, so we must match that folder explicitly.
+                test: /native_modules\/.*\.node$/,
+                use: "node-loader",
+            },
+            {
+                test: /\.(m?js|node)$/,
+                parser: { amd: false },
+                use: {
+                    loader: "@vercel/webpack-asset-relocator-loader",
+                    options: {
+                        outputAssetBase: "native_modules",
                     },
                 },
-                {
-                    // Copy tray and other static images
-                    from: "assets/images/",
-                    to: "assets/images/",
-                },
-                {
-                    from: ".env",
-                    to: ".env",
-                    noErrorOnMissing: true,
-                },
-            ],
-        }),
-    ],
-    externals: {
-        "@ffmpeg-installer/ffmpeg": "commonjs @ffmpeg-installer/ffmpeg",
-        "fluent-ffmpeg": "commonjs fluent-ffmpeg",
-        keytar: "commonjs keytar",
-        "@nut-tree-fork/nut-js": "commonjs @nut-tree-fork/nut-js",
-        "@nut-tree-fork/libnut": "commonjs @nut-tree-fork/libnut",
-        "@nut-tree-fork/libnut-win32": "commonjs @nut-tree-fork/libnut-win32",
-        "@nut-tree-fork/libnut-linux": "commonjs @nut-tree-fork/libnut-linux",
-        "@nut-tree-fork/libnut-darwin": "commonjs @nut-tree-fork/libnut-darwin",
-        bindings: "commonjs bindings",
-        supergateway: "commonjs supergateway",
-        "supergateway/dist/index.js": "commonjs supergateway/dist/index.js",
-        "@modelcontextprotocol/server-filesystem":
-            "commonjs @modelcontextprotocol/server-filesystem",
+            },
+            ...rules,
+        ],
     },
     resolve: {
         extensions: [".js", ".ts", ".jsx", ".tsx", ".css", ".json"],
+    },
+    externals: {
+        supergateway: "commonjs supergateway",
+        keytar: "commonjs keytar",
+        "@nut-tree-fork/nut-js": "commonjs @nut-tree-fork/nut-js",
     },
 };

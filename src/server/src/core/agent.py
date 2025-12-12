@@ -11,7 +11,7 @@ async def get_agent_async(client_id: str, memories=None):
     
     agent = Agent(
         name="luna",
-        model="gemini-2.5-flash-live-preview",
+        model="gemini-2.5-flash-native-audio-preview-09-2025",
         description="A multimodal AI agent that can monitor video streams, answer questions, provide information, and assist with various tasks including UI automation. Has persistent memory capabilities and learns from usage patterns to provide proactive suggestions.",
         instruction=create_prompt(memories),
         tools=all_tools,

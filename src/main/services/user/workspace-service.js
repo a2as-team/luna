@@ -7,6 +7,15 @@ const fs = require("fs");
 const { v4: uuidv4 } = require("uuid");
 const { logger } = require("../../utils");
 
+const PROGRAM_ALIASES = {
+    calculator: ["calc", "calculator"],
+    notepad: ["notepad", "notepad++", "text editor"],
+    browser: ["chrome", "firefox", "edge", "msedge"],
+    terminal: ["cmd", "powershell", "bash"],
+    "file manager": ["explorer", "file explorer"],
+    paint: ["mspaint", "paint"],
+};
+
 /**
  * @class WorkspaceService
  * @description A service for managing user workspaces with program launching and organization.
@@ -139,21 +148,11 @@ class WorkspaceService {
     searchPrograms(programNames) {
         const foundPrograms = [];
 
-        const aliases = {
-            calculator: ["calc", "calculator"],
-            notepad: ["notepad", "notepad++", "text editor"],
-            browser: ["chrome", "firefox", "edge", "msedge"],
-            terminal: ["cmd", "powershell", "bash"],
-            "file manager": ["explorer", "file explorer"],
-            paint: ["mspaint", "paint"],
-        };
-
         for (const programName of programNames) {
-            const searchTerms = [programName.toLowerCase()];
-
-            if (aliases[programName.toLowerCase()]) {
-                searchTerms.push(...aliases[programName.toLowerCase()]);
-            }
+            const normalizedProgramName = programName.toLowerCase();
+            const searchTerms = [normalizedProgramName];
+            const aliasTerms = PROGRAM_ALIASES[normalizedProgramName];
+            if (aliasTerms) searchTerms.push(...aliasTerms);
 
             let bestMatch = null;
             let bestScore = 0;
@@ -193,14 +192,19 @@ class WorkspaceService {
     }
 
     calculateSimilarity(query, target) {
-        query = query.toLowerCase().trim();
-        target = target.toLowerCase().trim();
+        const normalizedQuery = query.toLowerCase().trim();
+        const normalizedTarget = target.toLowerCase().trim();
 
-        if (query === target) return 1.0;
-        if (query.includes(target) || target.includes(query)) return 0.8;
+        if (normalizedQuery === normalizedTarget) return 1.0;
+        if (
+            normalizedQuery.includes(normalizedTarget) ||
+            normalizedTarget.includes(normalizedQuery)
+        ) {
+            return 0.8;
+        }
 
-        const queryChars = new Set(query);
-        const targetChars = new Set(target);
+        const queryChars = new Set(normalizedQuery);
+        const targetChars = new Set(normalizedTarget);
         const intersection = new Set(
             [...queryChars].filter((x) => targetChars.has(x))
         );

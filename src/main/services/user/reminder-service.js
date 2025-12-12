@@ -86,7 +86,7 @@ class ReminderService extends EventEmitter {
             const reminders = Object.values(remindersData);
             return { status: "success", data: reminders };
         } catch (error) {
-            console.error("[REMINDER] Error getting reminders:", error);
+            logger.error("ReminderService", "Error getting reminders:", error);
             return { status: "error", message: error.message };
         }
     }
@@ -104,7 +104,7 @@ class ReminderService extends EventEmitter {
             }
             return { status: "success", data: reminder };
         } catch (error) {
-            console.error("[REMINDER] Error getting reminder:", error);
+            logger.error("ReminderService", "Error getting reminder:", error);
             return { status: "error", message: error.message };
         }
     }
@@ -147,7 +147,7 @@ class ReminderService extends EventEmitter {
 
             return { status: "success" };
         } catch (error) {
-            logger.error("[REMINDER] Error updating reminder:", error);
+            logger.error("ReminderService", "Error updating reminder:", error);
             return { status: "error", message: error.message };
         }
     }
@@ -178,7 +178,7 @@ class ReminderService extends EventEmitter {
             );
             return { status: "success" };
         } catch (error) {
-            logger.error("[REMINDER] Error deleting reminder:", error);
+            logger.error("ReminderService", "Error deleting reminder:", error);
             return { status: "error", message: error.message };
         }
     }

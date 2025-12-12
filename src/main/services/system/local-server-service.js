@@ -6,6 +6,7 @@ const { app } = require("electron");
 const getPortModule = require("get-port");
 const getPort = getPortModule.default || getPortModule;
 const { portNumbers } = getPortModule;
+const treeKill = require("tree-kill");
 
 const { logger } = require("../../utils");
 
@@ -62,7 +63,20 @@ class LocalServerService extends EventEmitter {
             this.serverProcess.once("close", handleExit);
 
             try {
-                this.serverProcess.kill();
+                if (this.serverProcess.pid) {
+                    treeKill(this.serverProcess.pid, "SIGKILL", (err) => {
+                        if (err) {
+                            logger.warn(
+                                "LocalServerService",
+                                `Failed to tree-kill process: ${err.message}`
+                            );
+                            // Fallback to standard kill
+                            this.serverProcess?.kill();
+                        }
+                    });
+                } else {
+                    this.serverProcess.kill();
+                }
             } catch (error) {
                 logger.warn(
                     "LocalServerService",
@@ -258,4 +272,12 @@ async function getLocalServerService() {
     return localServerService;
 }
 
-module.exports = { LocalServerService, getLocalServerService };
+function getServerInstance() {
+    return localServerService;
+}
+
+module.exports = {
+    LocalServerService,
+    getLocalServerService,
+    getServerInstance,
+};

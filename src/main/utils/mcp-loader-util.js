@@ -11,12 +11,12 @@ const { app } = require("electron");
 let supergatewayEntryPoint = null;
 
 function getRuntimeRequire() {
-    if (app && app.isPackaged) {
-        const appPath = app.getAppPath();
-        return Module.createRequire(path.join(appPath, "package.json"));
-    }
-
-    return Module.createRequire(__dirname);
+    // IMPORTANT:
+    // With Electron Forge's webpack plugin, external/runtime deps live under
+    // `<app.asar>/.webpack/main/node_modules`, not `<app.asar>/node_modules`.
+    // Creating a require() rooted at app.asar/package.json breaks resolution.
+    // Root the resolver at the *actual bundled entrypoint* instead.
+    return Module.createRequire(__filename);
 }
 
 function resolveSupergatewayEntryPoint() {
@@ -25,25 +25,57 @@ function resolveSupergatewayEntryPoint() {
     }
 
     let resolvedPath;
+    const runtimeRequire = getRuntimeRequire();
 
-    if (app && app.isPackaged) {
-        resolvedPath = path.join(
-            process.resourcesPath,
-            "supergateway-patched",
-            "dist",
-            "index.js"
-        );
-    } else {
-        const runtimeRequire = getRuntimeRequire();
+    // 1) Preferred: resolve from node_modules (works in dev + if packaged node_modules are shipped)
+    try {
+        resolvedPath = runtimeRequire.resolve("supergateway/dist/index.js");
+    } catch {
+        resolvedPath = null;
+    }
 
-        try {
-            resolvedPath = runtimeRequire.resolve("supergateway/dist/index.js");
-        } catch {
-            throw new Error(
-                "Failed to resolve supergateway entry point. Ensure the dependency is installed."
+    // 2) Fallback: use the bundled supergateway artifact shipped in extraResources (assets)
+    if (!resolvedPath) {
+        const candidatePaths = [];
+
+        if (app?.isPackaged) {
+            candidatePaths.push(
+                path.join(
+                    process.resourcesPath,
+                    "assets",
+                    "supergateway",
+                    "index.js"
+                )
             );
         }
+
+        // Dev (Forge webpack): .webpack/x64/main -> project root
+        candidatePaths.push(
+            path.resolve(
+                __dirname,
+                "..",
+                "..",
+                "..",
+                "assets",
+                "supergateway",
+                "index.js"
+            )
+        );
+
+        resolvedPath =
+            candidatePaths.find((candidate) => fs.existsSync(candidate)) ||
+            null;
     }
+
+    if (!resolvedPath) {
+        throw new Error(
+            "Failed to resolve supergateway entry point. Ensure the dependency is installed (or run `npm run build:supergateway` before packaging)."
+        );
+    }
+
+    // NOTE: When spawning `process.execPath` from a packaged Electron app,
+    // paths inside app.asar are still readable. Native modules are unpacked
+    // by the auto-unpack-natives plugin when needed.
 
     if (!fs.existsSync(resolvedPath)) {
         throw new Error(
@@ -136,6 +168,34 @@ function normalizeCommandForRuntime(command, args) {
 
     const packageName = filteredArgs[packageIndex];
     const packageArgs = filteredArgs.slice(packageIndex + 1);
+
+    // In packaged builds using Forge's webpack plugin, `node_modules` is not laid out
+    // like a normal Node app. So resolving `<pkg>/package.json` will fail.
+    // For the filesystem MCP, ship a single bundled script under extraResources and
+    // run that instead.
+    if (
+        app?.isPackaged &&
+        packageName === "@modelcontextprotocol/server-filesystem"
+    ) {
+        const bundledFilesystemServerPath = path.join(
+            process.resourcesPath,
+            "assets",
+            "servers",
+            "filesystem",
+            "mcp-server-filesystem.mjs"
+        );
+
+        if (!fs.existsSync(bundledFilesystemServerPath)) {
+            throw new Error(
+                "Filesystem MCP server bundle missing. Run `npm run build:mcp-filesystem` before packaging."
+            );
+        }
+
+        return {
+            command: process.execPath,
+            args: [bundledFilesystemServerPath, ...packageArgs],
+        };
+    }
 
     const executablePath = resolvePackageBinary(packageName);
 

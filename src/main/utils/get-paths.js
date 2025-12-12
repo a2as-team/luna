@@ -23,8 +23,8 @@ function getResourcesPath() {
     if (!app.isPackaged) {
         return path.join(process.cwd());
     } else {
-        // In production, assets are unpacked from ASAR
-        return path.join(process.resourcesPath, "app.asar.unpacked");
+        // In production, assets are in the resources directory (via extraResources)
+        return process.resourcesPath;
     }
 }
 

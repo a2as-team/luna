@@ -1,5 +1,4 @@
 const chalk = require("chalk");
-const { app } = require("electron");
 
 // Force color support and set to basic level for Windows compatibility
 process.env.FORCE_COLOR = "1";
@@ -116,7 +115,7 @@ class Logger {
      * Debug level logging - detailed debugging information
      */
     debug(component, message, ...args) {
-        if (!this.isEnabled || app.isPackaged) return;
+        if (!this.isEnabled) return;
         console.log(
             this.getTimestamp(),
             this.formatComponent(component),

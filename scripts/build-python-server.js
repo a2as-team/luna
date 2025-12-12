@@ -9,6 +9,21 @@ const OUTPUT_DIR = path.resolve(__dirname, "..", "resources", "server", "bin");
 const BUILD_DIR = path.join(SERVER_DIR, ".pyinstaller");
 const UV_CMD = "uv";
 
+function parseArgs(argv) {
+    const args = new Set(argv);
+    return {
+        skip: args.has("--skip"),
+        ifMissing: args.has("--if-missing") || args.has("--if-missing-only"),
+        force: args.has("--force"),
+    };
+}
+
+function getExpectedBinaryPath() {
+    const filename =
+        process.platform === "win32" ? "luna-server.exe" : "luna-server";
+    return path.join(OUTPUT_DIR, filename);
+}
+
 function ensureUvAvailable() {
     const result = spawnSync(UV_CMD, ["--version"], {
         cwd: SERVER_DIR,
@@ -96,6 +111,23 @@ function buildBinary() {
 }
 
 function main() {
+    const { skip, ifMissing, force } = parseArgs(process.argv.slice(2));
+
+    if (skip) {
+        console.log(
+            "[build-python-server] Skipping Python server build (--skip)"
+        );
+        return;
+    }
+
+    const expectedBinaryPath = getExpectedBinaryPath();
+    if (ifMissing && !force && fs.existsSync(expectedBinaryPath)) {
+        console.log(
+            `[build-python-server] Server binary already present at ${expectedBinaryPath} (--if-missing)`
+        );
+        return;
+    }
+
     ensureUvAvailable();
     cleanOutput();
 
