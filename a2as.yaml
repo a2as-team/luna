@@ -1,0 +1,670 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: lunaeai/luna
+    source: https://github.com/lunaeai/luna
+    branch: main
+    commit: "cf5d131e"
+    scope: [src/server/src/core/agent.py, src/server/src/core/prompts/__init__.py, src/server/src/core/tools/__init__.py,
+      src/server/src/core/tools/browser_tools.py, src/server/src/core/tools/callbacks/__init__.py, src/server/src/core/tools/mcp/__init__.py,
+      src/server/src/runner/agent_runner.py, src/server/src/util/memory_analysis.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:56:57Z'
+    url: https://a2as.org/certified/agents/lunaeai/luna
+  signatures:
+    digest: sha256:zmfQ4gBMoTqn3yTG92akW4P5BaqU3kX5eDjHmtKFf_s
+    key: ed25519:imksjB55f3lI_BTUm9Mbd2gH9UrrS1ObLpi_bVsE81o
+    sig: ed25519:Uqqy2n0R1Ln40sFYkGfiZ9Gl4DH6gKi6KJUA8aqbgAEdwFVJ5ZqzrQ-hUZtxfGt7bh8XuTNd2gzY9dP7PG7qAg
+
+agents:
+  agent:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      task: task
+      llm: llm
+      controller: controller
+      browser_session: browser_session
+      use_thinking: ''
+      use_vision: ''
+      max_actions_per_step: "10"
+      use_flash: flash
+      function: start_browser_task
+  agent.get_agent_async:
+    type: factory
+    models: [gemini-2.5-flash-native-audio-preview-09-2025]
+    tools: [all_tools]
+    params:
+      name: luna
+      description: A multimodal AI agent that can monitor video streams, answer questions, provide information, and assist
+        with various tasks including UI automation. Has persistent memory capabilities and learns from usage patterns to provide
+        proactive suggestions.
+      instruction: create_prompt(memories)
+      after_tool_callback: after_tool_callback
+      function: get_agent_async
+      instance: agent
+  agent.get_text_agent_async:
+    type: factory
+    models: [gemini-2.5-flash]
+    params:
+      name: text_luna
+      description: Text processing agent for Luna AI overlay system. Raw LLM for text processing without external tools.
+      instruction: create_prompt(memories)
+      after_tool_callback: after_tool_callback
+      function: get_text_agent_async
+      instance: agent
+
+models:
+  gemini-2.5-flash:
+    type: default
+    agents: [agent, agent.get_text_agent_async]
+  gemini-2.5-flash-native-audio-preview-09-2025:
+    type: literal
+    agents: [agent.get_agent_async]
+
+tools:
+  all_tools:
+    type: function
+    agents: [agent.get_agent_async]
+    params:
+      dynamic: "True"
+
+mcp:
+  MCPToolset.0:
+    type: network
+    params:
+      class: MCPToolset
+      connection_type: StreamableHTTPConnectionParams
+      timeout: "10.0"
+      sse_read_timeout: "30.0"
+      terminate_on_close: "False"
+      function: get_filesystem_mcp
+      instance: MCPToolset
+  MCPToolset.1:
+    type: network
+    params:
+      class: MCPToolset
+      connection_type: StreamableHTTPConnectionParams
+      timeout: "10.0"
+      sse_read_timeout: "30.0"
+      terminate_on_close: "False"
+      function: get_google_workspace_mcp
+
+imports:
+  ActionResult: browser_use.ActionResult
+  after_tool_callback: tools.callbacks.after_tool_callback
+  Agent: google.adk.agents.Agent
+  agent: agent
+  AgentRunner: agent_runner.AgentRunner
+  AgentUserContext: agent_runner.AgentUserContext
+  analyze_behavior: util.memory_analysis.analyze_behavior
+  Any: typing.Any
+  async_playwright: playwright.async_api.async_playwright
+  AsyncGenerator: typing.AsyncGenerator
+  asyncio: asyncio
+  base64: base64
+  BaseTool: google.adk.tools.base_tool.BaseTool
+  Blob: google.genai.types.Blob
+  browser_tools: browser_tools.browser_tools
+  Browserbase: browserbase.Browserbase
+  BrowserProfile: browser_use.BrowserProfile
+  BrowserSession: browser_use.BrowserSession
+  Callable: typing.Callable
+  ChatGoogle: browser_use.llm.ChatGoogle
+  cleanup_all_browser_sessions: core.tools.browser_tools.cleanup_all_browser_sessions
+  Client: google.genai.Client
+  client: http.client
+  Content: google.genai.types.Content
+  Controller: browser_use.Controller
+  create_analysis_prompt: core.prompts.create_analysis_prompt
+  create_prompt: prompts.create_prompt
+  dataclass: dataclasses.dataclass
+  datetime: datetime
+  Dict: typing.Dict
+  FastAPI: fastapi.FastAPI
+  genai_types: google.genai.types
+  get_agent_async: core.agent.get_agent_async
+  get_async_tools: tools.get_async_tools
+  get_mcp_queue: util.websocket_communication.get_mcp_queue
+  get_mcp_tools: mcp.get_mcp_tools
+  get_text_agent_async: core.agent.get_text_agent_async
+  google_search: google.adk.tools.google_search
+  handle_websocket_response: util.websocket_communication.handle_websocket_response
+  HTTPException: fastapi.HTTPException
+  httpx: httpx
+  InMemoryArtifactService: google.adk.artifacts.InMemoryArtifactService
+  InMemorySessionService: google.adk.sessions.InMemorySessionService
+  InvocationContext: google.adk.agents.invocation_context.InvocationContext
+  json: json
+  List: typing.List
+  LiveRequestQueue: google.adk.agents.LiveRequestQueue
+  logging: logging
+  MCPToolset: google.adk.tools.mcp_tool.mcp_toolset.MCPToolset
+  memory_tools: memory_tools.memory_tools
+  Modality: google.genai.types.Modality
+  openwakeword: openwakeword
+  Optional: typing.Optional
+  os: os
+  Part: google.genai.types.Part
+  PrebuiltVoiceConfig: google.genai.types.PrebuiltVoiceConfig
+  Query: fastapi.Query
+  reminder_tools: reminder_tools.reminder_tools
+  remove_websocket_connection: util.websocket_communication.remove_websocket_connection
+  Request: fastapi.Request
+  Response: fastapi.responses.Response
+  RunConfig: google.adk.agents.run_config.RunConfig
+  Runner: google.adk.runners.Runner
+  send_websocket_command: util.websocket_communication.send_websocket_command
+  Set: typing.Set
+  set_websocket_connection: util.websocket_communication.set_websocket_connection
+  SpeechConfig: google.genai.types.SpeechConfig
+  StdioConnectionParams: google.adk.tools.mcp_tool.mcp_toolset.StdioConnectionParams
+  StdioServerParameters: google.adk.tools.mcp_tool.mcp_toolset.StdioServerParameters
+  StreamableHTTPConnectionParams: google.adk.tools.mcp_tool.mcp_toolset.StreamableHTTPConnectionParams
+  StreamingMode: google.adk.agents.run_config.StreamingMode
+  sys: sys
+  timezone: datetime.timezone
+  ToolContext: google.adk.tools.ToolContext
+  Tuple: typing.Tuple
+  util_tools: util.util_tools
+  uuid: uuid
+  uuid4: uuid.uuid4
+  uvicorn: uvicorn
+  VoiceConfig: google.genai.types.VoiceConfig
+  WakeWordDetector: core.wake_word_detector.WakeWordDetector
+  WakeWordEvent: core.wake_word_detector.WakeWordEvent
+  WakeWordStatus: core.wake_word_detector.WakeWordStatus
+  wave: wave
+  WebSocket: fastapi.WebSocket
+  WebSocketDisconnect: fastapi.WebSocketDisconnect
+  WebSocketServer: websocket_server.WebSocketServer
+  workspace_tools: workspace_tools.workspace_tools
+  ZoneInfo: zoneinfo.ZoneInfo
+  ZoneInfoNotFoundError: zoneinfo.ZoneInfoNotFoundError
+
+functions:
+  __aenter__:
+    type: async
+    module: src.server.src.core.tools.browser_tools
+    args: [self]
+    params:
+      returns: BrowserSession
+  __aexit__:
+    type: async
+    module: src.server.src.core.tools.browser_tools
+    args: [self, exc_type, exc_val, exc_tb]
+  __init__:
+    type: sync
+    module: src.server.src.runner.websocket_server
+    args: [self]
+  _cleanup_client:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id]
+  _create_default_user_context:
+    type: sync
+    module: src.server.src.runner.websocket_server
+    args: [self]
+    params:
+      returns: AgentUserContext
+  _generate_client_id:
+    type: sync
+    module: src.server.src.runner.websocket_server
+    args: [self]
+    params:
+      returns: str
+  _handle_text_session_start:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id, websocket, message]
+  _handle_text_session_stop:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id]
+  _handle_voice_session_start:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id, websocket, message]
+  _handle_voice_session_stop:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id]
+  _initialize_text:
+    type: async
+    module: src.server.src.runner.agent_runner
+    args: [self, memories]
+  _initialize_voice:
+    type: async
+    module: src.server.src.runner.agent_runner
+    args: [self, memories]
+  _log_tool_execution_async:
+    type: async
+    module: src.server.src.core.tools.callbacks.after_tool_callback
+    args: [tool, args, tool_response, client_id]
+  _pre_initialize_agent:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id]
+  _register_client:
+    type: sync
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id, websocket, user_context]
+  _resolve_local_timezone:
+    type: sync
+    module: src.server.src.core.tools.util
+  _route_text_session_message:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id, message]
+  _route_voice_session_message:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id, message]
+  _route_wake_word_audio:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id, message]
+  _run_live_optimized:
+    type: sync
+    module: src.server.src.runner.agent_runner
+    args: [self]
+  _save_audio_recording:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id]
+  _session_key_for:
+    type: sync
+    module: src.server.src.core.tools.browser_tools
+    args: [browser_session]
+  _setup_routes:
+    type: sync
+    module: src.server.src.runner.websocket_server
+    args: [self]
+  _start_wake_word_detection:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id]
+  _stream_text_response_from_generator:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, client_id, websocket, async_gen]
+  _warm_up_mcp_connections:
+    type: async
+    module: src.server.src.runner.agent_runner
+    args: [self]
+  after_tool_callback:
+    type: sync
+    module: src.server.src.core.tools.callbacks.after_tool_callback
+    args: [tool, args, tool_context, tool_response]
+    params:
+      returns: Optional[Dict]
+  analyze_behavior:
+    type: async
+    module: src.server.src.util.memory_analysis
+    args: [memories_data, tools_data, client_id]
+  classify_event:
+    type: sync
+    module: src.server.src.runner.agent_runner
+    args: [self, event]
+    params:
+      returns: dict
+  cleanup:
+    type: async
+    module: src.server.src.core.tools.browser_tools
+    args: [self]
+  cleanup_all_browser_sessions:
+    type: async
+    module: src.server.src.core.tools.browser_tools
+  clear_all_memories:
+    type: async
+    module: src.server.src.core.tools.memory_tools
+    args: [tool_context]
+    params:
+      returns: Dict
+  clear_all_workspaces:
+    type: async
+    module: src.server.src.core.tools.workspace_tools
+    args: [tool_context]
+    params:
+      returns: Dict
+  continue_text_conversation:
+    type: async
+    module: src.server.src.runner.agent_runner
+    args: [self, message]
+  create_analysis_prompt:
+    type: sync
+    module: src.server.src.core.prompts
+    args: [analysis_data]
+    params:
+      returns: Tuple
+  create_browser_controller:
+    type: sync
+    module: src.server.src.core.tools.browser_tools
+  create_context_and_session:
+    type: async
+    module: src.server.src.core.tools.browser_tools
+    args: [tool_context]
+  create_prompt:
+    type: sync
+    module: src.server.src.core.prompts
+    args: [memories]
+    params:
+      returns: str
+  create_workspace:
+    type: async
+    module: src.server.src.core.tools.workspace_tools
+    args: [name, programs, description, links, tool_context]
+    params:
+      returns: Dict
+  delete_memory:
+    type: async
+    module: src.server.src.core.tools.memory_tools
+    args: [memory_id, tool_context]
+    params:
+      returns: Dict
+  delete_reminder:
+    type: async
+    module: src.server.src.core.tools.reminder_tools
+    args: [reminder_id, tool_context]
+    params:
+      returns: Dict
+  delete_workspace:
+    type: async
+    module: src.server.src.core.tools.workspace_tools
+    args: [name, tool_context]
+    params:
+      returns: Dict
+  end_conversation_session:
+    type: sync
+    module: src.server.src.core.tools.util
+  end_text_conversation:
+    type: async
+    module: src.server.src.runner.agent_runner
+    args: [self]
+  end_voice_conversation:
+    type: async
+    module: src.server.src.runner.agent_runner
+    args: [self]
+  get_agent_async:
+    type: async
+    module: src.server.src.core.agent
+    args: [client_id, memories]
+  get_all_memories:
+    type: async
+    module: src.server.src.core.tools.memory_tools
+    args: [tool_context]
+    params:
+      returns: Dict
+  get_async_tools:
+    type: async
+    module: src.server.src.core.tools
+    args: [client_id]
+  get_current_datetime:
+    type: sync
+    module: src.server.src.core.tools.util
+    params:
+      returns: str
+  get_filesystem_mcp:
+    type: async
+    module: src.server.src.core.tools.mcp
+    args: [client_id]
+  get_google_workspace_mcp:
+    type: async
+    module: src.server.src.core.tools.mcp
+    args: [client_id]
+  get_mcp_queue:
+    type: sync
+    module: src.server.src.util.websocket_communication
+    args: [client_id]
+    params:
+      returns: Optional[asyncio.Queue]
+  get_mcp_tools:
+    type: async
+    module: src.server.src.core.tools.mcp
+    args: [client_id]
+    params:
+      returns: List[MCPToolset]
+  get_reminders:
+    type: async
+    module: src.server.src.core.tools.reminder_tools
+    args: [tool_context]
+    params:
+      returns: Dict
+  get_text_agent_async:
+    type: async
+    module: src.server.src.core.agent
+    args: [client_id, memories]
+  get_text_session_type:
+    type: sync
+    module: src.server.src.runner.agent_runner
+    args: [self]
+    params:
+      returns: Optional[str]
+  get_user_context:
+    type: sync
+    module: src.server.src.runner.agent_runner
+    args: [self]
+    params:
+      returns: Optional[AgentUserContext]
+  get_user_info_for_logging:
+    type: sync
+    module: src.server.src.runner.agent_runner
+    args: [self]
+    params:
+      returns: str
+  get_weather:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [city]
+  handle_websocket_response:
+    type: sync
+    module: src.server.src.util.websocket_communication
+    args: [client_id, response_data]
+  health_check:
+    type: async
+    module: src.server.src.runner.websocket_server
+  launch_workspace:
+    type: async
+    module: src.server.src.core.tools.workspace_tools
+    args: [id, tool_context]
+    params:
+      returns: Dict
+  list_workspaces:
+    type: async
+    module: src.server.src.core.tools.workspace_tools
+    args: [tool_context]
+    params:
+      returns: Dict
+  mcp_proxy:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [client_id, mcp_name, request]
+  modify_memory:
+    type: async
+    module: src.server.src.core.tools.memory_tools
+    args: [memory_id, new_text, new_confidence, tool_context]
+    params:
+      returns: Dict
+  monitor_authentication_background:
+    type: async
+    module: src.server.src.core.tools.browser_tools
+    args: [managed_session]
+  process_voice_events:
+    type: async
+    module: src.server.src.runner.agent_runner
+    args: [self, live_events, message_sender]
+    params:
+      returns: None
+  reinforce_memory:
+    type: async
+    module: src.server.src.core.tools.memory_tools
+    args: [memory_id, factor, tool_context]
+    params:
+      returns: Dict
+  remove_websocket_connection:
+    type: sync
+    module: src.server.src.util.websocket_communication
+    args: [client_id]
+  request_user_authentication:
+    type: async
+    module: src.server.src.core.tools.browser_tools
+    args: [browser_session]
+    params:
+      returns: ActionResult
+  root:
+    type: async
+    module: src.server.src.runner.websocket_server
+  save_memory:
+    type: async
+    module: src.server.src.core.tools.memory_tools
+    args: [text, tool_context]
+    params:
+      returns: Dict
+  save_reminder:
+    type: async
+    module: src.server.src.core.tools.reminder_tools
+    args: [tool_context, title, description, trigger_time, repeat_pattern]
+    params:
+      returns: Dict
+  search_workspaces:
+    type: async
+    module: src.server.src.core.tools.workspace_tools
+    args: [query, tool_context]
+    params:
+      returns: Dict
+  send_voice_content:
+    type: async
+    module: src.server.src.runner.agent_runner
+    args: [self, message]
+  send_websocket_command:
+    type: async
+    module: src.server.src.util.websocket_communication
+    args: [command_type, action, data, client_id]
+    params:
+      returns: Dict
+  set_websocket_connection:
+    type: sync
+    module: src.server.src.util.websocket_communication
+    args: [client_id, websocket]
+  start_browser_task:
+    type: async
+    module: src.server.src.core.tools.browser_tools
+    args: [task, flash, tool_context]
+    params:
+      returns: AsyncGenerator
+  start_server:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [self, host, port]
+  start_text_session_with_type:
+    type: async
+    module: src.server.src.runner.agent_runner
+    args: [self, session_type, selected_text, user_query, memories]
+  start_voice_conversation:
+    type: async
+    module: src.server.src.runner.agent_runner
+    args: [self, initial_message, memories]
+    params:
+      returns: Tuple
+  stop_streaming:
+    type: sync
+    module: src.server.src.core.tools.util
+    args: [function_name]
+  update_reminder:
+    type: async
+    module: src.server.src.core.tools.reminder_tools
+    args: [reminder_id, updates, original_reminder, tool_context]
+    params:
+      returns: Dict
+  voice_message_sender:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [message]
+  wait_until_auth_completed:
+    type: async
+    module: src.server.src.core.tools.browser_tools
+    args: [managed_session]
+  wake_word_event_handler:
+    type: async
+    module: src.server.src.runner.websocket_server
+  weaken_memory:
+    type: async
+    module: src.server.src.core.tools.memory_tools
+    args: [memory_id, factor, tool_context]
+    params:
+      returns: Dict
+  websocket_endpoint:
+    type: async
+    module: src.server.src.runner.websocket_server
+    args: [websocket]
+
+variables:
+  BROWSERBASE_PROJECT_ID:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [src.server.src.core.tools.browser_tools]
+  LUNA_LOCAL_TIER:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [src.server.src.runner.websocket_server]
+  LUNA_LOCAL_USERNAME:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [src.server.src.runner.websocket_server]
+  LUNA_TIME_ZONE:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [src.server.src.core.tools.util]
+  PORT:
+    type: env
+    params:
+      caller: [os.environ.get]
+      path: [src.server.src.core.tools.mcp, src.server.src.runner.websocket_server]
+  WEATHERAPI_KEY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [src.server.src.runner.websocket_server]
+
+networks:
+  api.openweathermap.org:
+    type: api
+    actions: [connect]
+    urls: [/data/2.5/weather]
+    protocols: [https]
+    ports: ["443"]
+    params:
+      caller: [McpToolset]
+      links: [MCPToolset]
+  api.openweathermap.org.1:
+    type: api
+    actions: [GET]
+    urls: ['/{...}']
+    protocols: [https]
+    ports: ["443"]
+    params:
+      caller: [get_weather]
+  localhost:
+    type: api
+    actions: [GET]
+    urls: ['/{...}']
+    protocols: [http]
+    ports: ["80"]
+    params:
+      pattern: http://localhost:{port}/mcp/{client_id}/filesystem
+      caller: [get_filesystem_mcp]
+  localhost.1:
+    type: api
+    actions: [GET]
+    urls: ['/{...}']
+    protocols: [http]
+    ports: ["80"]
+    params:
+      pattern: http://localhost:{port}/mcp/{client_id}/google
+      caller: [get_google_workspace_mcp]
